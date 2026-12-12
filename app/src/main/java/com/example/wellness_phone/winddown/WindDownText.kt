@@ -1,6 +1,9 @@
 package com.example.wellness_phone.winddown
 
+import android.content.Intent
 import android.content.res.Resources
+import android.provider.Settings
+import androidx.annotation.StringRes
 import com.example.wellness_phone.R
 import com.example.wellness_phone.detection.DetectionThresholds
 import java.time.LocalTime
@@ -15,7 +18,13 @@ data class AppliedEffects(val gray: Boolean, val quiet: Boolean) {
     }
 }
 
-data class NoticeFacts(val decision: Decision, val windDown: LocalTime, val applied: AppliedEffects)
+/** What the status notice is about: a wind-down or gray hour that is on, or something the app could not switch off. */
+sealed interface NoticeContent
+
+data class NoticeFacts(val decision: Decision, val windDown: LocalTime, val applied: AppliedEffects) : NoticeContent
+
+/** Left on after it should have ended because a permission went away; each has one fix in the phone's settings. */
+enum class StillOn : NoticeContent { WIND_DOWN_RULE, USUAL_HOURS_RULE, GRAYSCALE }
 
 data class NoticeText(val title: String, val body: String, val action: String)
 
@@ -30,7 +39,54 @@ fun noticeFacts(decision: Decision, windDown: LocalTime, applied: AppliedEffects
     return if (worthTelling) NoticeFacts(decision, windDown, applied) else null
 }
 
-fun windDownNoticeText(res: Resources, facts: NoticeFacts): NoticeText? = when (facts.decision.state) {
+// The usual-hours rule never quiets notifications; both rules gray the screen through their device effect.
+fun ruleEffects(state: DisplayState): AppliedEffects = when (state) {
+    DisplayState.NONE -> AppliedEffects.NOTHING
+    DisplayState.WIND_DOWN -> AppliedEffects(gray = true, quiet = true)
+    DisplayState.RISKY_HOUR -> AppliedEffects(gray = true, quiet = false)
+}
+
+fun stillOnFor(ruleState: DisplayState): StillOn? = when (ruleState) {
+    DisplayState.NONE -> null
+    DisplayState.WIND_DOWN -> StillOn.WIND_DOWN_RULE
+    DisplayState.RISKY_HOUR -> StillOn.USUAL_HOURS_RULE
+}
+
+fun windDownNoticeText(res: Resources, content: NoticeContent): NoticeText? = when (content) {
+    is NoticeFacts -> activeNoticeText(res, content)
+    is StillOn -> NoticeText(
+        title = res.getString(stillOnTitle(content)),
+        body = res.getString(stillOnBody(content)),
+        action = res.getString(stillOnAction(content)),
+    )
+}
+
+@StringRes
+private fun stillOnTitle(stillOn: StillOn): Int = when (stillOn) {
+    StillOn.WIND_DOWN_RULE -> R.string.still_on_wind_down_title
+    StillOn.USUAL_HOURS_RULE, StillOn.GRAYSCALE -> R.string.still_on_gray_title
+}
+
+@StringRes
+fun stillOnBody(stillOn: StillOn): Int = when (stillOn) {
+    StillOn.WIND_DOWN_RULE -> R.string.still_on_wind_down
+    StillOn.USUAL_HOURS_RULE -> R.string.still_on_usual_hours
+    StillOn.GRAYSCALE -> R.string.still_on_grayscale
+}
+
+@StringRes
+fun stillOnAction(stillOn: StillOn): Int = when (stillOn) {
+    StillOn.WIND_DOWN_RULE, StillOn.USUAL_HOURS_RULE -> R.string.still_on_allow_dnd
+    StillOn.GRAYSCALE -> R.string.still_on_open_accessibility
+}
+
+/** The settings screen that holds the fix: Do Not Disturb access for a rule, color correction for the gray. */
+fun stillOnFixIntent(stillOn: StillOn): Intent = when (stillOn) {
+    StillOn.WIND_DOWN_RULE, StillOn.USUAL_HOURS_RULE -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+    StillOn.GRAYSCALE -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+}
+
+private fun activeNoticeText(res: Resources, facts: NoticeFacts): NoticeText? = when (facts.decision.state) {
     DisplayState.NONE -> null
     DisplayState.WIND_DOWN -> NoticeText(
         title = res.getString(R.string.wind_down_notice_title),

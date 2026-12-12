@@ -317,7 +317,7 @@ private fun WindDownCard(refreshCount: Int, onRefresh: () -> Unit) {
         } else {
             SpikeButton("Stop") { runAndRefresh { windDown.endNow() } }
         }
-        SpikeButton("Check now (after time travel)") { runAndRefresh { windDown.update() } }
+        SpikeButton("Check now (after time travel)") { runAndRefresh { windDown.checkNow() } }
     }
 }
 

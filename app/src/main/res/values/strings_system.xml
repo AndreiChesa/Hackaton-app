@@ -46,4 +46,11 @@
     <string name="usual_hours_gray_until">This is one of your usual hours, so the screen is gray until %1$s. Notifications work as usual.</string>
     <string name="usual_hours_gray">This is one of your usual hours, so the screen is gray for a while. Notifications work as usual.</string>
     <string name="usual_hours_turn_off_now">Turn off now</string>
+    <string name="still_on_wind_down_title">Wind-down is still on</string>
+    <string name="still_on_gray_title">The screen is still gray</string>
+    <string name="still_on_wind_down">Wind-down is still on in the phone\'s settings: allow Do Not Disturb access to turn it off.</string>
+    <string name="still_on_usual_hours">The gray screen for your usual hours is still on in the phone\'s settings: allow Do Not Disturb access to turn it off.</string>
+    <string name="still_on_grayscale">The screen is still gray because the app can no longer change it. Turn off Color correction in Accessibility settings.</string>
+    <string name="still_on_allow_dnd">Allow Do Not Disturb access</string>
+    <string name="still_on_open_accessibility">Open Accessibility settings</string>
 </resources>
