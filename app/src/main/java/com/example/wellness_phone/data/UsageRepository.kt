@@ -8,6 +8,12 @@ class UsageRepository(private val dao: UsageDao) {
 
     suspend fun insertEvents(events: List<UsageEventEntity>) = dao.insertEvents(events)
 
+    // addedMinutes are increments, not totals: each row's minutes are added to that hour's bucket.
+    suspend fun recordPoll(events: List<UsageEventEntity>, addedMinutes: List<HourlyUsageEntity>) =
+        dao.recordPoll(events, addedMinutes)
+
+    suspend fun deleteEventsBefore(cutoff: Instant): Int = dao.deleteEventsBefore(cutoff.toEpochMilli())
+
     // queryEvents(begin, ...) includes begin, so resume 1 ms after the newest stored event to not re-read it.
     suspend fun nextPollStart(): Instant? = dao.latestEventMillis()?.plus(1)?.let(Instant::ofEpochMilli)
 

@@ -141,4 +141,41 @@ class UsageRepositoryTest {
 
         assertEquals(listOf("2026-12-11", "2026-12-12"), buckets.map { it.date })
     }
+
+    @Test
+    fun recordPollStoresEventsAndAddsMinutes() = runBlocking {
+        repository.addMinutes(today, hour = 21, packageName = "app.a", minutes = 1.0)
+
+        repository.recordPoll(
+            listOf(event(0, "APP_FOREGROUND", "app.a")),
+            listOf(HourlyUsageEntity("2026-12-12", 21, "app.a", 2.5)),
+        )
+
+        assertEquals(1, repository.eventsBetween(start, start.plusSeconds(1)).size)
+        assertEquals(listOf(3.5), repository.observeHourlyUsageOn(today).first().map { it.minutes })
+    }
+
+    @Test
+    fun deleteEventsBeforeKeepsNewerEventsAndHourlyTotals() = runBlocking {
+        repository.insertEvents(
+            listOf(event(-60, "SCREEN_ON", null), event(0, "APP_FOREGROUND", "app.a"), event(60, "SCREEN_OFF", null)),
+        )
+        repository.addMinutes(today, hour = 18, packageName = "app.a", minutes = 1.0)
+
+        val deleted = repository.deleteEventsBefore(start)
+
+        assertEquals(1, deleted)
+        val remaining = repository.eventsBetween(Instant.EPOCH, start.plusSeconds(61))
+        assertEquals(listOf(0L, 60L), remaining.map { (it.atMillis - start.toEpochMilli()) / 1000 })
+        assertEquals(1, repository.observeHourlyUsageOn(today).first().size)
+    }
+
+    @Test
+    fun deleteEventsBeforeKeepsTheNewestEventSoPollingResumesFromIt() = runBlocking {
+        repository.insertEvents(listOf(event(0, "SCREEN_ON", null), event(10, "SCREEN_OFF", null)))
+
+        repository.deleteEventsBefore(start.plusSeconds(3600))
+
+        assertEquals(start.plusSeconds(10).plusMillis(1), repository.nextPollStart())
+    }
 }
