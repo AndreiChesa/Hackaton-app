@@ -1,5 +1,6 @@
 package com.example.wellness_phone.ui.onboarding
 
+import androidx.room.withTransaction
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.InstalledApp
 import com.example.wellness_phone.data.SettingsRepository
@@ -14,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,13 +30,20 @@ class OnboardingViewModelTest {
     private lateinit var tasks: TasksRepository
     private lateinit var viewModel: OnboardingViewModel
     private var monitorStarts = 0
+    private var failNextFinish = false
 
     @Before
     fun setUp() {
         database = inMemoryDatabase()
         settings = SettingsRepository(database.settingsDao())
         tasks = TasksRepository(database.taskDao(), TEST_CLOCK)
-        viewModel = OnboardingViewModel(settings, tasks, loadInstalledApps = { INSTALLED }, startMonitor = { monitorStarts++ })
+        viewModel = OnboardingViewModel(
+            settings,
+            tasks,
+            inTransaction = { writes -> database.withTransaction { writes(); failIfAsked() } },
+            loadInstalledApps = { INSTALLED },
+            startMonitor = { monitorStarts++ },
+        )
     }
 
     @After
@@ -113,6 +122,32 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun aFailedFinishSavesNothingAndARetrySavesTasksOnce() = runBlocking {
+        chooseRequired()
+        viewModel.addInterest("sport")
+        viewModel.addTask("Citit", 30)
+        failNextFinish = true
+
+        try {
+            viewModel.finish()
+            fail("finish should rethrow the failure")
+        } catch (expected: IllegalStateException) {
+        }
+
+        assertFalse(settings.settings().onboardingDone)
+        assertTrue(tasks.observeActiveTasks().first().isEmpty())
+        assertTrue(settings.observeTaggedApps().first().isEmpty())
+        assertTrue(settings.observeInterests().first().isEmpty())
+        assertEquals(0, monitorStarts)
+
+        assertTrue(viewModel.finish())
+
+        assertEquals(listOf("Citit"), tasks.observeActiveTasks().first().map { it.title })
+        assertTrue(settings.settings().onboardingDone)
+        assertEquals(1, monitorStarts)
+    }
+
+    @Test
     fun taggedAppsAreSavedAsChosenWithTheirLabels() = runBlocking {
         chooseRequired()
         viewModel.toggleApp(CHAT.packageName)
@@ -188,6 +223,13 @@ class OnboardingViewModelTest {
         viewModel.loadApps()
         viewModel.toggleApp(VIDEO.packageName)
         viewModel.setBedtime(BEDTIME)
+    }
+
+    // Fails after every write has run but before the transaction commits, like a kill at the last moment.
+    private fun failIfAsked() {
+        if (!failNextFinish) return
+        failNextFinish = false
+        throw IllegalStateException("simulated failure")
     }
 
     private fun goTo(step: OnboardingStep) {

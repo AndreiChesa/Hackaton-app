@@ -32,6 +32,8 @@ private val SETTINGS_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPatter
 class OnboardingViewModel(
     private val settingsRepository: SettingsRepository,
     private val tasksRepository: TasksRepository,
+    // Runs the finish writes as one database transaction, so a kill mid-finish leaves nothing half saved.
+    private val inTransaction: suspend (suspend () -> Unit) -> Unit,
     private val loadInstalledApps: suspend () -> List<InstalledApp>,
     private val startMonitor: () -> Unit,
 ) : ViewModel() {
@@ -119,6 +121,18 @@ class OnboardingViewModel(
         val bedtime = draft.bedtime
         if (!draft.hasRequiredChoices || bedtime == null || draft.finishing) return false
         mutableState.update { it.copy(finishing = true) }
+        try {
+            inTransaction { saveAll(draft, bedtime) }
+        } catch (e: Exception) {
+            mutableState.update { it.copy(finishing = false) }
+            throw e
+        }
+        startMonitor()
+        return true
+    }
+
+    // onboardingDone is written last, after everything it depends on.
+    private suspend fun saveAll(draft: OnboardingUiState, bedtime: LocalTime) {
         saveChoices(draft)
         settingsRepository.updateSettings {
             it.copy(
@@ -127,8 +141,6 @@ class OnboardingViewModel(
                 onboardingDone = true,
             )
         }
-        startMonitor()
-        return true
     }
 
     private suspend fun saveChoices(draft: OnboardingUiState) {
@@ -148,6 +160,7 @@ class OnboardingViewModel(
                 OnboardingViewModel(
                     settingsRepository = container.settingsRepository,
                     tasksRepository = container.tasksRepository,
+                    inTransaction = { writes -> container.inTransaction(writes) },
                     loadInstalledApps = { withContext(Dispatchers.IO) { installedLauncherApps(appContext) } },
                     startMonitor = { MonitorStarter.startIfReady(appContext, onboardingDone = true) },
                 )
