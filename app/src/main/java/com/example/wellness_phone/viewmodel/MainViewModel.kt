@@ -13,10 +13,16 @@ class MainViewModel(initialTab: MainTab = MainTab.TASKS) : ViewModel() {
     private val _selectedTab = MutableStateFlow(initialTab)
     val selectedTab: StateFlow<MainTab> = _selectedTab.asStateFlow()
 
+    private val _profileReselects = MutableStateFlow(0)
+
+    /** Counts taps on Profile while it is already shown; Profile closes its sub-screen and scrolls up on each. */
+    val profileReselects: StateFlow<Int> = _profileReselects.asStateFlow()
+
     /** Back is intercepted on secondary tabs to return to Tasks (home). */
     val handlesBack: Boolean get() = _selectedTab.value != MainTab.TASKS
 
     fun onTabSelected(tab: MainTab) {
+        if (tab == MainTab.PROFILE && _selectedTab.value == MainTab.PROFILE) _profileReselects.value++
         _selectedTab.value = tab
     }
 

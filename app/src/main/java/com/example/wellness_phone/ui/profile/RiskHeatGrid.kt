@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.detection.DetectionThresholds
@@ -27,10 +29,6 @@ import com.example.wellness_phone.detection.HOURS_PER_DAY
 import com.example.wellness_phone.detection.RiskGrid
 import com.example.wellness_phone.detection.RiskyWindow
 import java.time.DayOfWeek
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
 private val MAX_HEAT_LEVEL = ProfileThresholds.HEAT_STEPS_MINUTES.size
 private const val HOURS_PER_LABEL = 6
@@ -39,35 +37,34 @@ private val CELL_GAP = 1.dp
 // A wider dark gap inside the outline keeps a risky cell framed even when grayscale makes outline and fill alike.
 private val RISKY_OUTLINE_WIDTH = 1.5.dp
 private val RISKY_INNER_GAP = 2.dp
-private val hourFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 fun heatLevel(minutes: Double): Int = ProfileThresholds.HEAT_STEPS_MINUTES.count { minutes >= it }
 
 fun riskyCells(windows: List<RiskyWindow>): Set<Pair<DayOfWeek, Int>> =
     windows.flatMap { window -> (window.startHour until window.endHourExclusive).map { window.day to it } }.toSet()
 
-fun riskyWindowText(window: RiskyWindow): String {
-    val from = LocalTime.of(window.startHour, 0).format(hourFormat)
-    val to = LocalTime.of(window.endHourExclusive % HOURS_PER_DAY, 0).format(hourFormat)
-    return "${dayLabel(window.day)} $from–$to"
-}
-
-private fun dayLabel(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
-
 @Composable
 fun RiskHeatGrid(grid: RiskGrid, windows: List<RiskyWindow>, modifier: Modifier = Modifier) {
     val risky = riskyCells(windows)
+    val windowsLine = windowsSummaryText(windows)
+    val spokenSummary = stringResource(R.string.profile_grid_spoken, windowsLine)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             pluralStringResource(R.plurals.profile_grid_text, DetectionThresholds.GRID_WEEKS, DetectionThresholds.GRID_WEEKS),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Column {
-            HourLabels()
-            DayOfWeek.entries.forEach { day -> DayRow(day, grid, risky) }
+        // 168 cells cannot be read one by one, so the grid, legend and summary are one spoken sentence.
+        Column(
+            Modifier.clearAndSetSemantics { contentDescription = spokenSummary },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column {
+                HourLabels()
+                DayOfWeek.entries.forEach { day -> DayRow(day, grid, risky) }
+            }
+            HeatLegend()
+            Text(windowsLine, style = MaterialTheme.typography.bodyMedium)
         }
-        HeatLegend()
-        WindowsSummary(windows)
     }
 }
 
@@ -115,11 +112,9 @@ private fun HeatLegend() {
 }
 
 @Composable
-private fun WindowsSummary(windows: List<RiskyWindow>) {
-    val text = if (windows.isEmpty()) {
+private fun windowsSummaryText(windows: List<RiskyWindow>): String =
+    if (windows.isEmpty()) {
         stringResource(R.string.profile_grid_no_windows)
     } else {
-        stringResource(R.string.profile_grid_windows, windows.joinToString { riskyWindowText(it) })
+        stringResource(R.string.profile_grid_windows, usualWindowsText(windows))
     }
-    Text(text, style = MaterialTheme.typography.bodyMedium)
-}
