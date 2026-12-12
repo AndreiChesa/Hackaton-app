@@ -7,6 +7,8 @@ import com.example.wellness_phone.data.HourlyUsageEntity
 import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.TaggedAppEntity
+import com.example.wellness_phone.data.TaskSource
+import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.detection.HourBucket
@@ -14,6 +16,7 @@ import com.example.wellness_phone.detection.buildRiskGrid
 import com.example.wellness_phone.detection.topRiskyWindows
 import com.example.wellness_phone.nudge.DEFAULT_TAGGED_APP_NAMES
 import com.example.wellness_phone.time.MovableClock
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -135,6 +138,32 @@ class DemoModeTest {
         assertFalse(demo.isDemoDataLoaded.value)
         assertFalse(newDemoMode().isDemoDataLoaded.value)
     }
+
+    // The setup from onboarding is the user's: demo data is added next to it and taken away without touching it.
+    @Test
+    fun loadingAndClearingLeaveTheUsersOwnSetupAsItWas() = runBlocking {
+        val tasks = TasksRepository(database.taskDao(), clock)
+        settings.setTaggedApps(listOf(TaggedAppEntity("com.example.tagged.a", "App A")))
+        settings.addInterest("guitar")
+        settings.addInterest("Cooking")
+        settings.updateSettings { it.copy(windDownTime = "22:30", onboardingDone = true) }
+        tasks.addTask("Water the plants", 10, source = TaskSource.OWN)
+        tasks.addTask("Practice guitar", 20, source = TaskSource.OWN)
+        val before = userSetup(tasks)
+
+        demo.loadDemoData()
+        demo.clearDemoData()
+
+        assertEquals(before, userSetup(tasks))
+    }
+
+    private suspend fun userSetup(tasks: TasksRepository): List<Any?> = listOf(
+        settings.observeTaggedApps().first(),
+        settings.observeInterests().first().map { it.name },
+        settings.settings().windDownTime,
+        settings.settings().onboardingDone,
+        tasks.observeActiveTasks().first().map { it.title to it.durationMinutes },
+    )
 
     @Test
     fun jumpBeforeNextRiskyWindowLandsTenMinutesBefore() = runBlocking {

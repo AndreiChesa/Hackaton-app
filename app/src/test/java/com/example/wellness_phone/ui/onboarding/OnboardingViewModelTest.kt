@@ -129,6 +129,32 @@ class OnboardingViewModelTest {
         assertEquals(1, monitorStarts)
     }
 
+    // A kill anywhere before "Start" leaves nothing half saved, so the next open is onboarding again.
+    @Test
+    fun nothingIsWrittenBeforeStartSoAnInterruptedOnboardingResumes() = runBlocking {
+        chooseRequired()
+        viewModel.addTask("Short walk", TASK_DURATION_CHOICES_MINUTES.first())
+        viewModel.skipPermission(PermissionKind.LOCATION)
+        goTo(OnboardingStep.FINISH)
+
+        assertFalse(settings.settings().onboardingDone)
+        assertTrue(settings.observeTaggedApps().first().isEmpty())
+        assertTrue(settings.observeInterests().first().isEmpty())
+        assertTrue(tasks.observeActiveTasks().first().isEmpty())
+    }
+
+    // Once finished it stays finished: a new process reads it back, and later Profile edits keep it.
+    @Test
+    fun onboardingStaysDoneAfterARestartAndLaterSettingsChanges() = runBlocking {
+        chooseRequired()
+        viewModel.finish()
+
+        val afterRestart = SettingsRepository(database.settingsDao())
+        afterRestart.updateSettings { it.copy(windDownTime = "21:30", headsUpEnabled = true) }
+
+        assertTrue(afterRestart.settings().onboardingDone)
+    }
+
     @Test
     fun tasksAreSavedOnceAsOwnWithTheChosenDuration() = runBlocking {
         chooseRequired()
