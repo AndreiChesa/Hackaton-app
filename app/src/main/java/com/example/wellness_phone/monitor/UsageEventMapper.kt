@@ -33,5 +33,8 @@ fun toUsageEvent(systemEventType: Int, atMillis: Long, systemPackageName: String
 fun UsageEvent.toEntity(): UsageEventEntity =
     UsageEventEntity(atMillis = at.toEpochMilli(), type = type.name, packageName = packageName)
 
+fun UsageEventEntity.toUsageEvent(): UsageEvent =
+    UsageEvent(Instant.ofEpochMilli(atMillis), UsageEventType.valueOf(type), packageName)
+
 private fun UsageEventType.isAppEvent(): Boolean =
     this == UsageEventType.APP_FOREGROUND || this == UsageEventType.APP_BACKGROUND

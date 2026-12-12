@@ -19,4 +19,7 @@ object DetectionThresholds {
     const val MIN_RISKY_MINUTES = 15.0
     const val MAX_RISKY_WINDOWS = 5
     val HEADS_UP_LEAD: Duration = Duration.ofMinutes(10)
+
+    // "Pauză 6 minute" on the nudge screen: no nudges for this long.
+    val NUDGE_BREAK: Duration = Duration.ofMinutes(6)
 }

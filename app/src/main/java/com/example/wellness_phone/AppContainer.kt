@@ -2,8 +2,19 @@ package com.example.wellness_phone
 
 import android.content.Context
 import com.example.wellness_phone.data.AppDatabase
+import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.UsageRepository
+import com.example.wellness_phone.nudge.DefaultNudgeSettings
+import com.example.wellness_phone.nudge.NudgeDetector
+import com.example.wellness_phone.nudge.NudgeSettingsSource
+import com.example.wellness_phone.nudge.NudgeSnooze
+import com.example.wellness_phone.nudge.NudgeTaskSource
+import com.example.wellness_phone.nudge.PlaceholderTaskSource
+import com.example.wellness_phone.nudge.appDisplayName
 import com.example.wellness_phone.time.MovableClock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +30,20 @@ class AppContainer(private val context: Context) {
 
     val database: AppDatabase by lazy { AppDatabase.create(context) }
     val usageRepository: UsageRepository by lazy { UsageRepository(database.usageDao()) }
+    val nudgeRepository: NudgeRepository by lazy { NudgeRepository(database.nudgeDao()) }
+
+    // For writes that must finish after the screen that started them closes.
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Temporary sources: settings come from #4/#5, tasks from #12.
+    val nudgeSettings: NudgeSettingsSource = DefaultNudgeSettings
+    val nudgeTaskSource: NudgeTaskSource = PlaceholderTaskSource
+    val nudgeSnooze = NudgeSnooze()
+    val nudgeDetector: NudgeDetector by lazy {
+        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, clock.zone) {
+            appDisplayName(context.packageManager, it)
+        }
+    }
 
     private val foregroundPackageState = MutableStateFlow<String?>(null)
 
