@@ -45,6 +45,7 @@
     <string name="tasks_more_cd">More for %1$s</string>
     <string name="tasks_delete">Delete</string>
     <string name="tasks_meta_place">%1$s at %2$s</string>
+    <string name="tasks_meta_pinned">%1$s, pinned on the map</string>
     <string name="tasks_duration_min">%1$d min</string>
 
     <!-- Map screen & bottom sheet -->
@@ -59,12 +60,10 @@
 
     <!-- Quest bottom sheet -->
     <string name="quest_badge_my_task">Your task</string>
-    <string name="quest_distance_in_range">You are within range (%1$s)</string>
-    <string name="quest_distance_away">%1$s away</string>
     <string name="quest_completed_label">Completed</string>
     <string name="quest_im_here_button">I\'m here</string>
     <string name="quest_add_as_task_button">Add as task</string>
-    <string name="quest_checking_location">Checking location…</string>
+    <string name="quest_checking_location">Checking where you are…</string>
     <string name="quest_im_here_hint">Be within %1$d m, then tap \"I\'m here\"</string>
     <string name="dwell_banner_header">Stay here to finish</string>
     <string name="dwell_in_progress_sheet">In progress: stay here to finish</string>

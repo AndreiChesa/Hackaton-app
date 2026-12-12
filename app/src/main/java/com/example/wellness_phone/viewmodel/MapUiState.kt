@@ -5,10 +5,8 @@ import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestSource
 import com.example.wellness_phone.util.DwellMode
-import com.example.wellness_phone.util.distanceInMeters
 import com.example.wellness_phone.util.dwellFraction
 import com.example.wellness_phone.util.formatElapsed
-import com.example.wellness_phone.util.isWithinQuestRadius
 
 enum class LocationPermissionStatus { NOT_REQUESTED, GRANTED, DENIED }
 
@@ -57,6 +55,8 @@ data class MapUiState(
     val dwell: DwellProgress? = null,
     /** One-shot snackbar message; cleared by UI via `onMessageShown()`. */
     val message: MapMessage? = null,
+    /** The outcome of the last "I'm here" check, shown in the place sheet while it stays open. */
+    val sheetStatus: MapMessage? = null,
 ) {
     val selectedQuest: Quest?
         get() = selectedQuestId?.let(::questById)
@@ -66,12 +66,6 @@ data class MapUiState(
 
     val dwellQuest: Quest?
         get() = dwell?.questId?.let(::questById)
-
-    val distanceToSelectedMeters: Double?
-        get() = selectedQuest?.let(::distanceTo)
-
-    val isUserAtSelectedQuest: Boolean
-        get() = selectedQuest?.let(::isUserAt) ?: false
 
     val selectedDwell: DwellProgress?
         get() = dwell?.takeIf { it.questId == selectedQuestId }
@@ -83,14 +77,4 @@ data class MapUiState(
     }
 
     private fun questById(id: String): Quest? = quests.firstOrNull { it.id == id }
-
-    private fun distanceTo(quest: Quest): Double? {
-        val user = userLocation ?: return null
-        return distanceInMeters(user.latitude, user.longitude, quest.latitude, quest.longitude)
-    }
-
-    private fun isUserAt(quest: Quest): Boolean {
-        val user = userLocation ?: return false
-        return isWithinQuestRadius(user.latitude, user.longitude, quest.latitude, quest.longitude)
-    }
 }

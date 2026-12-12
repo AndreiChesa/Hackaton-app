@@ -25,6 +25,9 @@ class TasksRepository(private val dao: TaskDao, private val clock: Clock) {
 
     suspend fun archiveTask(taskId: Long) = dao.archiveTask(taskId)
 
+    // Undo of a delete: the task was only archived, so it comes back with its place and completions.
+    suspend fun restoreTask(taskId: Long) = dao.unarchiveTask(taskId)
+
     suspend fun updateTask(taskId: Long, title: String, durationMinutes: Int) =
         dao.updateTask(taskId, title, durationMinutes)
 

@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Button
@@ -29,30 +27,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.Quest
+import com.example.wellness_phone.ui.screens.text
 import com.example.wellness_phone.ui.theme.ExtendedTheme
 import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.util.DEFAULT_QUEST_RADIUS_METERS
-import com.example.wellness_phone.util.formatDistance
 import com.example.wellness_phone.viewmodel.DwellProgress
+import com.example.wellness_phone.viewmodel.MapMessage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuestBottomSheet(
     quest: Quest,
     isUserTask: Boolean,
-    distanceMeters: Double?,
-    isUserAtQuest: Boolean,
+    checkStatus: MapMessage?,
     isCheckingLocation: Boolean,
     dwell: DwellProgress?,
     onAddAsTask: () -> Unit,
     onImHere: () -> Unit,
+    onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -72,15 +74,21 @@ fun QuestBottomSheet(
                 PlaceTitle(quest)
                 PlaceDetails(quest.address, isUserTask)
             }
-            DistanceInfo(distanceMeters, isUserAtQuest)
-            QuestVerificationStatus(
+            CheckStatusLine(
+                status = checkStatus,
+                isChecking = isCheckingLocation,
                 isCompleted = quest.isCompleted,
-                isUserTask = isUserTask,
-                isCheckingLocation = isCheckingLocation,
-                dwell = dwell,
-                onAddAsTask = onAddAsTask,
-                onImHere = onImHere,
+                onOpenSettings = onOpenSettings,
             )
+            if (!quest.isCompleted) {
+                QuestVerificationStatus(
+                    isUserTask = isUserTask,
+                    isCheckingLocation = isCheckingLocation,
+                    dwell = dwell,
+                    onAddAsTask = onAddAsTask,
+                    onImHere = onImHere,
+                )
+            }
             Spacer(Modifier.height(Spacing.s))
         }
     }
@@ -110,52 +118,78 @@ private fun PlaceDetails(address: String, isUserTask: Boolean) {
     )
 }
 
-// Each distance state has its own icon and words, not only its own colour.
+// One line says what "I'm here" is doing or found, so its outcome is never hidden under the sheet.
+// Once the place is done, "Completed" is that outcome.
 @Composable
-private fun DistanceInfo(distanceMeters: Double?, isUserAtQuest: Boolean) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    when {
-        distanceMeters == null -> StatusRow(
-            icon = rememberVectorPainter(Icons.Outlined.Info),
-            text = stringResource(R.string.quest_im_here_hint, DEFAULT_QUEST_RADIUS_METERS.toInt()),
-            tint = muted,
+private fun CheckStatusLine(
+    status: MapMessage?,
+    isChecking: Boolean,
+    isCompleted: Boolean,
+    onOpenSettings: () -> Unit,
+) {
+    Column(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        when {
+            isChecking -> CheckingRow()
+            isCompleted -> StatusRow(
+                icon = painterResource(R.drawable.ic_check_circle),
+                text = stringResource(R.string.quest_completed_label),
+                tint = ExtendedTheme.colors.success,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            status != null -> CheckOutcome(status, onOpenSettings)
+            else -> StatusRow(
+                icon = rememberVectorPainter(Icons.Outlined.Info),
+                text = stringResource(R.string.quest_im_here_hint, DEFAULT_QUEST_RADIUS_METERS.toInt()),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CheckingRow() {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+        Text(
+            stringResource(R.string.quest_checking_location),
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        isUserAtQuest -> StatusRow(
-            icon = rememberVectorPainter(Icons.Filled.LocationOn),
-            text = stringResource(R.string.quest_distance_in_range, formatDistance(distanceMeters)),
-            tint = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        else -> StatusRow(
-            icon = rememberVectorPainter(Icons.Outlined.Place),
-            text = stringResource(R.string.quest_distance_away, formatDistance(distanceMeters)),
-            tint = muted,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    }
+}
+
+// Each outcome has its own icon and words, not only its own colour.
+@Composable
+private fun CheckOutcome(status: MapMessage, onOpenSettings: () -> Unit) {
+    val isDone = status is MapMessage.TaskCompleted || status is MapMessage.TaskCompletedAfterDwell
+    StatusRow(
+        icon = when {
+            isDone -> painterResource(R.drawable.ic_check_circle)
+            status is MapMessage.TooFar -> rememberVectorPainter(Icons.Outlined.Place)
+            else -> rememberVectorPainter(Icons.Outlined.Info)
+        },
+        text = status.text(LocalResources.current),
+        tint = if (isDone) ExtendedTheme.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (status.opensSettings) {
+        TextButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.map_msg_location_settings))
+        }
     }
 }
 
 @Composable
 private fun QuestVerificationStatus(
-    isCompleted: Boolean,
     isUserTask: Boolean,
     isCheckingLocation: Boolean,
     dwell: DwellProgress?,
     onAddAsTask: () -> Unit,
     onImHere: () -> Unit,
 ) {
-    // No box: the state line, then "I'm here" as the one filled button and "Add as task" as text under it.
+    // No box: "I'm here" as the one filled button and "Add as task" as text under it.
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
-        if (isCompleted) {
-            StatusRow(
-                icon = painterResource(R.drawable.ic_check_circle),
-                text = stringResource(R.string.quest_completed_label),
-                tint = ExtendedTheme.colors.success,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            return@Column
-        }
         if (dwell != null) DwellStatus(dwell)
         ImHereButton(isCheckingLocation, onImHere)
         if (!isUserTask) {
@@ -192,12 +226,6 @@ private fun ImHereButton(isCheckingLocation: Boolean, onImHere: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 48.dp),
     ) {
-        if (isCheckingLocation) {
-            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(Spacing.s))
-            Text(stringResource(R.string.quest_checking_location))
-        } else {
-            Text(stringResource(R.string.quest_im_here_button))
-        }
+        Text(stringResource(R.string.quest_im_here_button))
     }
 }

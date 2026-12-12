@@ -102,6 +102,23 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `undo after a delete brings the task back`() = runTest {
+        val vm = createViewModel()
+        vm.addPinAsTask(gheorgheni.id)
+        runCurrent()
+        val task = vm.uiState.value.userTasks.single()
+
+        vm.archiveUserTask(task.id)
+        runCurrent()
+        assertTrue(vm.uiState.value.userTasks.isEmpty())
+        assertEquals(MapMessage.TaskDeleted(task.id, task.title), vm.uiState.value.message)
+
+        vm.restoreUserTask(task.id)
+        runCurrent()
+        assertEquals(listOf(task), vm.uiState.value.userTasks)
+    }
+
+    @Test
     fun `long-press adds a place task at that point, shows its pin and reads no location`() = runTest {
         val vm = createViewModel()
         val spot = GeoPoint(46.7712, 23.6236)
@@ -317,7 +334,82 @@ class MapViewModelTest {
         assertEquals(1, locationProvider.requestCount)
         assertTrue(vm.uiState.value.userTasks.first().isCompleted)
         assertEquals(CompletionVerification.IM_HERE, taskDao.completions.value.first().verification)
-        assertEquals(MapMessage.TaskCompleted(gheorgheni.title), vm.uiState.value.message)
+        assertEquals(MapMessage.TaskCompleted(gheorgheni.title), vm.uiState.value.sheetStatus)
+    }
+
+    @Test
+    fun `while the place sheet is open the outcome of Im here is shown in it, not as a snackbar`() = runTest {
+        val vm = createViewModel()
+        vm.onQuestSelected(gheorgheni.id)
+        vm.onLocationPermissionResult(true)
+        locationProvider.setFix(point = awayFromGyms, accuracyMeters = 15f, ageMillis = 1_000L)
+
+        vm.onImHereClicked(gheorgheni.id)
+        assertTrue(vm.uiState.value.isCheckingLocation)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isCheckingLocation)
+        assertTrue(vm.uiState.value.sheetStatus is MapMessage.TooFar)
+        assertNull(vm.uiState.value.message)
+    }
+
+    @Test
+    fun `a refusal for good while the place sheet is open is shown in the sheet`() = runTest {
+        val vm = createViewModel()
+        vm.onQuestSelected(gheorgheni.id)
+
+        vm.onLocationPermissionResult(granted = false, blocked = true)
+
+        assertEquals(MapMessage.LocationBlocked, vm.uiState.value.sheetStatus)
+        assertNull(vm.uiState.value.message)
+    }
+
+    @Test
+    fun `allowing location later clears the location is off line in the sheet`() = runTest {
+        val vm = createViewModel()
+        vm.onQuestSelected(gheorgheni.id)
+        vm.onLocationPermissionResult(granted = false, blocked = true)
+
+        vm.onLocationPermissionResult(granted = true)
+
+        assertNull(vm.uiState.value.sheetStatus)
+    }
+
+    @Test
+    fun `a failed location read while the place sheet is open is shown in the sheet`() = runTest {
+        val vm = createViewModel()
+        vm.onQuestSelected(gheorgheni.id)
+        vm.onLocationPermissionResult(true)
+        locationProvider.setFailure(IOException("no fix"))
+
+        vm.onImHereClicked(gheorgheni.id)
+        advanceUntilIdle()
+
+        assertEquals(MapMessage.LocationUnavailable, vm.uiState.value.sheetStatus)
+        assertNull(vm.uiState.value.message)
+    }
+
+    @Test
+    fun `the last check is cleared when the sheet opens for a place or the day rolls over`() = runTest {
+        val movable = MovableClock(SchedulerClock(testScheduler))
+        val vm = createViewModel(clock = movable)
+        vm.onQuestSelected(gheorgheni.id)
+        vm.onLocationPermissionResult(true)
+        locationProvider.setFix(point = awayFromGyms, accuracyMeters = 15f, ageMillis = 1_000L)
+        vm.onImHereClicked(gheorgheni.id)
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.sheetStatus)
+
+        vm.onQuestSelected(gheorgheni.id)
+        assertNull(vm.uiState.value.sheetStatus)
+
+        vm.onImHereClicked(gheorgheni.id)
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.sheetStatus)
+        movable.offset = Duration.ofDays(1)
+        usageDay.value = usageDayStart(movable.instant(), movable.zone)
+        runCurrent()
+        assertNull(vm.uiState.value.sheetStatus)
     }
 
     @Test

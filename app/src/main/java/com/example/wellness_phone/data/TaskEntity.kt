@@ -12,7 +12,12 @@ data class TaskPlace(
     val name: String,
     val latitude: Double,
     val longitude: Double,
-)
+) {
+    val isPinned: Boolean get() = name == PINNED_PLACE_NAME
+}
+
+// The stored name of a spot long-pressed on the map; the screens show it as "pinned on the map".
+const val PINNED_PLACE_NAME = "Pinned on the map"
 
 // Tasks are archived, never deleted, so completions keep their task.
 @Entity(tableName = "tasks")

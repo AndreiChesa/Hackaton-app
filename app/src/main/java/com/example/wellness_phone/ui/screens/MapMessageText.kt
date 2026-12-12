@@ -9,6 +9,7 @@ import com.example.wellness_phone.viewmodel.MapMessage
 fun MapMessage.text(resources: Resources): String = when (this) {
     is MapMessage.TaskAdded -> resources.getString(R.string.map_msg_task_added, title)
     is MapMessage.TaskSaved -> resources.getString(R.string.map_msg_task_saved, title)
+    is MapMessage.TaskDeleted -> resources.getString(R.string.map_msg_task_deleted, title)
     is MapMessage.TaskCompleted -> resources.getString(R.string.map_msg_task_completed, title)
     is MapMessage.TaskCompletedAfterDwell ->
         resources.getString(R.string.map_msg_task_completed_after_dwell, title, formatDurationWords(dwellMillis))
