@@ -130,7 +130,7 @@
 
     <string name="onboarding_welcome_title">Welcome</string>
     <string name="onboarding_welcome_text">Pick the apps that take more of your time than you\'d like, what you enjoy doing, and when your evening should slow down. You can change everything later.</string>
-    <string name="onboarding_welcome_privacy">Your data stays on your phone. No account needed.</string>
+    <string name="onboarding_welcome_privacy">Your usage and location stay on your phone. No account needed.</string>
 
     <string name="onboarding_apps_title">Which apps take your time?</string>
     <string name="onboarding_apps_text">The ones that leave you more tired than you\'d like. Pick at least one.</string>

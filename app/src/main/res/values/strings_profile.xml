@@ -32,9 +32,9 @@
     <string name="profile_about_title">About and privacy</string>
     <string name="profile_about_summary">What stays on this phone and what is sent</string>
     <string name="profile_about_stored_title">Kept on this phone</string>
-    <string name="profile_about_stored_text">Your time on the chosen apps by hour, tasks, interests, check-ins and settings. Which apps you open and where you are never leave it.</string>
+    <string name="profile_about_stored_text">Your app time by hour, tasks, interests, check-ins and settings. Which apps you open and where you are never leave it.</string>
     <string name="profile_about_sent_title">Sent for suggestions and your weekly review</string>
-    <string name="profile_about_sent_text">Your interests and free minutes, weekly totals per hour and your usual daily minutes, check-in answers, tasks done, task titles and your plan for the week. No raw usage, no location, no name, no account.</string>
+    <string name="profile_about_sent_text">Your interests and free minutes, weekly totals per hour on the chosen apps and the days they cover, your usual daily minutes, the app\'s daily limit, check-in answers, tasks done, task titles and last week\'s plan. No raw usage, no location, no name, no account.</string>
     <string name="profile_about_version">Version</string>
     <string name="profile_delete_title">Delete all my data</string>
     <string name="profile_delete_text">Removes everything and starts again</string>
