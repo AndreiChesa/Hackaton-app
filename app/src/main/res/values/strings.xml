@@ -119,4 +119,7 @@
         <item>If I reach for my phone after 22:00, then I put it in another room and read a few pages.</item>
         <item>If I open an app just out of habit, then I take a short walk first.</item>
     </string-array>
+    <string name="monitoring_off_message">Monitoring is off: usage access isn\'t allowed yet.</string>
+    <string name="monitoring_off_allow">Allow usage access</string>
+    <string name="monitoring_off_dismiss">Not now</string>
 </resources>
