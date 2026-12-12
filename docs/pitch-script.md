@@ -17,7 +17,7 @@ Rules for the whole pitch:
 |---|---|---|---|
 | 1 | Foreground | 0:10 | "We are Foreground. Your time, back in the foreground." |
 | 2 | The problem | 0:35 | "It is nine in the evening. You open one app to check one thing. You look up and it is half past ten. It happens at the same hours, in the same few apps, and you never decided it." |
-| 3 | How we know | 0:30 | "This is measured. In the largest study, people used social media about a third more than they themselves planned to. Warnings about heavy use changed nothing. What did work was a short pause at the moment the app opens: 57% fewer openings." |
+| 3 | How we know | 0:30 | "This is measured. In the largest study, about a third of social media use came from self-control problems: more than people themselves wanted. Warnings about heavy use changed nothing. What did work was a short pause at the moment the app opens: 57% fewer openings." |
 | 4 | Who it is for | 0:15 | "It is for people who already set a screen-time limit and tapped ignore. They install it themselves. No account." |
 | 5 | The solution | 0:25 | "Foreground helps people who lose their evenings to a few apps take that time back, by pausing at the moment the app opens and offering one of their own tasks." Point at the screenshot: the reason, your task, "Close app" first. |
 | 6 | How it works | 0:35 | "Three steps, all on the phone. It counts minutes per hour on the apps you chose. From four weeks of that it learns your usual hours. In those hours you get the pause with your own task, and the screen turns gray." |
