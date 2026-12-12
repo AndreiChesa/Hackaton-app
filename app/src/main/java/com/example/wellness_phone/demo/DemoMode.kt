@@ -1,14 +1,12 @@
 package com.example.wellness_phone.demo
 
 import android.content.SharedPreferences
+import com.example.wellness_phone.data.LearnedRiskyWindows
+import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.detection.DetectionThresholds
-import com.example.wellness_phone.detection.HourBucket
-import com.example.wellness_phone.detection.RiskyWindow
-import com.example.wellness_phone.detection.buildRiskGrid
 import com.example.wellness_phone.detection.nextStart
-import com.example.wellness_phone.detection.topRiskyWindows
-import com.example.wellness_phone.headsup.TaggedAppsSource
+import com.example.wellness_phone.nudge.taggedPackagesOrDefaults
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,20 +17,21 @@ import java.time.LocalDate
 
 private const val KEY_SEEDED_FOR = "seeded_for_date"
 private const val KEY_SEEDED_PACKAGES = "seeded_packages"
-private const val GRID_DAYS = DetectionThresholds.GRID_WEEKS * 7L
 
 // Lands just inside the window, so "in a risky window" checks see it.
 private val INTO_WINDOW_OFFSET: Duration = Duration.ofMinutes(1)
 
 /**
  * Seeded history and time travel for the stage demo (#20). The preferences remember which day was seeded,
- * so clearing removes exactly those minutes even after a restart.
+ * so clearing removes exactly those minutes and rows even after a restart.
  */
 class DemoMode(
     private val prefs: SharedPreferences,
     private val repository: UsageRepository,
+    private val settings: SettingsRepository,
+    private val riskyWindows: LearnedRiskyWindows,
     private val clock: MovableClock,
-    private val taggedApps: TaggedAppsSource,
+    private val taskSeeder: DemoTaskSeeder,
 ) {
     private val demoDataLoaded = MutableStateFlow(prefs.contains(KEY_SEEDED_FOR))
     private val timeTravelling = MutableStateFlow(false)
@@ -45,8 +44,9 @@ class DemoMode(
     suspend fun loadDemoData() {
         if (prefs.contains(KEY_SEEDED_FOR)) return
         val today = LocalDate.now(clock)
-        val packages = taggedApps.tagged()
+        val packages = taggedPackagesOrDefaults(settings)
         repository.recordPoll(emptyList(), demoHourlyUsage(today, packages.toList()))
+        taskSeeder.seed()
         prefs.edit().putString(KEY_SEEDED_FOR, today.toString()).putStringSet(KEY_SEEDED_PACKAGES, packages).apply()
         demoDataLoaded.value = true
     }
@@ -55,6 +55,7 @@ class DemoMode(
         val seededFor = prefs.getString(KEY_SEEDED_FOR, null) ?: return
         val packages = prefs.getStringSet(KEY_SEEDED_PACKAGES, emptySet()).orEmpty().toList()
         repository.subtractMinutes(demoHourlyUsage(LocalDate.parse(seededFor), packages))
+        taskSeeder.clear()
         prefs.edit().remove(KEY_SEEDED_FOR).remove(KEY_SEEDED_PACKAGES).apply()
         demoDataLoaded.value = false
     }
@@ -80,20 +81,9 @@ class DemoMode(
 
     private suspend fun jumpTo(fromWindowStart: (Instant) -> Instant): Boolean {
         val now = clock.instant()
-        val nextStart = riskyWindows().minOfOrNull { it.nextStart(now, clock.zone) } ?: return false
+        val nextStart = riskyWindows.current().minOfOrNull { it.nextStart(now, clock.zone) } ?: return false
         timeTravelling.value = true
         clock.setTo(fromWindowStart(nextStart))
         return true
-    }
-
-    // Same grid as the heads-up scheduler builds.
-    private suspend fun riskyWindows(): List<RiskyWindow> {
-        val today = LocalDate.now(clock)
-        val tagged = taggedApps.tagged()
-        val buckets = repository.hourlyUsageBetween(today.minusDays(GRID_DAYS), today.minusDays(1))
-            .filter { it.packageName in tagged }
-            .map { HourBucket(LocalDate.parse(it.date), it.hour, it.minutes) }
-        val observedFrom = buckets.minOfOrNull { it.date } ?: today
-        return topRiskyWindows(buildRiskGrid(buckets, observedFrom, today))
     }
 }

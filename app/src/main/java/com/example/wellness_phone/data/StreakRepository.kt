@@ -23,6 +23,9 @@ class StreakRepository(private val dao: StreakDao, private val clock: Clock) {
 
     suspend fun checkIn(weekStart: LocalDate): WeeklyCheckInEntity? = dao.checkIn(weekStart.toString())
 
+    // The plan of the most recent check-in that has one, for the pause screen.
+    suspend fun latestIfThenPlan(): String? = dao.latestIfThenPlan()
+
     // Saving again for the same week replaces the earlier answers.
     suspend fun saveCheckIn(
         weekStart: LocalDate,

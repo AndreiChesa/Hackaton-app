@@ -82,4 +82,11 @@ interface SettingsDao {
 
     @Query("UPDATE interests SET enabled = :enabled WHERE id = :id")
     suspend fun setInterestEnabled(id: Long, enabled: Boolean)
+
+    // Returns -1 if the name is already there.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertInterest(interest: InterestEntity): Long
+
+    @Query("DELETE FROM interests WHERE id IN (:ids)")
+    suspend fun deleteInterests(ids: List<Long>)
 }

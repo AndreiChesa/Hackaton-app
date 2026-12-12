@@ -110,6 +110,25 @@ class StreakRepositoryTest {
         repository.saveCheckIn(monday.plusDays(1), 3, 3, 2, 3, 3, ifThenPlan = null)
     }
 
+    @Test
+    fun latestIfThenPlanIsFromTheNewestWeekThatHasOne() = runBlocking {
+        repository.saveCheckIn(monday.minusWeeks(2), 3, 3, 2, 3, 3, ifThenPlan = "Older plan")
+        repository.saveCheckIn(monday.minusWeeks(1), 3, 3, 2, 3, 3, ifThenPlan = PLAN)
+        repository.saveCheckIn(monday, 3, 3, 2, 3, 3, ifThenPlan = null)
+        repository.saveCheckIn(monday.plusWeeks(1), 3, 3, 2, 3, 3, ifThenPlan = "   ")
+
+        assertEquals(PLAN, repository.latestIfThenPlan())
+    }
+
+    @Test
+    fun latestIfThenPlanIsNullWithoutAnyPlan() = runBlocking {
+        assertNull(repository.latestIfThenPlan())
+
+        saveCheckIn(plan = null)
+
+        assertNull(repository.latestIfThenPlan())
+    }
+
     private suspend fun saveCheckIn(
         feltControl: Int = 3,
         focus: Int = 3,
