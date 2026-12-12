@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "aae1a5c9b62a319fc9364846f47df4b6",
+    "identityHash": "fd2a064ffc045a53eb62344cd5b07ba6",
     "entities": [
       {
         "tableName": "usage_events",
@@ -532,7 +532,7 @@
       },
       {
         "tableName": "weekly_checkins",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`week_start` TEXT NOT NULL, `answer_1` INTEGER NOT NULL, `answer_2` INTEGER NOT NULL, `answer_3` INTEGER NOT NULL, `answer_4` INTEGER NOT NULL, `answer_5` INTEGER NOT NULL, `if_then_plan` TEXT, `answered_at_millis` INTEGER NOT NULL, PRIMARY KEY(`week_start`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`week_start` TEXT NOT NULL, `felt_control` INTEGER NOT NULL, `focus` INTEGER NOT NULL, `nights_sleep_delayed` INTEGER NOT NULL, `week_mood` INTEGER NOT NULL, `offline_satisfaction` INTEGER NOT NULL, `if_then_plan` TEXT, `answered_at_millis` INTEGER NOT NULL, PRIMARY KEY(`week_start`))",
         "fields": [
           {
             "fieldPath": "weekStart",
@@ -541,32 +541,32 @@
             "notNull": true
           },
           {
-            "fieldPath": "answer1",
-            "columnName": "answer_1",
+            "fieldPath": "feltControl",
+            "columnName": "felt_control",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "answer2",
-            "columnName": "answer_2",
+            "fieldPath": "focus",
+            "columnName": "focus",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "answer3",
-            "columnName": "answer_3",
+            "fieldPath": "nightsSleepDelayed",
+            "columnName": "nights_sleep_delayed",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "answer4",
-            "columnName": "answer_4",
+            "fieldPath": "weekMood",
+            "columnName": "week_mood",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "answer5",
-            "columnName": "answer_5",
+            "fieldPath": "offlineSatisfaction",
+            "columnName": "offline_satisfaction",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -622,7 +622,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'aae1a5c9b62a319fc9364846f47df4b6')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fd2a064ffc045a53eb62344cd5b07ba6')"
     ]
   }
 }

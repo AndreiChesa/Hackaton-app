@@ -5,8 +5,9 @@ import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-private const val CHECK_IN_ANSWER_COUNT = 5
-private val CHECK_IN_ANSWER_RANGE = 1..5
+// Check-in scales agreed in #18 and the backend contract (docs/api.md).
+val CHECK_IN_SCALE = 1..5
+val NIGHTS_SLEEP_DELAYED_RANGE = 0..7
 
 class StreakRepository(private val dao: StreakDao, private val clock: Clock) {
 
@@ -23,18 +24,29 @@ class StreakRepository(private val dao: StreakDao, private val clock: Clock) {
     suspend fun checkIn(weekStart: LocalDate): WeeklyCheckInEntity? = dao.checkIn(weekStart.toString())
 
     // Saving again for the same week replaces the earlier answers.
-    suspend fun saveCheckIn(weekStart: LocalDate, answers: List<Int>, ifThenPlan: String?) {
+    suspend fun saveCheckIn(
+        weekStart: LocalDate,
+        feltControl: Int,
+        focus: Int,
+        nightsSleepDelayed: Int,
+        weekMood: Int,
+        offlineSatisfaction: Int,
+        ifThenPlan: String?,
+    ) {
         requireMonday(weekStart)
-        require(answers.size == CHECK_IN_ANSWER_COUNT) { "Expected $CHECK_IN_ANSWER_COUNT answers, got ${answers.size}" }
-        require(answers.all { it in CHECK_IN_ANSWER_RANGE }) { "Answers must be 1..5, were $answers" }
+        requireInRange("feltControl", feltControl, CHECK_IN_SCALE)
+        requireInRange("focus", focus, CHECK_IN_SCALE)
+        requireInRange("nightsSleepDelayed", nightsSleepDelayed, NIGHTS_SLEEP_DELAYED_RANGE)
+        requireInRange("weekMood", weekMood, CHECK_IN_SCALE)
+        requireInRange("offlineSatisfaction", offlineSatisfaction, CHECK_IN_SCALE)
         dao.upsertCheckIn(
             WeeklyCheckInEntity(
                 weekStart = weekStart.toString(),
-                answer1 = answers[0],
-                answer2 = answers[1],
-                answer3 = answers[2],
-                answer4 = answers[3],
-                answer5 = answers[4],
+                feltControl = feltControl,
+                focus = focus,
+                nightsSleepDelayed = nightsSleepDelayed,
+                weekMood = weekMood,
+                offlineSatisfaction = offlineSatisfaction,
                 ifThenPlan = ifThenPlan,
                 answeredAtMillis = clock.millis(),
             ),
@@ -43,4 +55,7 @@ class StreakRepository(private val dao: StreakDao, private val clock: Clock) {
 
     private fun requireMonday(weekStart: LocalDate) =
         require(weekStart.dayOfWeek == DayOfWeek.MONDAY) { "weekStart must be a Monday, was $weekStart" }
+
+    private fun requireInRange(name: String, value: Int, range: IntRange) =
+        require(value in range) { "$name must be in $range, was $value" }
 }

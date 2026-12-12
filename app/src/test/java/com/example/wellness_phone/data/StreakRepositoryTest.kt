@@ -52,15 +52,22 @@ class StreakRepositoryTest {
     }
 
     @Test
-    fun checkInStoresAnswersPlanAndClockTime() = runBlocking {
-        repository.saveCheckIn(monday, listOf(1, 2, 3, 4, 5), ifThenPlan = "Dacă e 22:00, atunci citesc.")
+    fun checkInStoresNamedAnswersPlanAndClockTime() = runBlocking {
+        saveCheckIn(feltControl = 1, focus = 2, nightsSleepDelayed = 3, weekMood = 4, offlineSatisfaction = 5, plan = PLAN)
 
         val checkIn = repository.checkIn(monday)
 
-        assertEquals(
-            WeeklyCheckInEntity("2026-12-07", 1, 2, 3, 4, 5, "Dacă e 22:00, atunci citesc.", TEST_NOW.toEpochMilli()),
-            checkIn,
+        val expected = WeeklyCheckInEntity(
+            weekStart = "2026-12-07",
+            feltControl = 1,
+            focus = 2,
+            nightsSleepDelayed = 3,
+            weekMood = 4,
+            offlineSatisfaction = 5,
+            ifThenPlan = PLAN,
+            answeredAtMillis = TEST_NOW.toEpochMilli(),
         )
+        assertEquals(expected, checkIn)
         assertEquals(listOf(checkIn), repository.observeCheckIns().first())
     }
 
@@ -69,13 +76,50 @@ class StreakRepositoryTest {
         assertNull(repository.checkIn(monday))
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun checkInNeedsFiveAnswers() = runBlocking {
-        repository.saveCheckIn(monday, listOf(1, 2, 3, 4), ifThenPlan = null)
+    @Test
+    fun checkInAcceptsZeroAndSevenNights() = runBlocking {
+        saveCheckIn(nightsSleepDelayed = 0)
+        assertEquals(0, repository.checkIn(monday)?.nightsSleepDelayed)
+
+        saveCheckIn(nightsSleepDelayed = 7)
+        assertEquals(7, repository.checkIn(monday)?.nightsSleepDelayed)
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun checkInAnswersAreOneToFive() = runBlocking {
-        repository.saveCheckIn(monday, listOf(1, 2, 3, 4, 6), ifThenPlan = null)
+    fun checkInRejectsEightNights() = runBlocking {
+        saveCheckIn(nightsSleepDelayed = 8)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun checkInRejectsNegativeNights() = runBlocking {
+        saveCheckIn(nightsSleepDelayed = -1)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun checkInRejectsZeroOnAOneToFiveScale() = runBlocking {
+        saveCheckIn(feltControl = 0)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun checkInRejectsSixOnAOneToFiveScale() = runBlocking {
+        saveCheckIn(offlineSatisfaction = 6)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun checkInWeekMustStartOnMonday() = runBlocking {
+        repository.saveCheckIn(monday.plusDays(1), 3, 3, 2, 3, 3, ifThenPlan = null)
+    }
+
+    private suspend fun saveCheckIn(
+        feltControl: Int = 3,
+        focus: Int = 3,
+        nightsSleepDelayed: Int = 2,
+        weekMood: Int = 3,
+        offlineSatisfaction: Int = 3,
+        plan: String? = null,
+    ) = repository.saveCheckIn(monday, feltControl, focus, nightsSleepDelayed, weekMood, offlineSatisfaction, plan)
+
+    private companion object {
+        const val PLAN = "Dacă e 22:00, atunci citesc."
     }
 }
