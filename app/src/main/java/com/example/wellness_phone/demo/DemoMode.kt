@@ -26,13 +26,14 @@ private val INTO_WINDOW_OFFSET: Duration = Duration.ofMinutes(1)
 
 /**
  * Seeded history and time travel for the stage demo (#20). The preferences remember which day was seeded,
- * so clearing removes exactly those minutes even after a restart.
+ * so clearing removes exactly those minutes and rows even after a restart.
  */
 class DemoMode(
     private val prefs: SharedPreferences,
     private val repository: UsageRepository,
     private val clock: MovableClock,
     private val taggedApps: TaggedAppsSource,
+    private val taskSeeder: DemoTaskSeeder,
 ) {
     private val demoDataLoaded = MutableStateFlow(prefs.contains(KEY_SEEDED_FOR))
     private val timeTravelling = MutableStateFlow(false)
@@ -47,6 +48,7 @@ class DemoMode(
         val today = LocalDate.now(clock)
         val packages = taggedApps.tagged()
         repository.recordPoll(emptyList(), demoHourlyUsage(today, packages.toList()))
+        taskSeeder.seed()
         prefs.edit().putString(KEY_SEEDED_FOR, today.toString()).putStringSet(KEY_SEEDED_PACKAGES, packages).apply()
         demoDataLoaded.value = true
     }
@@ -55,6 +57,7 @@ class DemoMode(
         val seededFor = prefs.getString(KEY_SEEDED_FOR, null) ?: return
         val packages = prefs.getStringSet(KEY_SEEDED_PACKAGES, emptySet()).orEmpty().toList()
         repository.subtractMinutes(demoHourlyUsage(LocalDate.parse(seededFor), packages))
+        taskSeeder.clear()
         prefs.edit().remove(KEY_SEEDED_FOR).remove(KEY_SEEDED_PACKAGES).apply()
         demoDataLoaded.value = false
     }

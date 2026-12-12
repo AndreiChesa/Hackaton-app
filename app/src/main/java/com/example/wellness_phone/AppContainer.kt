@@ -13,6 +13,7 @@ import com.example.wellness_phone.data.StreakRepository
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.demo.DemoMode
+import com.example.wellness_phone.demo.DemoTaskSeeder
 import com.example.wellness_phone.headsup.DefaultTaggedApps
 import com.example.wellness_phone.headsup.DefaultHeadsUpSettings
 import com.example.wellness_phone.headsup.HeadsUpSettingsSource
@@ -57,7 +58,7 @@ class AppContainer(private val context: Context) {
     // Badge state for the UI (isDemoDataLoaded) and the monitor's pause switch (isTimeTravelling).
     val demoMode: DemoMode by lazy {
         val prefs = context.getSharedPreferences("demo_mode", Context.MODE_PRIVATE)
-        DemoMode(prefs, usageRepository, movableClock, DefaultTaggedApps)
+        DemoMode(prefs, usageRepository, movableClock, DefaultTaggedApps, DemoTaskSeeder(database, prefs, clock))
     }
 
     // For writes that must finish after the screen that started them closes.
