@@ -49,6 +49,10 @@ class FakeTaskDao : TaskDao {
         completions.value = completions.value.filterNot { it.id in ids }
     }
 
+    override suspend fun deleteCompletionsAfter(afterMillis: Long) {
+        completions.value = completions.value.filterNot { it.completedAtMillis > afterMillis }
+    }
+
     override suspend fun archiveTasks(ids: List<Long>) {
         tasks.value = tasks.value.map { if (it.id in ids) it.copy(archived = true) else it }
     }
