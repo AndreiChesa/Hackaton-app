@@ -91,6 +91,12 @@ class DemoMode(
         timeTravelling.value = false
     }
 
+    // "Delete all my data" has emptied the tables and preferences; the process lives on, so its clock and flags are reset too.
+    fun forgetAfterDataDeleted() {
+        backToRealTime()
+        demoDataLoaded.value = false
+    }
+
     private suspend fun jumpTo(fromWindowStart: (Instant) -> Instant): Boolean {
         val now = clock.instant()
         val nextStart = riskyWindows.current().minOfOrNull { it.nextStart(now, clock.zone) } ?: return false
