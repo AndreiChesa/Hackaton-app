@@ -109,7 +109,7 @@ internal data class Padding(val left: Int, val top: Int, val right: Int, val bot
 @Composable
 fun rememberQuestMapState(): QuestMapState = remember { QuestMapState() }
 
-/** MapLibre map with dark tiles (Azure Maps, or CARTO without a key), place pins and the user's position. */
+/** MapLibre map with dark tiles (Azure Maps, or OpenStreetMap without a key), place pins and the user's position. */
 @Composable
 fun QuestMap(
     quests: List<Quest>,

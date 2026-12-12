@@ -36,19 +36,18 @@ class AzureMapsConfigTest {
     }
 
     @Test
-    fun `a blank key uses the key-less CARTO tiles, a key uses Azure`() {
-        assertEquals(AzureMapsConfig.TileSource.CARTO, AzureMapsConfig.tileSourceFor(""))
-        assertEquals(AzureMapsConfig.TileSource.CARTO, AzureMapsConfig.tileSourceFor("  "))
+    fun `a blank key uses the key-less OpenStreetMap tiles, a key uses Azure`() {
+        assertEquals(AzureMapsConfig.TileSource.OSM, AzureMapsConfig.tileSourceFor(""))
+        assertEquals(AzureMapsConfig.TileSource.OSM, AzureMapsConfig.tileSourceFor("  "))
         assertEquals(AzureMapsConfig.TileSource.AZURE, AzureMapsConfig.tileSourceFor(fakeKey))
     }
 
     @Test
-    fun `CARTO style uses the dark basemap on every subdomain with its attribution and no Azure host`() {
-        val style = AzureMapsConfig.darkStyleJson("#121318", AzureMapsConfig.TileSource.CARTO)
+    fun `OpenStreetMap style uses its tile server with its attribution and no Azure host`() {
+        val style = AzureMapsConfig.darkStyleJson("#121318", AzureMapsConfig.TileSource.OSM)
 
-        assertTrue(style.contains("https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"))
-        assertTrue(style.contains("https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"))
-        assertTrue(style.contains(AzureMapsConfig.CARTO_ATTRIBUTION))
+        assertTrue(style.contains("https://tile.openstreetmap.org/{z}/{x}/{y}.png"))
+        assertTrue(style.contains(AzureMapsConfig.OSM_ATTRIBUTION))
         assertFalse(style.contains(AzureMapsConfig.HOST))
     }
 
