@@ -5,7 +5,7 @@ import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-enum class TaskSource { OWN, SUGGESTED, SENT }
+enum class TaskSource { OWN, SUGGESTED }
 
 // Location never leaves the phone (issue #1).
 data class TaskPlace(

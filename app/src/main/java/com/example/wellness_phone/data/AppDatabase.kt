@@ -14,7 +14,6 @@ import androidx.room.RoomDatabase
         TaggedAppEntity::class,
         SettingsEntity::class,
         InterestEntity::class,
-        BudgetChangeEntity::class,
         TaskEntity::class,
         TaskCompletionEntity::class,
         StreakWeekEntity::class,

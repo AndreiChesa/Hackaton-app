@@ -43,7 +43,7 @@ class AppContainer(private val context: Context) {
     val database: AppDatabase by lazy { AppDatabase.create(context) }
     val usageRepository: UsageRepository by lazy { UsageRepository(database.usageDao()) }
     val nudgeRepository: NudgeRepository by lazy { NudgeRepository(database.nudgeDao()) }
-    val settingsRepository: SettingsRepository by lazy { SettingsRepository(database.settingsDao(), clock) }
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(database.settingsDao()) }
     val tasksRepository: TasksRepository by lazy { TasksRepository(database.taskDao(), clock) }
     val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
     val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }

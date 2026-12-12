@@ -4,12 +4,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
-import java.time.Clock
 import java.util.UUID
 
 class SettingsRepository(
     private val dao: SettingsDao,
-    private val clock: Clock,
     private val newInstallId: () -> String = { UUID.randomUUID().toString() },
 ) {
 
@@ -40,29 +38,4 @@ class SettingsRepository(
     suspend fun addInterest(name: String): Long = dao.addInterest(name)
 
     suspend fun setInterestEnabled(id: Long, enabled: Boolean) = dao.setInterestEnabled(id, enabled)
-
-    // Only records the proposal; the budget changes when the user accepts it.
-    suspend fun proposeBudgetChange(proposedMinutes: Int): Long {
-        val previousMinutes = settings().dailyBudgetMinutes
-        return dao.insertBudgetChange(
-            BudgetChangeEntity(
-                previousMinutes = previousMinutes,
-                proposedMinutes = proposedMinutes,
-                proposedAtMillis = clock.millis(),
-            ),
-        )
-    }
-
-    suspend fun acceptBudgetChange(id: Long) {
-        settings()
-        dao.acceptBudgetChange(id, clock.millis())
-    }
-
-    suspend fun declineBudgetChange(id: Long) {
-        dao.decideBudgetChange(id, BudgetChangeStatus.DECLINED, clock.millis())
-    }
-
-    fun observeLatestBudgetChange(): Flow<BudgetChangeEntity?> = dao.observeLatestBudgetChange()
-
-    fun observePendingBudgetChange(): Flow<BudgetChangeEntity?> = dao.observePendingBudgetChange()
 }
