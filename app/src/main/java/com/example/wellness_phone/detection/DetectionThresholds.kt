@@ -11,6 +11,9 @@ object DetectionThresholds {
     // The budget and the wind-down window reset at 04:00, not midnight, so late-night use stays one window.
     const val USAGE_DAY_START_HOUR = 4
 
+    // Wind-down is an evening setting; a time from 04:00 up to this hour would cover the whole day, so it is ignored.
+    const val EARLIEST_WIND_DOWN_HOUR = 12
+
     const val GRID_WEEKS = 4
     const val WEEKLY_DECAY = 0.5
     const val MIN_RISKY_MINUTES = 15.0
