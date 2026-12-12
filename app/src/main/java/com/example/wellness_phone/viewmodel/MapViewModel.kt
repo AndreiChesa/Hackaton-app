@@ -324,7 +324,9 @@ class MapViewModel(
                 locationPermission = if (granted) LocationPermissionStatus.GRANTED else LocationPermissionStatus.DENIED,
                 userLocation = if (granted) it.userLocation else null,
             )
-            if (granted) updated else updated.withCheckOutcome(deniedMessage)
+            // Allowed later (back from Settings): a "location is off" line in the sheet is no longer true.
+            if (granted) updated.copy(sheetStatus = updated.sheetStatus.takeUnless { it in PERMISSION_NOTICES })
+            else updated.withCheckOutcome(deniedMessage)
         }
         if (!granted) {
             cancelLocationWork()
@@ -563,6 +565,7 @@ class MapViewModel(
 
     companion object {
         private const val DWELL_TICK_MS = 1_000L
+        private val PERMISSION_NOTICES = setOf(MapMessage.LocationDenied, MapMessage.LocationBlocked, MapMessage.LocationNeeded)
         private const val DEFAULT_PLACE_TASK_MINUTES = 45
         private const val MAX_TASK_DURATION_MINUTES = 240
 

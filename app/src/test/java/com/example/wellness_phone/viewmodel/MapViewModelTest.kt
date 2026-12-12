@@ -349,6 +349,17 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `allowing location later clears the location is off line in the sheet`() = runTest {
+        val vm = createViewModel()
+        vm.onQuestSelected(gheorgheni.id)
+        vm.onLocationPermissionResult(granted = false, blocked = true)
+
+        vm.onLocationPermissionResult(granted = true)
+
+        assertNull(vm.uiState.value.sheetStatus)
+    }
+
+    @Test
     fun `a failed location read while the place sheet is open is shown in the sheet`() = runTest {
         val vm = createViewModel()
         vm.onQuestSelected(gheorgheni.id)

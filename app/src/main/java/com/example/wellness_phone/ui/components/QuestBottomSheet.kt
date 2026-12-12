@@ -79,14 +79,15 @@ fun QuestBottomSheet(
                 isCompleted = quest.isCompleted,
                 onOpenSettings = onOpenSettings,
             )
-            QuestVerificationStatus(
-                isCompleted = quest.isCompleted,
-                isUserTask = isUserTask,
-                isCheckingLocation = isCheckingLocation,
-                dwell = dwell,
-                onAddAsTask = onAddAsTask,
-                onImHere = onImHere,
-            )
+            if (!quest.isCompleted) {
+                QuestVerificationStatus(
+                    isUserTask = isUserTask,
+                    isCheckingLocation = isCheckingLocation,
+                    dwell = dwell,
+                    onAddAsTask = onAddAsTask,
+                    onImHere = onImHere,
+                )
+            }
             Spacer(Modifier.height(Spacing.s))
         }
     }
@@ -108,6 +109,7 @@ private fun PlaceDetails(address: String, isUserTask: Boolean) {
 }
 
 // One line says what "I'm here" is doing or found, so its outcome is never hidden under the sheet.
+// Once the place is done, "Completed" is that outcome.
 @Composable
 private fun CheckStatusLine(
     status: MapMessage?,
@@ -118,8 +120,14 @@ private fun CheckStatusLine(
     Column(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         when {
             isChecking -> CheckingRow()
+            isCompleted -> StatusRow(
+                icon = painterResource(R.drawable.ic_check_circle),
+                text = stringResource(R.string.quest_completed_label),
+                tint = ExtendedTheme.colors.success,
+                style = MaterialTheme.typography.bodyLarge,
+            )
             status != null -> CheckOutcome(status, onOpenSettings)
-            !isCompleted -> StatusRow(
+            else -> StatusRow(
                 icon = rememberVectorPainter(Icons.Outlined.Info),
                 text = stringResource(R.string.quest_im_here_hint, DEFAULT_QUEST_RADIUS_METERS.toInt()),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -164,24 +172,14 @@ private fun CheckOutcome(status: MapMessage, onOpenSettings: () -> Unit) {
 
 @Composable
 private fun QuestVerificationStatus(
-    isCompleted: Boolean,
     isUserTask: Boolean,
     isCheckingLocation: Boolean,
     dwell: DwellProgress?,
     onAddAsTask: () -> Unit,
     onImHere: () -> Unit,
 ) {
-    // No box: the state line, then "I'm here" as the one filled button and "Add as task" as text under it.
+    // No box: "I'm here" as the one filled button and "Add as task" as text under it.
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
-        if (isCompleted) {
-            StatusRow(
-                icon = painterResource(R.drawable.ic_check_circle),
-                text = stringResource(R.string.quest_completed_label),
-                tint = ExtendedTheme.colors.success,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            return@Column
-        }
         if (dwell != null) DwellStatus(dwell)
         ImHereButton(isCheckingLocation, onImHere)
         if (!isUserTask) {
