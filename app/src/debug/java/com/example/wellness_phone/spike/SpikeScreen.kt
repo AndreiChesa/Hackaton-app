@@ -265,8 +265,12 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
     SpikeCard("6. Demo mode (#20)", status) {
         SpikeButton("Load demo data (usage, tasks, streak)") { runAndRefresh { demo.loadDemoData(); "Demo data loaded" } }
         // Both also drop what was written at a moved-ahead clock, so the phone is as it was before demo mode.
-        val removeFutureRows: suspend () -> Unit = { removeRowsDatedAfter(container.database, container.movableClock.realInstant()) }
-        SpikeButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); removeFutureRows(); "Demo data cleared" } }
+        val forgetFutureState: suspend () -> Unit = {
+            val realNow = container.movableClock.realInstant()
+            removeRowsDatedAfter(container.database, realNow)
+            container.windDown.forgetEndsAfter(realNow)
+        }
+        SpikeButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); forgetFutureState(); "Demo data cleared" } }
         SpikeButton("+1 hour") { runAndRefresh { demo.moveClockBy(Duration.ofHours(1)); "Moved 1 hour" } }
         SpikeButton("+1 day") { runAndRefresh { demo.moveClockBy(Duration.ofDays(1)); "Moved 1 day" } }
         SpikeButton("Set clock to a day and time") {
@@ -279,7 +283,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
             runAndRefresh { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No risky window" }
         }
         SpikeButton("Back to real time") {
-            runAndRefresh { demo.backToRealTime(); removeFutureRows(); "Real time, recording resumed" }
+            runAndRefresh { demo.backToRealTime(); forgetFutureState(); "Real time, recording resumed" }
         }
         Text("Triggers: heads-up now, and the pause screen for the app in front 10 s later (uses the last app the monitor saw).")
         SpikeButton("Heads-up now") {
