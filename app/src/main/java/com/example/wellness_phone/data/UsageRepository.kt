@@ -29,6 +29,9 @@ class UsageRepository(private val dao: UsageDao) {
     suspend fun hourlyUsageBetween(from: LocalDate, to: LocalDate): List<HourlyUsageEntity> =
         dao.hourlyUsageBetween(from.toString(), to.toString())
 
+    // The inverse of recordPoll's minutes, for removing rows that were added earlier (demo data).
+    suspend fun subtractMinutes(rows: List<HourlyUsageEntity>) = dao.subtractMinutes(rows)
+
     suspend fun addMinutes(date: LocalDate, hour: Int, packageName: String, minutes: Double) =
         dao.addMinutes(date.toString(), hour, packageName, minutes)
 }

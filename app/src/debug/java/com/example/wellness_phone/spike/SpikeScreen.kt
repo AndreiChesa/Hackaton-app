@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,9 @@ import androidx.core.app.NotificationManagerCompat
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.headsup.HeadsUpScheduler
 import com.example.wellness_phone.monitor.MonitorStarter
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 
@@ -51,6 +55,7 @@ fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
         GrayscaleCard(refreshCount, onRefresh)
         ServiceCard(refreshCount, onRefresh)
         MonitorCard(refreshCount, onRefresh)
+        DemoCard(refreshCount, onRefresh)
     }
 }
 
@@ -201,6 +206,51 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
                     .showNowForDebug()
                 lastResult = if (shown) "Heads-up sent" else "No risky window in the last 28 days"
             }
+        }
+        if (lastResult.isNotEmpty()) Text(lastResult)
+    }
+}
+
+@Composable
+private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    val container = context.appContainer
+    val demo = container.demoMode
+    val scope = rememberCoroutineScope()
+    var lastResult by remember { mutableStateOf("") }
+    val dataLoaded by demo.isDemoDataLoaded.collectAsState()
+    val travelling by demo.isTimeTravelling.collectAsState()
+    val now = remember(refreshCount, travelling) { LocalDateTime.now(container.clock).truncatedTo(ChronoUnit.MINUTES) }
+    val status = "Demo data loaded: $dataLoaded\nTime travel: $travelling (live monitor paused while on)\nClock: $now"
+    fun runAndRefresh(action: suspend () -> String) {
+        scope.launch {
+            lastResult = action()
+            onRefresh()
+        }
+    }
+    SpikeCard("6. Demo mode (#20)", status) {
+        SpikeButton("Load 4 weeks of demo usage") { runAndRefresh { demo.loadDemoData(); "Demo data loaded" } }
+        SpikeButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); "Demo data cleared" } }
+        SpikeButton("+1 hour") { runAndRefresh { demo.moveClockBy(Duration.ofHours(1)); "Moved 1 hour" } }
+        SpikeButton("+1 day") { runAndRefresh { demo.moveClockBy(Duration.ofDays(1)); "Moved 1 day" } }
+        SpikeButton("10 min before the next risky window") {
+            runAndRefresh { if (demo.jumpBeforeNextRiskyWindow()) "Jumped" else "No risky window" }
+        }
+        SpikeButton("Into the next risky window") {
+            runAndRefresh { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No risky window" }
+        }
+        SpikeButton("Back to real time") { runAndRefresh { demo.backToRealTime(); "Real time, monitor resumed" } }
+        Text("Triggers: heads-up now, and the pause screen for the app in front 10 s later (uses the last app the monitor saw).")
+        SpikeButton("Heads-up now") {
+            runAndRefresh {
+                val shown = HeadsUpScheduler(context, container.usageRepository, container.notificationBudget, container.clock)
+                    .showNowForDebug()
+                if (shown) "Heads-up sent" else "No risky window in the last 28 days"
+            }
+        }
+        SpikeButton("Pause screen in 10 s") {
+            fireTestNudgeSoon(context)
+            lastResult = "Pause screen scheduled"
         }
         if (lastResult.isNotEmpty()) Text(lastResult)
     }
