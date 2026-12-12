@@ -108,8 +108,8 @@ Each step: what to tap, what the audience sees, one sentence to say.
 - Tap: "Demo controls", **+1 hour** twice. The clock reads 23:01. Wait up to a minute
   (or **Check now (after time travel)**). Pull down the notification shade.
 - They see: gray again, the Do Not Disturb icon in the status bar, and the notification "Wind-down has started":
-  "You chose 22:30 to start winding down: the screen is gray and notifications are quiet until 04:00. Calls still come through."
-- Say: "From the evening time I chose, the screen is gray and the phone is quiet until 04:00, and calls still ring."
+  "Your wind-down started at 22:30: the screen is gray and notifications are quiet until 04:00. Calls still come through."
+- Say: "An hour before the bedtime I chose, the screen is gray and the phone is quiet until 04:00, and calls still ring."
 - Tap: **Turn off for tonight**. Colour and sound come back.
 - Say: "One tap, and the phone is as it was."
 

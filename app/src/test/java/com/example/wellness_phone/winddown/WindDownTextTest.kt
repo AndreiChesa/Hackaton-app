@@ -29,7 +29,7 @@ class WindDownTextTest {
     @Test
     fun windDownSaysWhyAndEndsForTonight() {
         val text = text(Decision(DisplayState.WIND_DOWN), grayAndQuiet)!!
-        assertTrue(text.body.contains("22:30"))
+        assertTrue(text.body.startsWith("Your wind-down started at 22:30: "))
         assertTrue(text.body.contains("gray and notifications are quiet until 04:00"))
         assertEquals("Turn off for tonight", text.action)
     }
