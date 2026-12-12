@@ -153,4 +153,15 @@ class TasksViewModelTest {
         assertEquals(1, requestsSent)
         assertEquals(listOf(walk, read), vm.uiState.value.suggestions)
     }
+
+    @Test
+    fun `choosing a suggestion the user already has as a task adds no copy`() = runTest {
+        val vm = createViewModel()
+        tasksRepository.addTask("SHORT WALK", 20)
+
+        vm.addSuggestion(walk)
+        advanceUntilIdle()
+
+        assertEquals(listOf("SHORT WALK"), tasksRepository.observeActiveTasks().first().map { it.title })
+    }
 }

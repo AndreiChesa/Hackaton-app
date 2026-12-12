@@ -65,7 +65,7 @@ class TasksViewModel(
         loadedSuggestions.update { it - suggestion }
         viewModelScope.launch {
             try {
-                tasksRepository.addTask(suggestion.title, suggestion.durationMinutes, source = TaskSource.SUGGESTED)
+                tasksRepository.addUnlessListed(suggestion.title, suggestion.durationMinutes, TaskSource.SUGGESTED)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

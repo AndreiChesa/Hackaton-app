@@ -3,6 +3,7 @@ package com.example.wellness_phone.nudge
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.CompletionVerification
 import com.example.wellness_phone.data.TEST_CLOCK
+import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.inMemoryDatabase
 import kotlinx.coroutines.flow.first
@@ -107,5 +108,24 @@ class ActiveTasksTest {
     @Test
     fun placeholdersHaveNoTaskIdSoTheyAreAddedWhenChosen() {
         assertTrue(PLACEHOLDER_TASKS.all { it.taskId == null })
+    }
+
+    @Test
+    fun ownTasksAreOfferedBeforeSuggestedOnesAndRotate() = runBlocking {
+        tasks.addTask("Stretch", durationMinutes = 10, source = TaskSource.SUGGESTED)
+        tasks.addTask("Water the plants", durationMinutes = 5)
+        tasks.addTask("Practice guitar", durationMinutes = 15)
+        val offered = activeTasksOrPlaceholders(tasks, Instant.EPOCH)
+
+        assertEquals(listOf("Water the plants", "Practice guitar"), (0L..1L).map { pickTask(offered, it)?.title })
+    }
+
+    @Test
+    fun suggestedTasksAreOfferedWhenNoOwnTaskIsOpen() = runBlocking {
+        val own = tasks.addTask("Water the plants", durationMinutes = 5)
+        tasks.addTask("Stretch", durationMinutes = 10, source = TaskSource.SUGGESTED)
+        tasks.completeTask(own, CompletionVerification.MANUAL)
+
+        assertEquals(listOf("Stretch"), activeTasksOrPlaceholders(tasks, Instant.EPOCH).map { it.title })
     }
 }
