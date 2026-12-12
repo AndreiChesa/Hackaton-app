@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import com.example.wellness_phone.AppContainer
 import com.example.wellness_phone.AppLaunch
 import com.example.wellness_phone.NotificationIds
@@ -66,8 +67,10 @@ import com.example.wellness_phone.ui.theme.DuskHeader
 import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 import com.example.wellness_phone.viewmodel.MainTab
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Duration
 
 private const val EXTRA_NUDGE_ID = "nudge_id"
@@ -157,15 +160,15 @@ class NudgeActivity : ComponentActivity() {
         finishWith(nudge.id, NudgeChoice.CLOSED_APP)
     }
 
-    // A placeholder is added first, so the task the user chose is waiting in their list.
+    // A placeholder is added first, so the task the user chose is waiting in their list and Tasks can scroll to it.
     private fun doTask(nudge: Nudge, task: NudgeTask) {
         val container = appContainer
         markLeft(nudge.packageName)
-        if (task.taskId == null) {
-            container.appScope.launch { container.tasksRepository.addTask(task.title, task.minutes) }
+        lifecycleScope.launch {
+            val taskId = task.taskId ?: withContext(Dispatchers.IO) { container.tasksRepository.addTask(task.title, task.minutes) }
+            startActivity(AppLaunch.intent(this@NudgeActivity, MainTab.TASKS, focusTaskId = taskId))
+            finishWith(nudge.id, NudgeChoice.TASK)
         }
-        startActivity(AppLaunch.intent(this, MainTab.TASKS))
-        finishWith(nudge.id, NudgeChoice.TASK)
     }
 
     private fun openAnyway(nudge: Nudge) {
