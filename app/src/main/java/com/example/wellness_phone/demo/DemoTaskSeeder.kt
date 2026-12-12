@@ -9,6 +9,7 @@ import com.example.wellness_phone.data.TaskCompletionEntity
 import com.example.wellness_phone.data.TaskEntity
 import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.WeeklyCheckInEntity
+import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Duration
@@ -36,6 +37,10 @@ private const val DEMO_IF_THEN_PLAN = "If it's Thursday at 21:00, then I read 10
 // Completions land at 08:00-21:59, well clear of the 04:00 day boundary.
 private const val FIRST_HOUR = 8
 private const val HOUR_COUNT = 14
+
+/** The demo interests the user does not have yet, compared without case, so "Reading" is not added next to "reading". */
+fun demoInterestsToAdd(existing: List<String>): List<String> =
+    DEMO_INTERESTS.filter { demo -> existing.none { it.trim().equals(demo, ignoreCase = true) } }
 
 /**
  * Tasks, completions, interests and last week's check-in for the demo (#20). The ids of the inserted rows are
@@ -79,7 +84,9 @@ class DemoTaskSeeder(
                     )
                 }
             }
-            val interestIds = DEMO_INTERESTS.map { settingsDao.insertInterest(InterestEntity(name = it)) }.filter { it != -1L }
+            val existing = settingsDao.observeInterests().first().map { it.name }
+            val interestIds = demoInterestsToAdd(existing).map { settingsDao.insertInterest(InterestEntity(name = it)) }
+                .filter { it != -1L }
 
             // A check-in the user already gave for last week stays theirs.
             val lastMonday = currentMonday.minusWeeks(1)
