@@ -7,4 +7,5 @@ data class Quest(
     val latitude: Double,
     val longitude: Double,
     val isCompleted: Boolean = false,
+    val category: PlaceCategory = PlaceCategory.GENERIC,
 )

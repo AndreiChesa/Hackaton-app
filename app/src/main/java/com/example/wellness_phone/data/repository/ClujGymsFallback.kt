@@ -1,5 +1,6 @@
 package com.example.wellness_phone.data.repository
 
+import com.example.wellness_phone.data.model.PlaceCategory
 import com.example.wellness_phone.data.model.Quest
 
 /**
@@ -36,5 +37,5 @@ object ClujGymsFallback {
             latitude = 46.745412,
             longitude = 23.591164,
         ),
-    )
+    ).map { it.copy(category = PlaceCategory.GYM) }
 }

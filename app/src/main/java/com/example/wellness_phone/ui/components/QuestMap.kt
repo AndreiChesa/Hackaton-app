@@ -1,7 +1,10 @@
 package com.example.wellness_phone.ui.components
 
+import android.content.Context
 import android.graphics.RectF
+import android.util.AttributeSet
 import android.view.Gravity
+import android.view.MotionEvent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
@@ -151,7 +154,7 @@ fun QuestMap(
             val source = AzureMapsConfig.tileSourceFor(subscriptionKey)
             map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(recipe.canvasHex, source))) { loaded ->
                 MapLook.applyBaseLook(loaded, recipe, source)
-                QuestMapLayers.install(loaded, recipe)
+                QuestMapLayers.install(loaded, recipe, mapView.context)
                 style = loaded
             }
             map.addOnMapClickListener { latLng ->
@@ -209,6 +212,17 @@ private fun placeTopControls(settings: UiSettings, topInset: Int, density: Densi
     settings.setCompassMargins(0, attributionTop + margin * 3, margin, 0)
 }
 
+// The map sits in the swipeable tab pager: a drag that starts on the map pans the map, so the pager is asked to let go.
+private class PagerSafeMapView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : MapView(context, attrs) {
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) parent?.requestDisallowInterceptTouchEvent(true)
+        return super.dispatchTouchEvent(event)
+    }
+}
+
 /**
  * Creates the MapView and forwards lifecycle events to it (onCreate/onStart/onResume/onPause/
  * onStop/onDestroy). When it leaves the composition, the MapView is stopped and destroyed exactly once.
@@ -220,7 +234,7 @@ private fun rememberMapViewWithLifecycle(subscriptionKey: String): MapView {
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
         HttpRequestUtil.setOkHttpClient(AzureMapsConfig.createHttpClient(subscriptionKey))
-        MapView(context)
+        PagerSafeMapView(context)
     }
 
     DisposableEffect(mapView) {

@@ -51,6 +51,8 @@ internal object MapLook {
     const val SELECTED_PIN_RADIUS = PIN_RADIUS * 1.3f
     const val PIN_HALO_WIDTH = 2.5f
     const val COMPLETED_RING_WIDTH = 3f
+    // The pictogram inside a pin, in dp: it leaves a ring of pin colour around it.
+    const val PICTOGRAM_SIZE = 14f
     const val USER_DOT_RADIUS = 6f
     const val USER_HALO_RADIUS = 16f
     const val USER_HALO_OPACITY = 0.2f

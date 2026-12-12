@@ -4,6 +4,7 @@ import com.example.wellness_phone.data.CompletionVerification
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
+import com.example.wellness_phone.data.model.PlaceCategory
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.model.QuestSource
@@ -116,6 +117,21 @@ class MapViewModelTest {
         assertEquals("$USER_TASK_PIN_PREFIX${task.id}", vm.uiState.value.selectedQuestId)
         assertTrue(vm.uiState.value.quests.any { it.id == "$USER_TASK_PIN_PREFIX${task.id}" })
         assertEquals(0, locationProvider.requestCount)
+    }
+
+    @Test
+    fun `pins get a pictogram category from their source or their name`() = runTest {
+        val vm = createViewModel()
+        val spot = GeoPoint(46.7712, 23.6236)
+
+        vm.addTaskAtPoint("Sketch the old church", 30, spot)
+        vm.addTaskAtPoint("Walk in the park", 30, GeoPoint(46.7600, 23.5800))
+        runCurrent()
+
+        val categories = vm.uiState.value.quests.associate { it.title to it.category }
+        assertEquals(PlaceCategory.OWN_PIN, categories["Sketch the old church"])
+        assertEquals(PlaceCategory.PARK, categories["Walk in the park"])
+        assertEquals(PlaceCategory.GYM, categories[gheorgheni.title])
     }
 
     @Test
