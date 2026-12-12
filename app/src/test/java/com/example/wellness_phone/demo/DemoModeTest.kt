@@ -179,6 +179,25 @@ class DemoModeTest {
     }
 
     @Test
+    fun setClockToMovesToThatDayAndTimeAndPausesTheMonitor() {
+        val target = today.minusDays(9).atTime(21, 30)
+
+        demo.setClockTo(target)
+
+        assertEquals(target, localNow())
+        assertTrue(demo.isTimeTravelling.value)
+    }
+
+    @Test
+    fun setClockToReplacesAnEarlierMoveInsteadOfAddingToIt() {
+        demo.moveClockBy(Duration.ofDays(3))
+
+        demo.setClockTo(today.atTime(23, 0))
+
+        assertEquals(today.atTime(23, 0), localNow())
+    }
+
+    @Test
     fun backToRealTimeResetsTheClockAndResumesTheMonitor() = runBlocking {
         demo.loadDemoData()
         demo.jumpIntoNextRiskyWindow()

@@ -50,7 +50,7 @@ Each step: what you do, what the audience sees, one sentence to say.
 ### 2. The next risky hour, then opening a draining app (0:20)
 
 - Do: card 6, tap **Into the next risky window**.
-- See: card 6 shows `Time travel: true` and a `Clock:` around 21:01.
+- See: card 6 shows `Time travel: true` and a `Clock:` around 21:01. The tabs show the badge **Demo data · time travel** at the top.
 - Say: "From the four weeks, the app learned that weekday evenings from 21:00 to 23:00 are when my time on these apps stretches. Let's jump into that hour."
 - Do: press Home, open **YouTube**.
 - See: within about two seconds the full-screen pause. A short headline ("A short break?", "A moment for you" or "What would you like to do now?"), a line that says why ("Around 21:00, time on your chosen apps usually stretches out."), the plan from the demo check-in ("Your plan: If it's Thursday at 21:00, then I read 10 pages."), a task button from the demo tasks (for example "Read 10 pages (15 min)"), a big **Close app** button, **6-minute break**, and a grayed **Open anyway (15 s)** that counts down.
@@ -102,6 +102,7 @@ Keep talking and switch to the backup recording if two fixes in a row fail.
 | 3, 4 | The screen does not turn gray | Check card 3 and card 7 status lines. `WRITE_SECURE_SETTINGS: false`: run `adb shell pm grant com.example.wellness_phone android.permission.WRITE_SECURE_SETTINGS` and tap the button again. Do Not Disturb access false: card 3, **Open Do Not Disturb access**. Still nothing: card 3, **Fallback: color correction ON**, say "this is the same effect", and **OFF** afterwards. |
 | 2 | `No risky window` after the jump | Demo data is not loaded. Card 6, **Load demo data (usage, tasks, streak)**, then try again. |
 | any | The clock is stuck in a moved state | Card 6, **Back to real time**. |
+| 2 | The jump lands on the wrong hour | Card 6, **Set clock to a day and time**: pick a weekday, then 21:01. |
 | 5 | No heads-up appears | Card 2 or 4 shows `Notifications allowed: false`: tap **Allow notifications**. If it says "No risky window", load the demo data. |
 | any | No network | The steps above need no network. Switch on the hotspot only for features coming later. |
 | any | Screen locked or phone slept | Wake it, unlock, A0 Spike is still there. The monitor keeps running. |
@@ -126,4 +127,3 @@ Do not show these until the PR is merged, then update this script and re-run the
 - **Three tabs with Tasks as home, map and preferences (PR #37, issue #3).** A real home screen, and the "I'm here" check on the map. Needed for the venue pin in issue #21. Today `MainActivity` shows a placeholder, so tapping a task button in the heads-up opens that placeholder.
 - **Weekly streak (PR #52, issue #16).** The logic only, so far. Weekly review and the streak header need the tabs.
 - **Profile switches (PR #57, issue #18).** No screen sets the switches (heads-up, wind-down, risky-hour gray screen) yet, so they keep their defaults: heads-up off, the others on. The weekly check-in and review are on `main` (card 8, **Weekly review**) but are not part of the story.
-- **"Demo data" badge.** The state exists, the visible badge does not.
