@@ -48,7 +48,7 @@
     <string name="usual_hours_turn_off_now">Turn off now</string>
     <string name="still_on_wind_down_title">Wind-down is still on</string>
     <string name="still_on_gray_title">The screen is still gray</string>
-    <string name="still_on_wind_down">Wind-down is still on in the phone\'s settings: allow Do Not Disturb access to turn it off.</string>
+    <string name="still_on_wind_down">Wind-down is on in the phone\'s settings, so notifications are quiet now. Allow Do Not Disturb access so the app can turn it off.</string>
     <string name="still_on_usual_hours">The gray screen for your usual hours is still on in the phone\'s settings: allow Do Not Disturb access to turn it off.</string>
     <string name="still_on_grayscale">The screen is still gray because the app can no longer change it. Turn off Color correction in Accessibility settings.</string>
     <string name="still_on_allow_dnd">Allow Do Not Disturb access</string>

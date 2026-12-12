@@ -145,7 +145,7 @@ private fun rememberProfileState(): ProfileState? {
         weeklyCheckInDone = checkInDone,
         chosenApps = apps?.map { it.label } ?: return null,
         grantedPermissions = granted,
-        windDownReach = windDownReach(PermissionKind.DO_NOT_DISTURB in granted, canWriteSecure),
+        windDownReach = windDownReach(PermissionKind.DO_NOT_DISTURB in granted, canWriteSecure, stillOn),
         stillOn = stillOn,
         versionName = BuildConfig.VERSION_NAME,
     )

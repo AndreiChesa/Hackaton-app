@@ -68,7 +68,7 @@ class WindDownTextTest {
     @Test
     fun aRuleLeftOnSaysSoAndOffersDoNotDisturbAccess() {
         val text = windDownNoticeText(res, StillOn.WIND_DOWN_RULE)!!
-        assertEquals("Wind-down is still on in the phone's settings: allow Do Not Disturb access to turn it off.", text.body)
+        assertEquals("Wind-down is on in the phone's settings, so notifications are quiet now. Allow Do Not Disturb access so the app can turn it off.", text.body)
         assertEquals("Allow Do Not Disturb access", text.action)
     }
 

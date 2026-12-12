@@ -5,6 +5,7 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.data.InstalledApp
 import com.example.wellness_phone.data.TaggedAppEntity
 import com.example.wellness_phone.detection.DetectionThresholds
+import com.example.wellness_phone.winddown.StillOn
 import java.time.LocalTime
 
 /** The chosen apps after a tap on [packageName]; null when the tap would leave none, as onboarding needs one. */
@@ -25,13 +26,16 @@ fun bedtimeFor(windDown: LocalTime): LocalTime = windDown.plus(DetectionThreshol
 /** What wind-down really does on this phone, said in one line under its switch. */
 enum class WindDownReach(@get:StringRes val description: Int) {
     GRAY_AND_QUIET(R.string.profile_wind_down_text),
+    ON_UNTIL_ACCESS(R.string.profile_wind_down_text_on_until_access),
     GRAY_ONLY(R.string.profile_wind_down_text_gray_only),
     NOTHING(R.string.profile_wind_down_text_nothing),
 }
 
 // The Do Not Disturb rule quiets notifications and grays the screen through its device effect (Android 15+, the
 // minimum here); without it, only the secure-settings grant of a test phone can gray the screen.
-fun windDownReach(hasDndAccess: Boolean, canWriteSecureSettings: Boolean): WindDownReach = when {
+// The wind-down rule left on without access still quiets the phone, whatever the access says.
+fun windDownReach(hasDndAccess: Boolean, canWriteSecureSettings: Boolean, stillOn: StillOn? = null): WindDownReach = when {
+    stillOn == StillOn.WIND_DOWN_RULE -> WindDownReach.ON_UNTIL_ACCESS
     hasDndAccess -> WindDownReach.GRAY_AND_QUIET
     canWriteSecureSettings -> WindDownReach.GRAY_ONLY
     else -> WindDownReach.NOTHING

@@ -290,6 +290,30 @@ class WindDownControllerTest {
         assertNull(notices.last())
     }
 
+    // The phone is still quiet, so the notice and Profile say so before any turn-off attempt.
+    @Test
+    fun accessTakenDuringWindDownIsToldAtTheNextPass() = runBlocking {
+        val controller = controller(FakeGrayscale(USER_OFF, writable = false))
+        moveTo(at("22:30"))
+        controller.update()
+        dnd.access = false
+
+        controller.update()
+
+        assertEquals(DisplayState.WIND_DOWN, dnd.active)
+        assertEquals(StillOn.WIND_DOWN_RULE, controller.stillOn.value)
+        assertEquals(StillOn.WIND_DOWN_RULE, notices.last())
+    }
+
+    @Test
+    fun withoutAccessAndNoRuleOnNothingIsReportedLeftOn() = runBlocking {
+        dnd.access = false
+        val controller = controller(FakeGrayscale(USER_OFF))
+        moveTo(at("22:30"))
+        controller.update()
+        assertNull(controller.stillOn.value)
+    }
+
     @Test
     fun turningOffAlwaysTriesTheRulesEvenWithoutAccess() = runBlocking {
         val controller = controller(FakeGrayscale(USER_OFF))
