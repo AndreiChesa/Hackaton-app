@@ -126,12 +126,20 @@ class WeeklyReviewViewModel(
     private fun reviewContent(result: BackendResult<WeeklyReviewResponse>, tasksDone: Int?): ReviewContent =
         when (result) {
             is BackendResult.Fresh -> ReviewContent.FromBackend(result.value, cachedOn = null)
-            is BackendResult.Cached -> {
-                val fetchedAt = result.fetchedAtMillis ?: return ReviewContent.Local(tasksDone)
-                ReviewContent.FromBackend(result.value, cachedOn = dateOf(fetchedAt))
-            }
+            is BackendResult.Cached -> cachedContent(result, tasksDone)
             BackendResult.Unavailable -> ReviewContent.Local(tasksDone)
         }
+
+    // The shipped sample (no fetch time) and an answer kept from another week are not this week's review.
+    private fun cachedContent(result: BackendResult.Cached<WeeklyReviewResponse>, tasksDone: Int?): ReviewContent {
+        val fetchedAt = result.fetchedAtMillis
+        if (fetchedAt == null || !isFromThisWeek(fetchedAt)) return ReviewContent.Local(tasksDone)
+        return ReviewContent.FromBackend(result.value, cachedOn = dateOf(fetchedAt))
+    }
+
+    // The request is always built for the week the clock is in, so an answer fetched in another week reviewed another check-in.
+    private fun isFromThisWeek(fetchedAtMillis: Long): Boolean =
+        weekStartOf(Instant.ofEpochMilli(fetchedAtMillis), clock.zone) == weekStart
 
     private fun dateOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(clock.zone).toLocalDate()
 
