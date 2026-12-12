@@ -8,15 +8,22 @@ import com.example.wellness_phone.data.ApiCacheRepository
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.DataRetention
 import com.example.wellness_phone.data.LearnedRiskyWindows
-import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.NotificationBudget
+import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.StreakRepository
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageRepository
+import com.example.wellness_phone.data.location.LocationProvider
+import com.example.wellness_phone.data.location.PlatformLocationProvider
+import com.example.wellness_phone.data.remote.AzureMapsSearchClient
+import com.example.wellness_phone.data.repository.GymQuestRepository
+import com.example.wellness_phone.data.repository.PreferencesRepository
+import com.example.wellness_phone.data.repository.QuestRepository
+import com.example.wellness_phone.data.repository.SettingsPreferencesRepository
 import com.example.wellness_phone.demo.DemoMode
-import com.example.wellness_phone.headsup.HeadsUpScheduler
 import com.example.wellness_phone.demo.DemoTaskSeeder
+import com.example.wellness_phone.headsup.HeadsUpScheduler
 import com.example.wellness_phone.nudge.AppOpenTracker
 import com.example.wellness_phone.nudge.NudgeDetector
 import com.example.wellness_phone.nudge.NudgeSettingsSource
@@ -51,6 +58,16 @@ class AppContainer(private val context: Context) {
     val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
     val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
     val learnedRiskyWindows: LearnedRiskyWindows by lazy { LearnedRiskyWindows(usageRepository, settingsRepository, clock) }
+
+    val questRepository: QuestRepository by lazy {
+        GymQuestRepository(AzureMapsSearchClient(BuildConfig.AZURE_MAPS_KEY))
+    }
+
+    val locationProvider: LocationProvider by lazy { PlatformLocationProvider(context) }
+
+    val preferencesRepository: PreferencesRepository by lazy {
+        SettingsPreferencesRepository(settingsRepository)
+    }
 
     // All repository writes inside block commit together or not at all.
     suspend fun <T> inTransaction(block: suspend () -> T): T = database.withTransaction(block)

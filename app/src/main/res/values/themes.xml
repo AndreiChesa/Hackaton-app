@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Wellnessphone" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Dark window background matches the map so launch has no white flash. -->
+    <style name="Theme.Wellnessphone" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/app_background</item>
+    </style>
 </resources>
