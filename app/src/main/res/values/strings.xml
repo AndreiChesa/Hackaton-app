@@ -26,4 +26,20 @@
     <string name="profile_grid_more">More</string>
     <string name="profile_grid_windows">Usually: %1$s</string>
     <string name="profile_grid_no_windows">Your usual hours show up here after a few days.</string>
+    <string name="checkin_text">Five short questions about your week.</string>
+    <string name="checkin_felt_control">How much did you feel you were the one deciding your phone time?</string>
+    <string name="checkin_focus">How easy was it to focus on what you planned?</string>
+    <string name="checkin_nights_sleep_delayed">On how many evenings did you put off sleep because of your phone?</string>
+    <string name="checkin_week_mood">How was your week overall?</string>
+    <string name="checkin_offline_satisfaction">How satisfied are you with your time away from the phone?</string>
+    <string name="checkin_not_at_all">Not at all</string>
+    <string name="checkin_completely">Completely</string>
+    <string name="checkin_very_hard">Very hard</string>
+    <string name="checkin_very_easy">Very easy</string>
+    <string name="checkin_none">None</string>
+    <string name="checkin_every_evening">Every evening</string>
+    <string name="checkin_very_good">Very good</string>
+    <string name="checkin_very_satisfied">Very satisfied</string>
+    <string name="checkin_save">Save check-in</string>
+    <string name="checkin_saved">Saved for this week. You can change your answers until Sunday.</string>
 </resources>
