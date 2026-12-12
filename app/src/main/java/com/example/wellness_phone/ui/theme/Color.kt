@@ -88,11 +88,3 @@ const val DUSK_GRADIENT_ALPHA = 0.35f
 // The map stays dark in both app themes because its tiles are dark. Recipe in docs/design.md.
 val MapCanvas = Color(0xFF121318)
 val MapPinSelected = Color(0xFFF2EDE4)
-
-// Dark/neon palette for the map and tabs
-val MapBackground = Color(0xFF0A0A12)
-val SheetBackground = Color(0xFF12121A)
-val NeonCyan = Color(0xFF00F0FF)
-val NeonMagenta = Color(0xFFFF2BD6)
-val NeonGreen = Color(0xFF39FF88)
-val TextSecondary = Color(0xFFB4B4C8)
