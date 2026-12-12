@@ -1,21 +1,26 @@
 package com.example.wellness_phone
 
 import android.content.Context
+import com.example.wellness_phone.data.ApiCacheRepository
 import com.example.wellness_phone.data.AppDatabase
+import com.example.wellness_phone.data.DataRetention
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.NotificationBudget
+import com.example.wellness_phone.data.SettingsRepository
+import com.example.wellness_phone.data.StreakRepository
+import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.demo.DemoMode
 import com.example.wellness_phone.headsup.DefaultTaggedApps
 import com.example.wellness_phone.headsup.DefaultHeadsUpSettings
 import com.example.wellness_phone.headsup.HeadsUpSettingsSource
 import com.example.wellness_phone.nudge.AppOpenTracker
-import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.nudge.NudgeDetector
 import com.example.wellness_phone.nudge.NudgeSettingsSource
 import com.example.wellness_phone.nudge.NudgeSnooze
 import com.example.wellness_phone.nudge.NudgeTaskSource
 import com.example.wellness_phone.nudge.PlaceholderTaskSource
+import com.example.wellness_phone.nudge.StoredNudgeSettings
 import com.example.wellness_phone.nudge.appDisplayName
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.ZoneId
 
@@ -37,6 +43,10 @@ class AppContainer(private val context: Context) {
     val database: AppDatabase by lazy { AppDatabase.create(context) }
     val usageRepository: UsageRepository by lazy { UsageRepository(database.usageDao()) }
     val nudgeRepository: NudgeRepository by lazy { NudgeRepository(database.nudgeDao()) }
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(database.settingsDao(), clock) }
+    val tasksRepository: TasksRepository by lazy { TasksRepository(database.taskDao(), clock) }
+    val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
+    val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
 
     // Badge state for the UI (isDemoDataLoaded) and the monitor's pause switch (isTimeTravelling).
     val demoMode: DemoMode by lazy {
@@ -47,8 +57,12 @@ class AppContainer(private val context: Context) {
     // For writes that must finish after the screen that started them closes.
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // Temporary sources: settings come from #4/#5, tasks from #12.
-    val nudgeSettings: NudgeSettingsSource = DefaultNudgeSettings
+    fun purgeOldDataInBackground() {
+        appScope.launch { DataRetention(clock, database.nudgeDao(), database.usageDao()).purge() }
+    }
+
+    // Temporary source: tasks come from #12.
+    val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository) }
     val nudgeTaskSource: NudgeTaskSource = PlaceholderTaskSource
     val nudgeSnooze = NudgeSnooze()
     val appOpens = AppOpenTracker()

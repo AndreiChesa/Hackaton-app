@@ -36,6 +36,9 @@ interface UsageDao {
     @Query("SELECT * FROM hourly_usage WHERE date >= :fromDate AND date <= :toDate ORDER BY date, hour, package_name")
     suspend fun hourlyUsageBetween(fromDate: String, toDate: String): List<HourlyUsageEntity>
 
+    @Query("DELETE FROM hourly_usage WHERE date < :cutoffDate")
+    suspend fun deleteHourlyUsageBefore(cutoffDate: String): Int
+
     // Insert-then-update instead of SQLite UPSERT, which needs SQLite 3.24 (API 30) and minSdk is 24.
     @Transaction
     suspend fun addMinutes(date: String, hour: Int, packageName: String, minutes: Double) {
