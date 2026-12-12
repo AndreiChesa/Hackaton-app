@@ -4,11 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- A low sun resting on the horizon, inside the 66 dp safe zone. -->
+    <!-- A solid circle in front of an outlined one, inside the 66 dp safe zone. -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5"
+        android:strokeAlpha="0.55"
+        android:pathData="M40,46a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M36,60A18,18 0,0 1,72 60Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M32,65h44a2.5,2.5 0,0 1,0 5h-44a2.5,2.5 0,0 1,0 -5z" />
+        android:pathData="M24,62a22,22 0,1 0,44 0a22,22 0,1 0,-44 0z" />
 </vector>
