@@ -3,6 +3,7 @@ package com.example.wellness_phone.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import com.example.wellness_phone.nudge.DEFAULT_TAGGED_APP_NAMES
 
 data class InstalledApp(val packageName: String, val label: String)
 
@@ -15,7 +16,12 @@ fun installedLauncherApps(context: Context): List<InstalledApp> {
     return launcherAppsToOffer(apps, context.packageName)
 }
 
-fun launcherAppsToOffer(apps: List<InstalledApp>, ownPackage: String): List<InstalledApp> =
-    apps.filter { it.packageName != ownPackage }
+// The well-known apps (TikTok, Instagram, YouTube and the like) come first and are always offered, so they
+// can be picked before they are installed; the rest follow by name.
+fun launcherAppsToOffer(apps: List<InstalledApp>, ownPackage: String): List<InstalledApp> {
+    val known = DEFAULT_TAGGED_APP_NAMES.map { (packageName, label) -> InstalledApp(packageName, label) }
+    val others = apps.filter { it.packageName != ownPackage && it.packageName !in DEFAULT_TAGGED_APP_NAMES }
         .distinctBy { it.packageName }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+    return known + others
+}
