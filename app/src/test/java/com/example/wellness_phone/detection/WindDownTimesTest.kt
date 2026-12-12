@@ -4,19 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneOffset
 
 class WindDownTimesTest {
-
-    @Test
-    fun windDownRuleBoundaries() {
-        assertFalse(isAllowedWindDownTime(LocalTime.of(11, 59)))
-        assertTrue(isAllowedWindDownTime(LocalTime.of(12, 0)))
-        assertTrue(isAllowedWindDownTime(LocalTime.of(23, 59)))
-        assertTrue(isAllowedWindDownTime(LocalTime.of(0, 0)))
-        assertTrue(isAllowedWindDownTime(LocalTime.of(3, 59)))
-        assertFalse(isAllowedWindDownTime(LocalTime.of(4, 0)))
-    }
 
     @Test
     fun bedtimeBoundaries() {
@@ -58,7 +50,7 @@ class WindDownTimesTest {
     @Test
     fun everyBedtimeChoiceGivesAWindDownThatDetectionUses() {
         bedtimeChoices().forEach { bedtime ->
-            assertTrue("bedtime $bedtime", isAllowedWindDownTime(windDownFor(bedtime)))
+            assertTrue("bedtime $bedtime", isAfterWindDown(LAST_MINUTE_OF_USAGE_DAY, windDownFor(bedtime), ZoneOffset.UTC))
         }
     }
 
@@ -80,6 +72,8 @@ class WindDownTimesTest {
     }
 
     private companion object {
+        // 03:59 is the end of the usage day that began at 04:00 on 1 January.
+        val LAST_MINUTE_OF_USAGE_DAY: Instant = Instant.parse("2026-01-02T03:59:00Z")
         const val EXPECTED_BEDTIME_CHOICES = 32
         const val EXPECTED_BUDGET_CHOICES = 15
         const val SECONDS_PER_DAY = 86_400

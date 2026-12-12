@@ -27,6 +27,9 @@ object DetectionThresholds {
     const val MAX_DAILY_BUDGET_MINUTES = 240
     const val DAILY_BUDGET_STEP_MINUTES = 15
 
+    // Durations offered for the user's own tasks in onboarding (#5).
+    val TASK_DURATION_CHOICES_MINUTES = listOf(10, 20, 30, 60)
+
     const val GRID_WEEKS = 4
     const val WEEKLY_DECAY = 0.5
     const val MIN_RISKY_MINUTES = 15.0

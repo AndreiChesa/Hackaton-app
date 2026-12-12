@@ -187,7 +187,7 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
             "Current foreground package: ${context.appContainer.currentForegroundPackage.value}"
     }
     SpikeCard("5. Usage monitor (A4)", status) {
-        Text("Stand-in until onboarding (A3) starts the monitor.")
+        Text("Onboarding starts the monitor when it finishes. These buttons start and stop it by hand.")
         SpikeButton("Start monitor") {
             lastResult = "Started: ${MonitorStarter.startIfReady(context, onboardingDone = true)}"
             onRefresh()

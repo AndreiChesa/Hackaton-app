@@ -4,8 +4,6 @@ import com.example.wellness_phone.data.InstalledApp
 import com.example.wellness_phone.detection.DetectionThresholds
 import java.time.LocalTime
 
-val TASK_DURATION_CHOICES_MINUTES = listOf(10, 20, 30, 60)
-
 enum class OnboardingStep { WELCOME, APPS, INTERESTS, TASKS, EVENING, PERMISSIONS, FINISH }
 
 // Notifications come before the finish step, so the monitor's ongoing notification is visible when it starts.

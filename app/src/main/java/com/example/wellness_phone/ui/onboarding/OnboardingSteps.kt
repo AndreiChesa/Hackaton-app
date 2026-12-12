@@ -34,15 +34,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.InstalledApp
+import com.example.wellness_phone.detection.CLOCK_TIME_FORMAT
 import com.example.wellness_phone.detection.DetectionThresholds
+import com.example.wellness_phone.detection.DetectionThresholds.TASK_DURATION_CHOICES_MINUTES
 import com.example.wellness_phone.detection.bedtimeChoices
 import com.example.wellness_phone.detection.budgetChoices
 import com.example.wellness_phone.detection.windDownFor
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
-
-private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
 fun StepColumn(title: String, text: String, content: @Composable () -> Unit) {
@@ -155,7 +154,7 @@ fun EveningStep(state: OnboardingUiState, onBedtime: (LocalTime) -> Unit, onBudg
     StepColumn(stringResource(R.string.onboarding_evening_title), stringResource(R.string.onboarding_bedtime_label)) {
         BedtimePicker(state.bedtime, onBedtime)
         state.bedtime?.let { bedtime ->
-            Text(stringResource(R.string.onboarding_wind_down_line, windDownFor(bedtime).format(CLOCK_FORMAT)))
+            Text(stringResource(R.string.onboarding_wind_down_line, windDownFor(bedtime).format(CLOCK_TIME_FORMAT)))
         }
         BudgetSlider(state.dailyBudgetMinutes, onBudget)
     }
@@ -166,7 +165,7 @@ private fun BedtimePicker(bedtime: LocalTime?, onBedtime: (LocalTime) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text(bedtime?.format(CLOCK_FORMAT) ?: stringResource(R.string.onboarding_bedtime_choose))
+            Text(bedtime?.format(CLOCK_TIME_FORMAT) ?: stringResource(R.string.onboarding_bedtime_choose))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             bedtimeChoices().forEach { choice ->
@@ -181,7 +180,7 @@ private fun BedtimePicker(bedtime: LocalTime?, onBedtime: (LocalTime) -> Unit) {
 
 @Composable
 private fun bedtimeLabel(choice: LocalTime): String {
-    val time = choice.format(CLOCK_FORMAT)
+    val time = choice.format(CLOCK_TIME_FORMAT)
     if (choice != DetectionThresholds.DEFAULT_BEDTIME) return time
     return stringResource(R.string.onboarding_bedtime_suggested, time)
 }

@@ -13,6 +13,8 @@ import com.example.wellness_phone.data.TaggedAppEntity
 import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.installedLauncherApps
+import com.example.wellness_phone.detection.CLOCK_TIME_FORMAT
+import com.example.wellness_phone.detection.DetectionThresholds.TASK_DURATION_CHOICES_MINUTES
 import com.example.wellness_phone.detection.bedtimeChoices
 import com.example.wellness_phone.detection.budgetChoices
 import com.example.wellness_phone.detection.windDownFor
@@ -26,11 +28,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 private const val TAG = "Onboarding"
-
-private val SETTINGS_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 // Choices stay in memory and are written in one go on the last screen.
 class OnboardingViewModel(
@@ -166,7 +165,7 @@ class OnboardingViewModel(
         saveChoices(draft)
         settingsRepository.updateSettings {
             it.copy(
-                windDownTime = windDownFor(bedtime).format(SETTINGS_TIME_FORMAT),
+                windDownTime = windDownFor(bedtime).format(CLOCK_TIME_FORMAT),
                 dailyBudgetMinutes = draft.dailyBudgetMinutes,
                 onboardingDone = true,
             )
