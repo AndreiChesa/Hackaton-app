@@ -18,17 +18,25 @@ import com.example.wellness_phone.data.WeeklyCheckInEntity
 import com.example.wellness_phone.detection.RiskGrid
 import com.example.wellness_phone.detection.topRiskyWindows
 import com.example.wellness_phone.ui.review.WeeklyReviewScreen
+import com.example.wellness_phone.ui.screens.PreferencesScreen
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 // Writes run in the app scope, like the pause screen's, so they finish even if the tab is left right after a tap.
+// isActive: the tab shell keeps hidden tabs composed, so Back is only taken while Profile is the shown tab.
 @Composable
-fun ProfileRoute(modifier: Modifier = Modifier) {
+fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true) {
     var showWeeklyReview by rememberSaveable { mutableStateOf(false) }
+    var showInterests by rememberSaveable { mutableStateOf(false) }
     if (showWeeklyReview) {
-        BackHandler { showWeeklyReview = false }
+        BackHandler(enabled = isActive) { showWeeklyReview = false }
         WeeklyReviewScreen(onDone = { showWeeklyReview = false })
+        return
+    }
+    if (showInterests) {
+        BackHandler(enabled = isActive) { showInterests = false }
+        PreferencesScreen()
         return
     }
     val container = LocalContext.current.appContainer
@@ -48,6 +56,7 @@ fun ProfileRoute(modifier: Modifier = Modifier) {
         windows = remember(loadedGrid) { topRiskyWindows(loadedGrid) },
         weeklyCheckInDone = checkInDone,
         onOpenWeeklyReview = { showWeeklyReview = true },
+        onOpenInterests = { showInterests = true },
         modifier = modifier,
     )
 }

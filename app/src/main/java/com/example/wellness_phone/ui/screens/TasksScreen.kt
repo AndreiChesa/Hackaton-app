@@ -66,6 +66,7 @@ fun TasksScreen(
     onArchiveTask: (taskId: Long) -> Unit,
     onOpenOnMap: (taskId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {},
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -80,11 +81,15 @@ fun TasksScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            // One item, so a switched-off streak (renders nothing) leaves no extra list spacing.
             item {
-                TasksHeader(
-                    state = state,
-                    onAddClick = { showAddDialog = true },
-                )
+                Column {
+                    header()
+                    TasksHeader(
+                        state = state,
+                        onAddClick = { showAddDialog = true },
+                    )
+                }
             }
 
             if (state.userTasks.isEmpty()) {
