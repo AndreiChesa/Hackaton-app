@@ -43,7 +43,6 @@ object DetectionThresholds {
     // After "Close app" the closed app can still be reported in front for about one poll; a reopen after this pauses again.
     val CLOSING_GRACE: Duration = Duration.ofSeconds(2)
 
-    // Issue #1: "Open anyway" becomes active after this countdown, longer when a risk reason is active.
+    // Issue #1: "Open anyway" becomes active after this countdown, the same whatever the reason for the pause.
     val OPEN_ANYWAY_COUNTDOWN: Duration = Duration.ofSeconds(5)
-    val OPEN_ANYWAY_RISK_COUNTDOWN: Duration = Duration.ofSeconds(15)
 }

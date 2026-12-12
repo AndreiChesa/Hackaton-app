@@ -202,7 +202,6 @@ class NudgeDetectorTest {
         val nudge = check(APP_A, "22:41")
 
         assertEquals(FlagReason.OPENED, nudge?.reason)
-        assertEquals(openAnywayCountdown(FlagReason.OPENED), nudge?.let { openAnywayCountdown(it.reason) })
     }
 
     @Test
