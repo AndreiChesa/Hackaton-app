@@ -64,7 +64,7 @@ Each step: what to tap, what the audience sees, one sentence to say.
 
 - Tap: open **A0 Spike**, card 6, **Into the next usual hour**.
 - They see: "Time travel: on (recording paused, pause screen still on)", a clock such as "Clock: 2026-12-14T21:01"
-  (the next weekday at 21:01), and "Jumped" at the bottom of the card. Within a minute the screen may turn gray: that is step 3.
+  (the next weekday at 21:01). Within a minute the screen may turn gray: that is step 3.
 - Say: "Let's jump to the next of those hours."
 - Tap: Home, then **YouTube**.
 - They see, within about two seconds, the pause screen:
