@@ -1,8 +1,6 @@
 package com.example.wellness_phone.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,9 +23,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -39,19 +38,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.wellness_phone.R
-import com.example.wellness_phone.ui.theme.MapBackground
-import com.example.wellness_phone.ui.theme.NeonCyan
-import com.example.wellness_phone.ui.theme.NeonGreen
-import com.example.wellness_phone.ui.theme.NeonMagenta
-import com.example.wellness_phone.ui.theme.SheetBackground
-import com.example.wellness_phone.ui.theme.TextSecondary
+import com.example.wellness_phone.ui.components.TaskStatusPill
 import com.example.wellness_phone.viewmodel.MapUiState
 import com.example.wellness_phone.viewmodel.UserTaskItem
 
@@ -73,7 +64,7 @@ fun TasksScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MapBackground)
+            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding(),
     ) {
         LazyColumn(
@@ -126,38 +117,29 @@ private fun TasksHeader(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)) {
         Text(
             text = stringResource(R.string.tasks_eyebrow),
-            color = NeonMagenta,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 3.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.tasks_title),
-                color = Color.White,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f),
             )
-            Button(
-                onClick = onAddClick,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = SheetBackground),
-            ) {
+            Button(onClick = onAddClick) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.tasks_add_button), fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.tasks_add_button))
             }
         }
         Text(
             text = stringResource(R.string.tasks_completed_count, state.activeTaskCount, state.completedTaskCount),
-            color = TextSecondary,
-            fontSize = 15.sp,
+            style = MaterialTheme.typography.bodyLarge,
         )
         Text(
             text = stringResource(R.string.tasks_im_here_hint),
-            color = TextSecondary,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -169,40 +151,28 @@ private fun UserTaskCard(
     onArchive: () -> Unit,
     onOpenOnMap: () -> Unit,
 ) {
-    val accent = if (task.isCompleted) NeonGreen else NeonCyan
-    val statusText = stringResource(if (task.isCompleted) R.string.tasks_status_completed else R.string.tasks_status_active)
-
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(SheetBackground)
-            .border(1.dp, accent.copy(alpha = 0.35f), CardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .then(if (task.place != null) Modifier.clickable(onClick = onOpenOnMap) else Modifier)
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = statusText,
-                color = accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .border(1.dp, accent, RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
-            )
+            TaskStatusPill(isCompleted = task.isCompleted)
             Spacer(Modifier.weight(1f))
             Text(
                 text = stringResource(R.string.tasks_duration_min, task.durationMinutes),
-                color = TextSecondary,
-                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
             )
             IconButton(onClick = onArchive, modifier = Modifier.size(28.dp)) {
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = stringResource(R.string.tasks_delete_cd, task.title),
-                    tint = TextSecondary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -210,36 +180,32 @@ private fun UserTaskCard(
 
         Text(
             text = task.title,
-            color = if (task.isCompleted) TextSecondary else Color.White,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
+            color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium,
         )
 
         task.place?.let { place ->
-            Text(place.name, color = TextSecondary, fontSize = 13.sp)
+            Text(place.name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!task.isCompleted) {
-                OutlinedButton(
-                    onClick = onMarkDone,
-                    border = BorderStroke(1.dp, NeonCyan),
-                    shape = RoundedCornerShape(10.dp),
-                ) {
-                    Text(stringResource(R.string.tasks_mark_done), color = NeonCyan, fontSize = 13.sp)
-                }
+        TaskCardActions(task, onMarkDone, onOpenOnMap)
+    }
+}
+
+@Composable
+private fun TaskCardActions(task: UserTaskItem, onMarkDone: () -> Unit, onOpenOnMap: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!task.isCompleted) {
+            OutlinedButton(onClick = onMarkDone) {
+                Text(stringResource(R.string.tasks_mark_done))
             }
-            if (task.place != null) {
-                Text(
-                    text = stringResource(R.string.tasks_view_on_map),
-                    color = NeonMagenta,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clickable(onClick = onOpenOnMap),
-                )
+        }
+        if (task.place != null) {
+            TextButton(onClick = onOpenOnMap) {
+                Text(stringResource(R.string.tasks_view_on_map))
             }
         }
     }
@@ -251,15 +217,15 @@ private fun EmptyTasksCard() {
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, TextSecondary.copy(alpha = 0.25f), CardShape)
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(20.dp),
     ) {
-        Text(stringResource(R.string.tasks_empty_title), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.tasks_empty_title), style = MaterialTheme.typography.titleMedium)
         Text(
             text = stringResource(R.string.tasks_empty_body),
-            color = TextSecondary,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -276,10 +242,7 @@ private fun AddTaskDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SheetBackground,
-        titleContentColor = Color.White,
-        textContentColor = TextSecondary,
-        title = { Text(stringResource(R.string.tasks_add_dialog_title), fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.tasks_add_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -301,12 +264,12 @@ private fun AddTaskDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(title, duration ?: 15) }, enabled = canConfirm) {
-                Text(stringResource(R.string.add_pref_confirm), color = if (canConfirm) NeonCyan else TextSecondary)
+                Text(stringResource(R.string.add_pref_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.add_pref_cancel), color = TextSecondary)
+                Text(stringResource(R.string.add_pref_cancel))
             }
         },
     )

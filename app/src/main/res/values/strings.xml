@@ -29,7 +29,7 @@
     <string name="tasks_im_here_hint">Add your own tasks or tap any pin on the Map tab to turn a place into a task.</string>
     <string name="tasks_view_on_map">View on map →</string>
     <string name="tasks_status_active">Active</string>
-    <string name="tasks_status_completed">Completed ✓</string>
+    <string name="tasks_status_completed">Completed</string>
     <string name="tasks_empty_title">No tasks yet</string>
     <string name="tasks_empty_body">Tap Add task above or open the Map tab and tap a pin to add a place task.</string>
     <string name="tasks_add_button">Add task</string>
