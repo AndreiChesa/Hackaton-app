@@ -25,6 +25,9 @@ class TasksRepository(private val dao: TaskDao, private val clock: Clock) {
 
     suspend fun archiveTask(taskId: Long) = dao.archiveTask(taskId)
 
+    suspend fun updateTask(taskId: Long, title: String, durationMinutes: Int) =
+        dao.updateTask(taskId, title, durationMinutes)
+
     suspend fun completeTask(taskId: Long, verification: CompletionVerification): Long =
         dao.insertCompletion(
             TaskCompletionEntity(taskId = taskId, completedAtMillis = clock.millis(), verification = verification),

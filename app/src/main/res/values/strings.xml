@@ -31,6 +31,9 @@
     <string name="tasks_add_dialog_placeholder">e.g. 20-minute walk, Read 10 pages</string>
     <string name="tasks_add_dialog_duration">Duration (minutes)</string>
     <string name="tasks_mark_done">Mark done</string>
+    <string name="tasks_edit">Edit</string>
+    <string name="tasks_edit_dialog_title">Edit task</string>
+    <string name="tasks_save">Save</string>
     <string name="tasks_delete_cd">Delete %1$s</string>
     <string name="tasks_duration_min">%1$d min</string>
 

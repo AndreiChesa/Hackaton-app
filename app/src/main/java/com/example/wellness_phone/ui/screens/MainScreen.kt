@@ -93,6 +93,7 @@ fun MainScreen(
                         state = mapState,
                         header = { StreakRoute() },
                         onAddTask = mapViewModel::addUserTask,
+                        onEditTask = mapViewModel::editUserTask,
                         onMarkDone = mapViewModel::completeUserTaskManually,
                         onArchiveTask = mapViewModel::archiveUserTask,
                         onOpenOnMap = { taskId ->

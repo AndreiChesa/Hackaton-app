@@ -93,6 +93,38 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `editing a task saves the trimmed title and duration in Room`() = runTest {
+        val vm = createViewModel()
+        vm.addPinAsTask(gheorgheni.id)
+        runCurrent()
+        val task = vm.uiState.value.userTasks.first()
+
+        vm.editUserTask(task.id, "  Leg day  ", 1_000)
+        runCurrent()
+
+        val edited = vm.uiState.value.userTasks.single()
+        assertEquals("Leg day", edited.title)
+        assertEquals(240, edited.durationMinutes)
+        assertEquals(task.place, edited.place)
+        assertEquals("Saved \"Leg day\".", vm.uiState.value.message)
+    }
+
+    @Test
+    fun `editing with a blank title or an unknown id changes nothing`() = runTest {
+        val vm = createViewModel()
+        vm.addUserTask("Read 10 pages", 15)
+        runCurrent()
+        val task = vm.uiState.value.userTasks.first()
+
+        vm.editUserTask(task.id, "   ", 30)
+        vm.editUserTask(task.id + 99, "Walk", 30)
+        runCurrent()
+
+        assertEquals("Read 10 pages", vm.uiState.value.userTasks.single().title)
+        assertEquals(15, vm.uiState.value.userTasks.single().durationMinutes)
+    }
+
+    @Test
     fun `a task completed on an earlier day can be done again today`() = runTest {
         val movable = MovableClock(SchedulerClock(testScheduler))
         val vm = createViewModel(clock = movable)
@@ -385,6 +417,12 @@ class MapViewModelTest {
 
         override suspend fun archiveTask(taskId: Long) {
             tasks.value = tasks.value.map { if (it.id == taskId) it.copy(archived = true) else it }
+        }
+
+        override suspend fun updateTask(taskId: Long, title: String, durationMinutes: Int) {
+            tasks.value = tasks.value.map {
+                if (it.id == taskId) it.copy(title = title, durationMinutes = durationMinutes) else it
+            }
         }
 
         override suspend fun insertCompletion(completion: TaskCompletionEntity): Long {

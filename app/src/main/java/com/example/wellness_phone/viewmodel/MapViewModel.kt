@@ -159,6 +159,17 @@ class MapViewModel(
         }
     }
 
+    fun editUserTask(taskId: Long, title: String, durationMinutes: Int) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return
+        if (_uiState.value.userTasks.none { it.id == taskId }) return
+        val clampedDuration = durationMinutes.coerceIn(1, MAX_TASK_DURATION_MINUTES)
+        viewModelScope.launch {
+            tasksRepository.updateTask(taskId, cleanTitle, clampedDuration)
+            _uiState.update { it.copy(message = "Saved \"$cleanTitle\".") }
+        }
+    }
+
     fun completeUserTaskManually(taskId: Long) {
         val task = _uiState.value.userTasks.firstOrNull { it.id == taskId } ?: return
         if (task.isCompleted) return
