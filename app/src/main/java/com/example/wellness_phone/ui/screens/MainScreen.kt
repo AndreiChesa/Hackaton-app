@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -71,11 +72,12 @@ fun MainScreen(
     // A notice about the map itself waits until the Map tab is shown.
     val shownMessage = mapState.message?.takeIf { !it.mapOnly || selectedTab == MainTab.MAP }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val settingsLabel = stringResource(R.string.map_msg_location_settings)
     LaunchedEffect(shownMessage) {
         val message = shownMessage ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = message.text(context.resources),
+            message = message.text(resources),
             actionLabel = settingsLabel.takeIf { message.opensSettings },
             withDismissAction = message.opensSettings,
         )

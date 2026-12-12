@@ -61,7 +61,7 @@ private fun thisWeekText(summary: StreakSummary): String =
 
 @Composable
 private fun repairText(note: RepairNote): String =
-    stringResource(R.string.streak_repair, note.activeDaysNeeded, weeksText(note.currentWeeks))
+    pluralStringResource(R.plurals.streak_repair, note.activeDaysNeeded, note.activeDaysNeeded, weeksText(note.currentWeeks))
 
 @Composable
 private fun progressText(progress: ProgressSoFar): String {

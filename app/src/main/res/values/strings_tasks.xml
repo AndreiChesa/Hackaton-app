@@ -61,6 +61,9 @@
         <item quantity="one">This week: %1$d of %2$d day</item>
         <item quantity="other">This week: %1$d of %2$d days</item>
     </plurals>
-    <string name="streak_repair">Last week had fewer active days. With %1$d this week, your streak of %2$s keeps going.</string>
+    <plurals name="streak_repair">
+        <item quantity="one">Last week had fewer active days. With %1$d active day this week, your streak of %2$s keeps going.</item>
+        <item quantity="other">Last week had fewer active days. With %1$d active days this week, your streak of %2$s keeps going.</item>
+    </plurals>
     <string name="streak_best_and_total">Best streak: %1$s. %2$s</string>
 </resources>
