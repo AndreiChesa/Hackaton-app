@@ -31,6 +31,11 @@ class MainViewModel(initialTab: MainTab = MainTab.TASKS) : ViewModel() {
         _selectedTab.value = tab
     }
 
+    /** The pager came to rest on [page] after a swipe (or a tap's slide); a swipe never counts as a reselect. */
+    fun onPageSettled(page: Int) {
+        _selectedTab.value = MainTab.entries.getOrNull(page) ?: return
+    }
+
     fun onTaskOpened() {
         _selectedTab.value = MainTab.MAP
     }
@@ -42,3 +47,7 @@ class MainViewModel(initialTab: MainTab = MainTab.TASKS) : ViewModel() {
         return true
     }
 }
+
+/** A swipe would leave an open Profile sub-screen and lose its unsaved edits, so swiping waits until it is closed. */
+fun isTabSwipeEnabled(selectedTab: MainTab, profileSubScreenOpen: Boolean): Boolean =
+    !(selectedTab == MainTab.PROFILE && profileSubScreenOpen)
