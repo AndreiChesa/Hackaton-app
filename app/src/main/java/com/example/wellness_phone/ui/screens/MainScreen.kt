@@ -112,6 +112,7 @@ fun MainScreen(
                     MainTab.PROFILE -> ProfileRoute(
                         modifier = Modifier.safeDrawingPadding(),
                         isActive = selectedTab == MainTab.PROFILE,
+                        reselects = mainViewModel.profileReselects.collectAsStateWithLifecycle().value,
                     )
                 }
             }
