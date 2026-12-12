@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 private const val CHANNEL_ID = "heads_up"
 private const val NOTIFICATION_ID = 20
 private const val EXTRA_WINDOW_START = "window_start_millis"
-// Android shows at most three actions, so two tasks share the row with "Nu acum"; all tasks are listed in the text.
+// Android shows at most three actions, so two tasks share the row with "Not now"; all tasks are listed in the text.
 private const val MAX_TASK_ACTIONS = 2
 
 object HeadsUpNotifier {
@@ -33,11 +33,11 @@ object HeadsUpNotifier {
         ) return
         createChannel(context)
         val text = headsUpText(window)
-        val why = "$text Ți-o spunem ca să ai timp să alegi."
-        val body = if (tasks.isEmpty()) why else why + "\nÎn loc: " + tasks.joinToString(" · ")
+        val why = "$text We're telling you so you have time to choose."
+        val body = if (tasks.isEmpty()) why else why + "\nInstead: " + tasks.joinToString(" · ")
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Un mic semnal înainte")
+            .setContentTitle("A small heads-up")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openApp(context, 0))
@@ -45,7 +45,7 @@ object HeadsUpNotifier {
         tasks.take(MAX_TASK_ACTIONS).forEachIndexed { i, title ->
             builder.addAction(0, title, openApp(context, i + 1))
         }
-        builder.addAction(0, "Nu acum", notNow(context, windowStartMillis))
+        builder.addAction(0, "Not now", notNow(context, windowStartMillis))
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
     }
 
@@ -61,12 +61,12 @@ object HeadsUpNotifier {
 
     private fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(CHANNEL_ID, "Semnale înainte de orele riscante", NotificationManager.IMPORTANCE_DEFAULT)
+        val channel = NotificationChannel(CHANNEL_ID, "Heads-ups before busy hours", NotificationManager.IMPORTANCE_DEFAULT)
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }
 
-/** "Nu acum": silences that window and dismisses the notification. */
+/** "Not now": silences that window and dismisses the notification. */
 class NotNowReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val start = intent.getLongExtra(EXTRA_WINDOW_START, -1L)
