@@ -3,6 +3,7 @@ package com.example.wellness_phone.nudge
 import androidx.room.Room
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.LearnedRiskyWindows
+import com.example.wellness_phone.data.NudgeChoice
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.TaggedAppEntity
@@ -71,6 +72,17 @@ class NudgeDetectorTest {
         return NudgeDetector(usage, historyChanges, nudges, settingsSource, opens, ZONE, RuntimeEnvironment.getApplication().resources) { "TikTok" }
     }
 
+    // The monitor polls every few seconds; a check every 30 s keeps the app seen, so staying in it is not a new open.
+    private fun stayIn(packageName: String, from: String, until: String): List<Nudge> = runBlocking {
+        val nudgesShown = mutableListOf<Nudge>()
+        var time = at(from)
+        while (time <= at(until)) {
+            newDetector().check(packageName, time)?.let { nudgesShown += it }
+            time = time.plusSeconds(30)
+        }
+        nudgesShown
+    }
+
     private fun opened(packageName: String, time: String) = runBlocking {
         usage.insertEvents(listOf(event(APP_FOREGROUND, time, packageName).toEntity()))
     }
@@ -88,6 +100,20 @@ class NudgeDetectorTest {
         assertEquals("You've spent 24 minutes on TikTok without a break.", nudge?.reasonText)
         val logged = runBlocking { nudges.flagsSince(at("00:00")) }
         assertEquals(FlagReason.LONG_SESSION, logged.single().reason)
+    }
+
+    @Test
+    fun longSessionComesFifteenMinutesAfterEachOpenAnyway() = runBlocking {
+        opened(APP_A, "12:00")
+        nudges.setChoice(checkNotNull(check(APP_A, "12:00")).id, NudgeChoice.OPEN_ANYWAY)
+
+        val firstPause = stayIn(APP_A, from = "12:00:30", until = "12:15")
+        nudges.setChoice(firstPause.single().id, NudgeChoice.OPEN_ANYWAY)
+        val secondPause = stayIn(APP_A, from = "12:15:30", until = "12:30")
+
+        assertEquals(FlagReason.LONG_SESSION, firstPause.single().reason)
+        assertEquals(FlagReason.LONG_SESSION, secondPause.single().reason)
+        assertEquals(listOf(at("12:00"), at("12:15"), at("12:30")), nudges.flagsSince(at("00:00")).map { it.at })
     }
 
     @Test

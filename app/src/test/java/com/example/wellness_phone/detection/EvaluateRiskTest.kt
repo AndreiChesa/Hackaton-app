@@ -20,20 +20,26 @@ class EvaluateRiskTest {
         existingFlags: List<RiskFlag> = emptyList(),
     ): RiskFlag? = evaluateRisk(input(intervals, windDown, riskyWindows, existingFlags), now, ZONE)
 
-    private fun longSession(now: Instant, vararg intervals: ForegroundInterval, existingFlags: List<RiskFlag> = emptyList()) =
-        longSessionFlag(input(intervals, LocalTime.of(22, 0), emptyList(), existingFlags), now)
+    private fun longSession(
+        now: Instant,
+        vararg intervals: ForegroundInterval,
+        existingFlags: List<RiskFlag> = emptyList(),
+        openedAnywayAt: Instant? = null,
+    ) = longSessionFlag(input(intervals, LocalTime.of(22, 0), emptyList(), existingFlags, openedAnywayAt), now)
 
     private fun input(
         intervals: Array<out ForegroundInterval>,
         windDown: LocalTime?,
         riskyWindows: List<RiskyWindow>,
         existingFlags: List<RiskFlag>,
+        openedAnywayAt: Instant? = null,
     ) = DetectionInput(
         intervals = intervals.toList(),
         tagged = setOf(APP_A, APP_B),
         windDown = windDown,
         riskyWindows = riskyWindows,
         existingFlags = existingFlags,
+        openedAnywayAt = openedAnywayAt,
     )
 
     @Test
@@ -97,15 +103,15 @@ class EvaluateRiskTest {
 
     @Test
     fun muchShortUseInADayIsNoReasonOnItsOwn() {
-        // The daily budget was cut (issue #1): an hour of short sessions is not flagged.
+        // The daily budget was cut (issue #1): about an hour of short sessions is not flagged.
         val shortSessions = arrayOf(
-            interval(APP_A, "09:00", "09:15"),
-            interval(APP_B, "10:00", "10:15"),
-            interval(APP_A, "11:00", "11:15"),
-            interval(APP_B, "12:00", "12:15"),
+            interval(APP_A, "09:00", "09:14"),
+            interval(APP_B, "10:00", "10:14"),
+            interval(APP_A, "11:00", "11:14"),
+            interval(APP_B, "12:00", "12:14"),
         )
 
-        assertNull(evaluate(at("12:15"), *shortSessions))
+        assertNull(evaluate(at("12:14"), *shortSessions))
     }
 
     @Test
@@ -130,9 +136,9 @@ class EvaluateRiskTest {
 
     @Test
     fun longSessionIsFlagged() {
-        val flag = evaluate(at("10:20"), interval(APP_A, "10:00", "10:20"))
+        val flag = evaluate(at("10:15"), interval(APP_A, "10:00", "10:15"))
 
-        assertEquals(RiskFlag(APP_A, at("10:20"), LONG_SESSION), flag)
+        assertEquals(RiskFlag(APP_A, at("10:15"), LONG_SESSION), flag)
     }
 
     @Test
@@ -154,12 +160,50 @@ class EvaluateRiskTest {
     }
 
     @Test
-    fun longSessionFlagsOnceInsideASession() {
-        val first = longSession(at("10:20"), interval(APP_A, "10:00", "10:20"))
+    fun longSessionFlagsOnceUntilTheNextOpenAnyway() {
+        val first = longSession(at("10:15"), interval(APP_A, "10:00", "10:15"))
         val later = longSession(at("10:40"), interval(APP_A, "10:00", "10:40"), existingFlags = listOfNotNull(first))
 
-        assertEquals(RiskFlag(APP_A, at("10:20"), LONG_SESSION), first)
+        assertEquals(RiskFlag(APP_A, at("10:15"), LONG_SESSION), first)
         assertNull(later)
+    }
+
+    @Test
+    fun longSessionCountsFromOpenAnyway() {
+        val tooSoon = longSession(at("10:24"), interval(APP_A, "10:00", "10:24"), openedAnywayAt = at("10:10"))
+        val flag = longSession(at("10:25"), interval(APP_A, "10:00", "10:25"), openedAnywayAt = at("10:10"))
+
+        assertNull(tooSoon)
+        assertEquals(RiskFlag(APP_A, at("10:25"), LONG_SESSION), flag)
+    }
+
+    @Test
+    fun longSessionComesBackFifteenMinutesAfterOpenAnywayOnItsPause() {
+        val first = RiskFlag(APP_A, at("10:15"), LONG_SESSION)
+
+        val tooSoon = longSession(
+            at("10:29"), interval(APP_A, "10:00", "10:29"),
+            existingFlags = listOf(first), openedAnywayAt = first.at,
+        )
+        val again = longSession(
+            at("10:30"), interval(APP_A, "10:00", "10:30"),
+            existingFlags = listOf(first), openedAnywayAt = first.at,
+        )
+
+        assertNull(tooSoon)
+        assertEquals(RiskFlag(APP_A, at("10:30"), LONG_SESSION), again)
+    }
+
+    @Test
+    fun openAnywayBeforeTheSessionDoesNotCount() {
+        val flag = longSession(
+            at("11:15"),
+            interval(APP_A, "10:00", "10:05"),
+            interval(APP_A, "11:00", "11:15"),
+            openedAnywayAt = at("10:00"),
+        )
+
+        assertEquals(RiskFlag(APP_A, at("11:15"), LONG_SESSION), flag)
     }
 
     @Test
@@ -178,7 +222,7 @@ class EvaluateRiskTest {
 
     @Test
     fun shortSessionHasNoLongSessionFlag() {
-        assertNull(longSession(at("10:19"), interval(APP_A, "10:00", "10:19")))
+        assertNull(longSession(at("10:14"), interval(APP_A, "10:00", "10:14")))
     }
 
     @Test

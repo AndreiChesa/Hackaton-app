@@ -10,8 +10,8 @@ class TaggedSessionsTest {
     private val tagged = setOf(APP_A, APP_B)
 
     @Test
-    fun nineteenMinutesFiftyNineSecondsIsNotRisky() {
-        val intervals = listOf(interval(APP_A, "10:00", "10:19:59"))
+    fun fourteenMinutesFiftyNineSecondsIsNotRisky() {
+        val intervals = listOf(interval(APP_A, "10:00", "10:14:59"))
 
         val session = buildTaggedSessions(intervals, tagged).single()
 
@@ -19,12 +19,34 @@ class TaggedSessionsTest {
     }
 
     @Test
-    fun twentyMinutesIsRisky() {
-        val intervals = listOf(interval(APP_A, "10:00", "10:20"))
+    fun fifteenMinutesIsRisky() {
+        val intervals = listOf(interval(APP_A, "10:00", "10:15"))
 
         val session = buildTaggedSessions(intervals, tagged).single()
 
-        assertEquals(at("10:20"), session.riskyAt(intervals))
+        assertEquals(at("10:15"), session.riskyAt(intervals))
+    }
+
+    @Test
+    fun countsOnlyTheTimeFromTheGivenStart() {
+        val intervals = listOf(interval(APP_A, "10:00", "10:30"))
+
+        val session = buildTaggedSessions(intervals, tagged).single()
+
+        assertEquals(at("10:25"), session.riskyAt(intervals, from = at("10:10")))
+    }
+
+    @Test
+    fun startInsideAGapCountsFromTheNextUse() {
+        val intervals = listOf(
+            interval(APP_A, "10:00", "10:10"),
+            interval(UNTAGGED, "10:10", "10:10:30"),
+            interval(APP_A, "10:10:30", "10:30"),
+        )
+
+        val session = buildTaggedSessions(intervals, tagged).single()
+
+        assertEquals(at("10:25:30"), session.riskyAt(intervals, from = at("10:10:15")))
     }
 
     @Test
@@ -35,7 +57,7 @@ class TaggedSessionsTest {
 
         assertEquals(Duration.ofMinutes(20), session.activeTime)
         assertEquals(setOf(APP_A, APP_B), session.packages)
-        assertEquals(at("10:20"), session.riskyAt(intervals))
+        assertEquals(at("10:15"), session.riskyAt(intervals))
     }
 
     @Test
@@ -49,7 +71,7 @@ class TaggedSessionsTest {
         val session = buildTaggedSessions(intervals, tagged).single()
 
         assertEquals(Duration.ofMinutes(20), session.activeTime)
-        assertEquals(at("10:20:59"), session.riskyAt(intervals))
+        assertEquals(at("10:15:59"), session.riskyAt(intervals))
     }
 
     @Test
@@ -75,6 +97,6 @@ class TaggedSessionsTest {
 
         val session = buildTaggedSessions(intervals, tagged).single()
 
-        assertEquals(at("00:10", day = 15), session.riskyAt(intervals))
+        assertEquals(at("00:05", day = 15), session.riskyAt(intervals))
     }
 }

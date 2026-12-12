@@ -4,7 +4,8 @@ import java.time.Duration
 import java.time.LocalTime
 
 object DetectionThresholds {
-    val RISKY_SESSION_DURATION: Duration = Duration.ofMinutes(20)
+    // Issue #1: the long-session pause comes after this much use since the last "Open anyway" (or since the session began).
+    val RISKY_SESSION_DURATION: Duration = Duration.ofMinutes(15)
 
     // Gaps shorter than this (app switch or screen-off) keep a session going but do not count as time.
     val SWITCH_AWAY_TOLERANCE: Duration = Duration.ofMinutes(1)
