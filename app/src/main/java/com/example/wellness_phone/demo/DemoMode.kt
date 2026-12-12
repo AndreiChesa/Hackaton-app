@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 private const val KEY_SEEDED_FOR = "seeded_for_date"
 private const val KEY_SEEDED_PACKAGES = "seeded_packages"
@@ -65,6 +66,12 @@ class DemoMode(
     fun moveClockBy(duration: Duration) {
         timeTravelling.value = true
         clock.offset = clock.offset.plus(duration)
+    }
+
+    // Any day and time from the debug panel; same flag-first order as moveClockBy.
+    fun setClockTo(target: LocalDateTime) {
+        timeTravelling.value = true
+        clock.setTo(target.atZone(clock.zone).toInstant())
     }
 
     /** False if there is no risky window to jump to. */

@@ -28,7 +28,7 @@ val DEMO_PAST_WEEK_ACTIVE_DAYS = listOf(5, 3, 6, 6)
 const val DEMO_CURRENT_WEEK_ACTIVE_DAYS = 3
 
 // Synthetic tasks, not anyone's real ones.
-private val DEMO_TASKS = listOf("Read 10 pages" to 15, "20-minute walk" to 20, "Stretch for 10 minutes" to 10, "Call a friend" to 15, "Tidy the desk" to 10)
+private val DEMO_TASKS = listOf("Read 10 pages" to 15, "Go for a walk" to 20, "Stretch" to 10, "Call a friend" to 15, "Tidy the desk" to 10)
 private val DEMO_INTERESTS = listOf("reading", "walking", "guitar")
 private const val DEMO_IF_THEN_PLAN = "If it's Thursday at 21:00, then I read 10 pages."
 
