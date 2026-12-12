@@ -29,5 +29,5 @@ data class PreferencesUiState(
         get() = !isLoading && !isSaving
 
     val canSave: Boolean
-        get() = canEdit && hasUnsavedChanges
+        get() = canEdit && hasUnsavedChanges && enabledCount > 0
 }

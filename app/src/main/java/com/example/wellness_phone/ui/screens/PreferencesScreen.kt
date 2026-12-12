@@ -64,6 +64,14 @@ fun PreferencesScreen(
     var closeAfterSave by rememberSaveable { mutableStateOf(false) }
     val requestClose = { if (state.hasUnsavedChanges) askingToLeave = true else onClose() }
 
+    // A successful save returns to Profile, so the new interests are seen in use straight away.
+    LaunchedEffect(state.showSavedConfirmation) {
+        if (state.showSavedConfirmation) {
+            viewModel.onSavedConfirmationHandled()
+            onClose()
+        }
+    }
+
     LaunchedEffect(state.message) {
         state.message?.let {
             closeAfterSave = false
