@@ -47,7 +47,7 @@ private const val TAG = "MainActivity"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app is dark everywhere (map, tabs), so the system bars always use light icons.
+        // The app is dark-only, so the system bars always use light icons.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
         val settingsFlow = appContainer.settingsRepository.observeSettings()
         val onboarding = ViewModelProvider(this, OnboardingViewModel.factory(this))[OnboardingViewModel::class.java]
         setContent {
-            WellnessphoneTheme(darkTheme = true) {
+            WellnessphoneTheme {
                 val settings by settingsFlow.collectAsState(initial = null)
                 val onboardingState by onboarding.state.collectAsState()
                 // Onboarding stays on screen after it is saved while the monitor start can still be retried.

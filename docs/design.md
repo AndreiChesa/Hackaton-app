@@ -5,6 +5,10 @@ The colours live in `ui/theme/Color.kt`; colours without a Material 3 role (over
 are read through `ExtendedTheme.colors`. Dynamic (wallpaper) colour is off, so a loud wallpaper cannot make the app loud.
 Typography and shapes are the Material 3 defaults.
 
+The app is dark-only for now (dark is the primary theme and the map tiles are dark): `WellnessphoneTheme` defaults to the
+dark scheme, the window themes use the graphite background and the system bars keep light icons. The light column below
+is kept for previews and `ContrastTest`.
+
 ## Palette
 
 | Role | Dark | Light |

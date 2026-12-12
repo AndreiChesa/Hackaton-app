@@ -1,6 +1,5 @@
 package com.example.wellness_phone.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -84,9 +83,10 @@ val LightColorScheme = lightColorScheme(
 )
 
 // A fixed brand scheme, no wallpaper-based dynamic colour, so a loud wallpaper cannot make the app loud.
+// The app is dark-only (dark is the primary theme and the map tiles are dark); the light scheme is kept for previews.
 @Composable
 fun WellnessphoneTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

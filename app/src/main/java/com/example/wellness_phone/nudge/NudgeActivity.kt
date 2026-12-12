@@ -3,8 +3,10 @@ package com.example.wellness_phone.nudge
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -77,8 +79,11 @@ private val REASON_TAGS = mapOf(
 class NudgeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Bar icons follow the system light or dark setting, like the screen below them.
-        enableEdgeToEdge()
+        // The app is dark-only, so the system bars always use light icons, as in MainActivity.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         val nudgeId = intent.getLongExtra(EXTRA_NUDGE_ID, 0)
         val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
         val reason = intent.getStringExtra(EXTRA_REASON)?.let(FlagReason::valueOf) ?: FlagReason.OPENED
