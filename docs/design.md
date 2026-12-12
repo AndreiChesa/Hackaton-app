@@ -80,5 +80,8 @@ follow the theme. Starting points to tune on a device:
 - Pin: soft brick `#E9A78E` circle about 22 dp inside a 48 dp touch target, dark `#4A1F10` halo.
 - Selected pin: 1.3× larger with an off-white `#F6F2EC` fill.
 - Completed pin: a hollow ring (dark fill), so done and to-do differ by shape, not only colour.
+- Pictogram: a 14 dp monochrome glyph inside each pin for its kind of place (gym, park, library, café, own pin,
+  hackathon, plain dot otherwise), dark on the pin; a done place shows a check instead. The same glyph sits next to
+  the title in the place sheet.
 - The values live in `ui/components/MapLook.kt`.
 - No pulsing or other endless animation.

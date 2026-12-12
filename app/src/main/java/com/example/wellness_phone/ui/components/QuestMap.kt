@@ -149,7 +149,7 @@ fun QuestMap(
             }
             map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(MapLook.canvasHex, AzureMapsConfig.tileSourceFor(subscriptionKey)))) { loaded ->
                 MapLook.applyBaseLook(loaded)
-                QuestMapLayers.install(loaded)
+                QuestMapLayers.install(loaded, mapView.context)
                 style = loaded
             }
             map.addOnMapClickListener { latLng ->

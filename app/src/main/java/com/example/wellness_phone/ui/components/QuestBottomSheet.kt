@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -73,7 +74,7 @@ fun QuestBottomSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (isUserTask) YourTaskBadge()
-            Text(quest.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            PlaceTitle(quest)
             if (quest.address.isNotBlank()) {
                 Text(quest.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -89,6 +90,15 @@ fun QuestBottomSheet(
             )
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+// The same pictogram as the pin; decorative, so TalkBack reads only the title.
+@Composable
+private fun PlaceTitle(quest: Quest) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(painterResource(quest.category.pictogram()), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(quest.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
     }
 }
 
