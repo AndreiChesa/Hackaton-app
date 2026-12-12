@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -37,8 +38,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -89,59 +93,84 @@ private val REASON_TAGS = mapOf(
  * becomes active after a short countdown. A delay is friction, not a block.
  */
 class NudgeActivity : ComponentActivity() {
+    // Replaced by onNewIntent when a newer pause arrives while this one is showing.
+    private var nudge by mutableStateOf(Nudge(0, "", FlagReason.OPENED, ""))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Bar icons follow the system light or dark setting, like the app's theme.
         enableEdgeToEdge()
-        val nudgeId = intent.getLongExtra(EXTRA_NUDGE_ID, 0)
-        val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
-        val reason = intent.getStringExtra(EXTRA_REASON)?.let(FlagReason::valueOf) ?: FlagReason.OPENED
-        val reasonText = intent.getStringExtra(EXTRA_REASON_TEXT).orEmpty()
-        val container = appContainer
+        nudge = nudgeFrom(intent)
         setContent {
             WellnessphoneTheme {
-                // Back leaves the app like "Close app", so it is not a way around the countdown.
-                BackHandler { closeApp(nudgeId, packageName) }
-                val task by produceState<NudgeTask?>(null) { value = pickTask(tasksNotDoneToday(container), nudgeId) }
-                val plan by produceState<String?>(null) { value = container.nudgeSettings.current().ifThenPlan }
-                NudgeScreen(
-                    headline = nudgeHeadline(resources, nudgeId),
-                    reason = reason,
-                    reasonText = reasonText,
-                    plan = plan,
-                    task = task,
-                    countdown = openAnywayCountdown(reason),
-                    actions = PauseActions(
-                        onClose = { closeApp(nudgeId, packageName) },
-                        onTask = { doTask(nudgeId, packageName, it) },
-                        onOpenAnyway = { openAnyway(nudgeId, packageName) },
-                    ),
-                )
+                // A newer nudge starts from scratch: its own task, plan and a full countdown.
+                key(nudge.id) { PauseContent(nudge) }
             }
         }
     }
 
-    private fun closeApp(nudgeId: Long, packageName: String) {
-        markLeft(packageName)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val replaced = nudge
+        // Kept as the activity's intent, so a rotation afterwards restores the newer pause.
+        setIntent(intent)
+        nudge = nudgeFrom(intent)
+        if (replaced.id != nudge.id) saveChoice(replaced.id, NudgeChoice.LEFT)
+    }
+
+    // Home, the app switcher or another screen on top ends the pause without a choice. It closes instead of
+    // coming back later with its countdown already done, and the next open of the app pauses again.
+    override fun onStop() {
+        super.onStop()
+        val screenOn = getSystemService(PowerManager::class.java).isInteractive
+        if (!leftWithoutChoosing(isFinishing, isChangingConfigurations, screenOn)) return
+        markLeft(nudge.packageName)
+        finishWith(nudge.id, NudgeChoice.LEFT)
+    }
+
+    @Composable
+    private fun PauseContent(nudge: Nudge) {
+        val container = appContainer
+        // Back leaves the app like "Close app", so it is not a way around the countdown.
+        BackHandler { closeApp(nudge) }
+        val task by produceState<NudgeTask?>(null) { value = pickTask(tasksNotDoneToday(container), nudge.id) }
+        val plan by produceState<String?>(null) { value = container.nudgeSettings.current().ifThenPlan }
+        NudgeScreen(
+            headline = nudgeHeadline(resources, nudge.id),
+            reason = nudge.reason,
+            reasonText = nudge.reasonText,
+            plan = plan,
+            task = task,
+            countdown = openAnywayCountdown(nudge.reason),
+            actions = PauseActions(
+                onClose = { closeApp(nudge) },
+                onTask = { doTask(nudge, it) },
+                onOpenAnyway = { openAnyway(nudge) },
+            ),
+        )
+    }
+
+    private fun closeApp(nudge: Nudge) {
+        markLeft(nudge.packageName)
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(home)
-        finishWith(nudgeId, NudgeChoice.CLOSED_APP)
+        finishWith(nudge.id, NudgeChoice.CLOSED_APP)
     }
 
     // A placeholder is added first, so the task the user chose is waiting in their list.
-    private fun doTask(nudgeId: Long, packageName: String, task: NudgeTask) {
+    private fun doTask(nudge: Nudge, task: NudgeTask) {
         val container = appContainer
-        markLeft(packageName)
+        markLeft(nudge.packageName)
         if (task.taskId == null) {
             container.appScope.launch { container.tasksRepository.addTask(task.title, task.minutes) }
         }
         startActivity(AppLaunch.intent(this, MainTab.TASKS))
-        finishWith(nudgeId, NudgeChoice.TASK)
+        finishWith(nudge.id, NudgeChoice.TASK)
     }
 
-    private fun openAnyway(nudgeId: Long, packageName: String) {
-        appContainer.appOpens.markSeen(packageName, appContainer.clock.instant())
-        finishWith(nudgeId, NudgeChoice.OPEN_ANYWAY)
+    private fun openAnyway(nudge: Nudge) {
+        appContainer.appOpens.markSeen(nudge.packageName, appContainer.clock.instant())
+        finishWith(nudge.id, NudgeChoice.OPEN_ANYWAY)
     }
 
     // Without "Open anyway" the app was not really opened, so opening it again shows the pause screen again.
@@ -150,11 +179,15 @@ class NudgeActivity : ComponentActivity() {
     }
 
     private fun finishWith(nudgeId: Long, choice: NudgeChoice) {
-        val container = appContainer
-        // The app scope outlives this activity, so the write finishes after finish().
-        container.appScope.launch { container.nudgeRepository.setChoice(nudgeId, choice) }
+        saveChoice(nudgeId, choice)
         getSystemService(NotificationManager::class.java).cancel(NotificationIds.PAUSE_SCREEN_FALLBACK)
         finish()
+    }
+
+    // The app scope outlives this activity, so the write finishes after finish().
+    private fun saveChoice(nudgeId: Long, choice: NudgeChoice) {
+        val container = appContainer
+        container.appScope.launch { container.nudgeRepository.setChoice(nudgeId, choice) }
     }
 
     companion object {
@@ -167,6 +200,17 @@ class NudgeActivity : ComponentActivity() {
                 .putExtra(EXTRA_REASON_TEXT, nudge.reasonText)
     }
 }
+
+fun nudgeFrom(intent: Intent): Nudge = Nudge(
+    id = intent.getLongExtra(EXTRA_NUDGE_ID, 0),
+    packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty(),
+    reason = intent.getStringExtra(EXTRA_REASON)?.let(FlagReason::valueOf) ?: FlagReason.OPENED,
+    reasonText = intent.getStringExtra(EXTRA_REASON_TEXT).orEmpty(),
+)
+
+/** True when the pause screen stopped showing without a choice; a rotation or the screen turning off keeps it. */
+fun leftWithoutChoosing(finishing: Boolean, changingConfigurations: Boolean, screenOn: Boolean): Boolean =
+    !finishing && !changingConfigurations && screenOn
 
 private suspend fun tasksNotDoneToday(container: AppContainer): List<NudgeTask> {
     val clock = container.clock
