@@ -39,6 +39,26 @@ class ActiveTasksTest {
     }
 
     @Test
+    fun noTasksOffersThePlacesFromTheLastMapVisit() = runBlocking {
+        val offered = activeTasksOrPlaceholders(tasks, Instant.EPOCH) { listOf("Bianco Milano", "Central Park") }
+
+        assertEquals(
+            listOf("Go to Bianco Milano" to PLACE_VISIT_MINUTES, "Go to Central Park" to PLACE_VISIT_MINUTES),
+            offered.map { it.title to it.minutes },
+        )
+        assertTrue(offered.all { it.taskId == null })
+    }
+
+    @Test
+    fun theUsersOwnTasksComeBeforeAnyPlace() = runBlocking {
+        tasks.addTask("Water the plants", durationMinutes = 5)
+
+        val offered = activeTasksOrPlaceholders(tasks, Instant.EPOCH) { listOf("Bianco Milano") }
+
+        assertEquals(listOf("Water the plants"), offered.map { it.title })
+    }
+
+    @Test
     fun placeholdersArePlainToDoTitles() {
         assertEquals(listOf("Go for a walk", "Read 10 pages", "Call a friend"), PLACEHOLDER_TASKS.map { it.title })
     }

@@ -94,7 +94,10 @@ class AppContainer(private val context: Context) {
     val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository, streakRepository) }
     val appOpens = AppOpenTracker()
     val headsUp: HeadsUpScheduler by lazy {
-        HeadsUpScheduler(context, learnedRiskyWindows, settingsRepository, tasksRepository, notificationBudget, clock)
+        HeadsUpScheduler(
+            context, learnedRiskyWindows, settingsRepository, tasksRepository, notificationBudget, clock,
+            lastSeenPlaces = placesRepository::lastSeenPlaceNames,
+        )
     }
     val windDown: WindDownController by lazy { createWindDownController(context, this) }
     val nudgeDetector: NudgeDetector by lazy {

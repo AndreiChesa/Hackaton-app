@@ -29,6 +29,7 @@ class HeadsUpScheduler(
     private val tasks: TasksRepository,
     private val budget: NotificationBudget,
     private val clock: Clock,
+    private val lastSeenPlaces: suspend () -> List<String> = { emptyList() },
 ) {
     suspend fun runWhile(active: () -> Boolean) {
         val onFailure = logLoopFailure(TAG)
@@ -59,5 +60,5 @@ class HeadsUpScheduler(
     }
 
     private suspend fun taskTitles(): List<String> =
-        activeTasksOrPlaceholders(tasks, usageDayStart(clock.instant(), clock.zone)).map { it.title }
+        activeTasksOrPlaceholders(tasks, usageDayStart(clock.instant(), clock.zone), lastSeenPlaces).map { it.title }
 }
