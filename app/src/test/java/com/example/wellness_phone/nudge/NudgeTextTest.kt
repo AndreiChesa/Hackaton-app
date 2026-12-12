@@ -46,4 +46,12 @@ class NudgeTextTest {
         assertEquals("a", pickTask(tasks, 2)?.title)
         assertEquals(null, pickTask(emptyList(), 1))
     }
+
+    @Test
+    fun headlineRotatesBetweenThreeVariants() {
+        val headlines = (0L until 6L).map { nudgeHeadline(it) }
+
+        assertEquals(3, headlines.toSet().size)
+        assertEquals(headlines[0], headlines[3])
+    }
 }

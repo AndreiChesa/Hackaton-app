@@ -31,50 +31,70 @@ import com.example.wellness_phone.MainActivity
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.NudgeChoice
+import com.example.wellness_phone.detection.FlagReason
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val EXTRA_NUDGE_ID = "nudge_id"
+private const val EXTRA_PACKAGE = "package_name"
 private const val EXTRA_REASON = "reason"
+private const val EXTRA_REASON_TEXT = "reason_text"
+private const val SECOND_MS = 1_000L
 
-/** Full-screen pause; issue #1: one tap on any option closes it and nothing blocks the app. */
+/**
+ * Full-screen pause (issue #1, "Notifications vs friction"): closing the app is one tap, and "Deschide oricum"
+ * becomes active after a short countdown. A delay is friction, not a block.
+ */
 class NudgeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val nudgeId = intent.getLongExtra(EXTRA_NUDGE_ID, 0)
-        val reason = intent.getStringExtra(EXTRA_REASON).orEmpty()
+        val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
+        val reason = intent.getStringExtra(EXTRA_REASON)?.let(FlagReason::valueOf) ?: FlagReason.OPENED
+        val reasonText = intent.getStringExtra(EXTRA_REASON_TEXT).orEmpty()
         setContent {
             WellnessphoneTheme {
-                BackHandler { choose(nudgeId, NudgeChoice.DISMISSED) }
+                // Back leaves the app like "Închide aplicația", so it is not a way around the countdown.
+                BackHandler { choose(nudgeId, packageName, NudgeChoice.CLOSED_APP) }
                 val task by produceState<NudgeTask?>(null) {
                     value = pickTask(appContainer.nudgeTaskSource.tasks(), nudgeId)
                 }
+                val plan by produceState<String?>(null) {
+                    value = appContainer.nudgeSettings.current().ifThenPlan
+                }
                 NudgeScreen(
-                    reason = reason,
+                    headline = nudgeHeadline(nudgeId),
+                    reasonText = reasonText,
+                    plan = plan,
                     task = task,
-                    onTask = { choose(nudgeId, NudgeChoice.TASK) },
-                    onBreak = { choose(nudgeId, NudgeChoice.BREAK) },
-                    onOpenAnyway = { choose(nudgeId, NudgeChoice.OPEN_ANYWAY) },
+                    countdownSeconds = openAnywayCountdown(reason).seconds.toInt(),
+                    onChoice = { choose(nudgeId, packageName, it) },
                 )
             }
         }
     }
 
-    private fun choose(nudgeId: Long, choice: NudgeChoice) {
+    private fun choose(nudgeId: Long, packageName: String, choice: NudgeChoice) {
         val container = appContainer
         // The app scope outlives this activity, so the write finishes after finish().
         container.appScope.launch { container.nudgeRepository.setChoice(nudgeId, choice) }
         getSystemService(NotificationManager::class.java).cancel(NUDGE_NOTIFICATION_ID)
         when (choice) {
+            NudgeChoice.CLOSED_APP -> goHome()
             NudgeChoice.TASK -> startActivity(Intent(this, MainActivity::class.java))
             NudgeChoice.BREAK -> startBreak()
-            NudgeChoice.OPEN_ANYWAY, NudgeChoice.DISMISSED -> Unit
+            NudgeChoice.OPEN_ANYWAY -> container.appOpens.markSeen(packageName, container.clock.instant())
         }
         finish()
     }
 
     private fun startBreak() {
         appContainer.nudgeSnooze.startBreak(appContainer.clock.instant())
+        goHome()
+    }
+
+    private fun goHome() {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(home)
     }
@@ -84,17 +104,20 @@ class NudgeActivity : ComponentActivity() {
             Intent(context, NudgeActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_NUDGE_ID, nudge.id)
-                .putExtra(EXTRA_REASON, nudge.reasonText)
+                .putExtra(EXTRA_PACKAGE, nudge.packageName)
+                .putExtra(EXTRA_REASON, nudge.reason.name)
+                .putExtra(EXTRA_REASON_TEXT, nudge.reasonText)
     }
 }
 
 @Composable
 private fun NudgeScreen(
-    reason: String,
+    headline: String,
+    reasonText: String,
+    plan: String?,
     task: NudgeTask?,
-    onTask: () -> Unit,
-    onBreak: () -> Unit,
-    onOpenAnyway: () -> Unit,
+    countdownSeconds: Int,
+    onChoice: (NudgeChoice) -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -102,19 +125,42 @@ private fun NudgeScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.nudge_title), style = MaterialTheme.typography.headlineMedium)
-            Text(reason, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Text(headline, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Text(reasonText, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            if (plan != null) {
+                Text(stringResource(R.string.nudge_plan, plan), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            }
+            Button(onClick = { onChoice(NudgeChoice.CLOSED_APP) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.nudge_close_app))
+            }
             if (task != null) {
-                Button(onClick = onTask, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { onChoice(NudgeChoice.TASK) }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.nudge_task, task.title, task.minutes))
                 }
             }
-            OutlinedButton(onClick = onBreak, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { onChoice(NudgeChoice.BREAK) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.nudge_break))
             }
-            TextButton(onClick = onOpenAnyway, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.nudge_open_anyway))
-            }
+            OpenAnywayButton(countdownSeconds) { onChoice(NudgeChoice.OPEN_ANYWAY) }
         }
+    }
+}
+
+@Composable
+private fun OpenAnywayButton(countdownSeconds: Int, onClick: () -> Unit) {
+    // A UI delay, not a time read, so it stays outside the injected Clock rule.
+    val secondsLeft by produceState(countdownSeconds) {
+        while (value > 0) {
+            delay(SECOND_MS)
+            value -= 1
+        }
+    }
+    TextButton(onClick = onClick, enabled = secondsLeft == 0, modifier = Modifier.fillMaxWidth()) {
+        val label = if (secondsLeft > 0) {
+            stringResource(R.string.nudge_open_anyway_countdown, secondsLeft)
+        } else {
+            stringResource(R.string.nudge_open_anyway)
+        }
+        Text(label)
     }
 }

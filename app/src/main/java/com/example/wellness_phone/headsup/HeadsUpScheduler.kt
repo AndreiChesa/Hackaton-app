@@ -15,6 +15,8 @@ import java.time.LocalDate
 
 private const val CHECK_INTERVAL_MS = 60_000L
 private const val GRID_DAYS = (DetectionThresholds.GRID_WEEKS * 7).toLong()
+// Issue #8: opt-in heads-up, at most one a day, inside the shared 3-a-day budget.
+private const val MAX_HEADS_UPS_PER_DAY = 1
 
 /**
  * Poll-based: the monitor service runs anyway, so each minute we ask "is a risky window starting within the lead time?".
@@ -27,6 +29,7 @@ class HeadsUpScheduler(
     private val clock: Clock,
     private val taggedApps: TaggedAppsSource = DefaultTaggedApps,
     private val tasks: TaskSource = HardcodedTasks,
+    private val settings: HeadsUpSettingsSource = DefaultHeadsUpSettings,
 ) {
     suspend fun runWhile(active: () -> Boolean) {
         while (active()) {
@@ -36,6 +39,8 @@ class HeadsUpScheduler(
     }
 
     suspend fun checkNow() {
+        if (!settings.enabled()) return
+        if (budget.shownToday(NotificationKind.HEADS_UP) >= MAX_HEADS_UPS_PER_DAY) return
         val now = clock.instant()
         val due = dueHeadsUp(riskyWindows(), now, clock.zone, budget.handledWindowStarts()) ?: return
         if (!budget.canShow()) return

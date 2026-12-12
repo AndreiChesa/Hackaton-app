@@ -7,5 +7,8 @@
     <string name="nudge_title">O pauză scurtă?</string>
     <string name="nudge_task">%1$s (%2$d min)</string>
     <string name="nudge_break">Pauză 6 minute</string>
+    <string name="nudge_close_app">Închide aplicația</string>
     <string name="nudge_open_anyway">Deschide oricum</string>
+    <string name="nudge_open_anyway_countdown">Deschide oricum (%1$d s)</string>
+    <string name="nudge_plan">Planul tău: %1$s</string>
 </resources>

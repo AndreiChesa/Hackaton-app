@@ -26,6 +26,8 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 
+private const val OWN_APP = "com.example.wellness_phone"
+
 @RunWith(RobolectricTestRunner::class)
 class NudgeDetectorTest {
 
@@ -33,6 +35,7 @@ class NudgeDetectorTest {
     private lateinit var usage: UsageRepository
     private lateinit var nudges: NudgeRepository
     private val snooze = NudgeSnooze()
+    private val opens = AppOpenTracker()
     private var settings = NudgeSettings(
         enabled = true,
         taggedApps = setOf(APP_A),
@@ -54,12 +57,13 @@ class NudgeDetectorTest {
         database.close()
     }
 
-    // A new detector per call, as after a service restart, so dedup must come from the database.
+    // A new detector per call, as after a service restart: long-session dedup must come from the database.
+    // The open tracker lives in the app container, so it is shared like on the phone.
     private fun check(foreground: String?, time: String) = runBlocking {
         val settingsSource = object : NudgeSettingsSource {
             override suspend fun current() = settings
         }
-        NudgeDetector(usage, nudges, settingsSource, snooze, ZONE) { "TikTok" }.check(foreground, at(time))
+        NudgeDetector(usage, nudges, settingsSource, snooze, opens, ZONE) { "TikTok" }.check(foreground, at(time))
     }
 
     private fun opened(packageName: String, time: String) = runBlocking {
@@ -86,14 +90,59 @@ class NudgeDetectorTest {
         opened(APP_A, "12:00")
         check(APP_A, "12:24")
 
-        assertNull(check(APP_A, "12:30"))
+        assertNull(check(APP_A, "12:24:30"))
     }
 
     @Test
-    fun shortSessionDoesNotNudge() {
+    fun plainOpenNudgesWithNeutralLine() {
         opened(APP_A, "12:00")
 
-        assertNull(check(APP_A, "12:10"))
+        val nudge = check(APP_A, "12:00:02")
+
+        assertEquals(FlagReason.OPENED, nudge?.reason)
+        assertEquals("Ai deschis TikTok. Ia o clipă să alegi ce vrei să faci.", nudge?.reasonText)
+    }
+
+    @Test
+    fun stayingInAppWithoutReasonDoesNotNudgeAgain() {
+        opened(APP_A, "12:00")
+        check(APP_A, "12:00")
+
+        assertNull(check(APP_A, "12:00:30"))
+    }
+
+    @Test
+    fun everyOpenAfterAMinuteAwayNudges() {
+        opened(APP_A, "12:00")
+        check(APP_A, "12:00")
+        closed(APP_A, "12:01")
+        check(UNTAGGED, "12:01")
+        opened(APP_A, "12:03")
+
+        assertEquals(FlagReason.OPENED, check(APP_A, "12:03")?.reason)
+    }
+
+    @Test
+    fun switchingAwayForUnderAMinuteIsNotANewOpen() {
+        opened(APP_A, "12:00")
+        check(APP_A, "12:00")
+        check(UNTAGGED, "12:00:20")
+
+        assertNull(check(APP_A, "12:00:50"))
+    }
+
+    @Test
+    fun openAnywayDoesNotNudgeAgainUntilAMinuteAway() {
+        opened(APP_A, "12:00")
+        check(APP_A, "12:00")
+        // The pause screen is our own package in front; the user waits over a minute, then taps "Deschide oricum".
+        check(OWN_APP, "12:00:30")
+        check(OWN_APP, "12:01:30")
+        opens.markSeen(APP_A, at("12:01:40"))
+
+        assertNull(check(APP_A, "12:01:42"))
+        check(UNTAGGED, "12:02")
+        assertEquals(FlagReason.OPENED, check(APP_A, "12:02:45")?.reason)
     }
 
     @Test
@@ -117,7 +166,8 @@ class NudgeDetectorTest {
         snooze.startBreak(at("12:20"))
 
         assertNull(check(APP_A, "12:25"))
-        assertEquals(true, check(APP_A, "12:26")?.reasonText?.startsWith("Ai petrecut 26 de minute"))
+        assertNull(check(APP_A, "12:25:50"))
+        assertEquals(true, check(APP_A, "12:26:20")?.reasonText?.startsWith("Ai petrecut 26 de minute"))
     }
 
     @Test

@@ -52,6 +52,16 @@ When you are given an issue number, go through these steps without waiting to be
 
 Commit messages: imperative, short, about the change (`Add risk grid weighting`). One logical change per commit.
 
+## Reviewing a teammate's PR
+
+- Read the issue, issue #1 and the diff before approving. If the PR touches code, not just docs, check it out and run `bash gradlew testDebugUnitTest`.
+- Label every finding **Must fix** or **Nit**. Must fix = a bug, a broken rule from this file or issue #1, or a failing test. Everything else is a Nit.
+- Post findings as a PR review (approve, comment or request changes). Resolve a thread once it is fixed.
+- If a review has Must fix items, approve only after the author has pushed the fixes.
+- Don't merge someone else's PR. The author merges after the approval and green CI.
+- As the author: don't merge while Must fix items are open, and re-request the review after pushing the fixes.
+- Agents review only teammates' PRs, never the PR of the person they are working for. An agent's review is posted from that person's account, says it was written by an agent, and counts as that person's review; the person stays responsible for it.
+
 ## Never commit
 
 Run `git status` and `git diff --staged` before every commit and read them.
@@ -62,7 +72,7 @@ Run `git status` and `git diff --staged` before every commit and read them.
 - Agent scratch files: plans, notes, `TODO.md`, logs, screenshots, test dumps. Keep them outside the repository.
 - Commented-out code, dead code, leftover debug prints, unused imports.
 - Unrelated changes: reformatting files you did not need to touch, renames, drive-by refactors.
-- Real personal data, real usage data or real locations in fixtures.
+- Real personal data, real usage data or real locations in fixtures. Exception: public business names and addresses from the map provider are fine; people and private places never are.
 
 If something that should not be there gets committed, say so. Do not rewrite shared history yourself.
 

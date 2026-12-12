@@ -10,6 +10,11 @@ import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.StreakRepository
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageRepository
+import com.example.wellness_phone.demo.DemoMode
+import com.example.wellness_phone.headsup.DefaultTaggedApps
+import com.example.wellness_phone.headsup.DefaultHeadsUpSettings
+import com.example.wellness_phone.headsup.HeadsUpSettingsSource
+import com.example.wellness_phone.nudge.AppOpenTracker
 import com.example.wellness_phone.nudge.NudgeDetector
 import com.example.wellness_phone.nudge.NudgeSettingsSource
 import com.example.wellness_phone.nudge.NudgeSnooze
@@ -43,6 +48,12 @@ class AppContainer(private val context: Context) {
     val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
     val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
 
+    // Badge state for the UI (isDemoDataLoaded) and the monitor's pause switch (isTimeTravelling).
+    val demoMode: DemoMode by lazy {
+        val prefs = context.getSharedPreferences("demo_mode", Context.MODE_PRIVATE)
+        DemoMode(prefs, usageRepository, movableClock, DefaultTaggedApps)
+    }
+
     // For writes that must finish after the screen that started them closes.
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -54,8 +65,10 @@ class AppContainer(private val context: Context) {
     val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository) }
     val nudgeTaskSource: NudgeTaskSource = PlaceholderTaskSource
     val nudgeSnooze = NudgeSnooze()
+    val appOpens = AppOpenTracker()
+    val headsUpSettings: HeadsUpSettingsSource = DefaultHeadsUpSettings
     val nudgeDetector: NudgeDetector by lazy {
-        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, clock.zone) {
+        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, appOpens, clock.zone) {
             appDisplayName(context.packageManager, it)
         }
     }
