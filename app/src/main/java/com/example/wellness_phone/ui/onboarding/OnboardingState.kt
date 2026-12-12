@@ -14,6 +14,8 @@ enum class PermissionKind { USAGE_ACCESS, NOTIFICATIONS, OVERLAY, DO_NOT_DISTURB
 // Side-loaded builds can have these two toggles greyed out until "Allow restricted settings" is on.
 val RESTRICTABLE_PERMISSIONS = setOf(PermissionKind.USAGE_ACCESS, PermissionKind.OVERLAY)
 
+enum class FinishProblem { NOT_SAVED, MONITOR_NOT_STARTED }
+
 data class DraftTask(val title: String, val durationMinutes: Int)
 
 data class OnboardingUiState(
@@ -30,6 +32,7 @@ data class OnboardingUiState(
     val requestedPermissions: Set<PermissionKind> = emptySet(),
     val restrictedHelpShown: Set<PermissionKind> = emptySet(),
     val finishing: Boolean = false,
+    val finishProblem: FinishProblem? = null,
 ) {
     val hasRequiredChoices: Boolean get() = taggedPackages.isNotEmpty() && bedtime != null
 

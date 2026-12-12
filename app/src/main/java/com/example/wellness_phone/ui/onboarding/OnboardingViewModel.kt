@@ -1,6 +1,7 @@
 package com.example.wellness_phone.ui.onboarding
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -16,6 +17,7 @@ import com.example.wellness_phone.detection.bedtimeChoices
 import com.example.wellness_phone.detection.budgetChoices
 import com.example.wellness_phone.detection.windDownFor
 import com.example.wellness_phone.monitor.MonitorStarter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+
+private const val TAG = "Onboarding"
 
 private val SETTINGS_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -48,7 +52,9 @@ class OnboardingViewModel(
         mutableState.update { it.copy(step = nextStep) }
     }
 
+    // While saving, and after, going back would only change choices that are already written.
     fun back() {
+        if (mutableState.value.finishing) return
         val previousStep = OnboardingStep.entries.getOrNull(mutableState.value.step.ordinal - 1) ?: return
         mutableState.update { it.copy(step = previousStep) }
     }
@@ -115,20 +121,44 @@ class OnboardingViewModel(
         viewModelScope.launch { finish() }
     }
 
-    /** Saves every choice, marks onboarding done and starts the monitor; false when it cannot or already did. */
+    /** Saves every choice, marks onboarding done and starts the monitor; false when it cannot, failed or already did. */
     suspend fun finish(): Boolean {
         val draft = mutableState.value
         val bedtime = draft.bedtime
         if (!draft.hasRequiredChoices || bedtime == null || draft.finishing) return false
-        mutableState.update { it.copy(finishing = true) }
-        try {
-            inTransaction { saveAll(draft, bedtime) }
-        } catch (e: Exception) {
-            mutableState.update { it.copy(finishing = false) }
-            throw e
-        }
-        startMonitor()
+        mutableState.update { it.copy(finishing = true, finishProblem = null) }
+        if (!save(draft, bedtime)) return false
+        startMonitorOrReport()
         return true
+    }
+
+    // Onboarding is already saved here, so only the monitor start is tried again.
+    fun retryMonitorStart() = startMonitorOrReport()
+
+    fun dismissFinishProblem() = mutableState.update { it.copy(finishProblem = null) }
+
+    // A failed save keeps every choice in memory, so "Try again" needs nothing retyped.
+    private suspend fun save(draft: OnboardingUiState, bedtime: LocalTime): Boolean = try {
+        inTransaction { saveAll(draft, bedtime) }
+        true
+    } catch (cancelled: CancellationException) {
+        mutableState.update { it.copy(finishing = false) }
+        throw cancelled
+    } catch (failed: Exception) {
+        Log.w(TAG, "Onboarding not saved", failed)
+        mutableState.update { it.copy(finishing = false, finishProblem = FinishProblem.NOT_SAVED) }
+        false
+    }
+
+    private fun startMonitorOrReport() {
+        val problem = try {
+            startMonitor()
+            null
+        } catch (failed: RuntimeException) {
+            Log.w(TAG, "Monitor not started", failed)
+            FinishProblem.MONITOR_NOT_STARTED
+        }
+        mutableState.update { it.copy(finishProblem = problem) }
     }
 
     // onboardingDone is written last, after everything it depends on.

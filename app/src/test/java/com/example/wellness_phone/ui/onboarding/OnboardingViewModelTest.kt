@@ -15,7 +15,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +30,7 @@ class OnboardingViewModelTest {
     private lateinit var viewModel: OnboardingViewModel
     private var monitorStarts = 0
     private var failNextFinish = false
+    private var failNextMonitorStart = false
 
     @Before
     fun setUp() {
@@ -42,7 +42,7 @@ class OnboardingViewModelTest {
             tasks,
             inTransaction = { writes -> database.withTransaction { writes(); failIfAsked() } },
             loadInstalledApps = { INSTALLED },
-            startMonitor = { monitorStarts++ },
+            startMonitor = { startMonitorOrFail() },
         )
     }
 
@@ -122,18 +122,19 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun aFailedFinishSavesNothingAndARetrySavesTasksOnce() = runBlocking {
+    fun aFailedSaveKeepsTheChoicesAndARetrySavesTasksOnce() = runBlocking {
         chooseRequired()
         viewModel.addInterest("sport")
         viewModel.addTask("Reading", 30)
         failNextFinish = true
 
-        try {
-            viewModel.finish()
-            fail("finish should rethrow the failure")
-        } catch (expected: IllegalStateException) {
-        }
+        assertFalse(viewModel.finish())
 
+        val afterFailure = viewModel.state.value
+        assertEquals(FinishProblem.NOT_SAVED, afterFailure.finishProblem)
+        assertFalse(afterFailure.finishing)
+        assertEquals(listOf(DraftTask("Reading", 30)), afterFailure.tasks)
+        assertEquals(listOf("sport"), afterFailure.interests)
         assertFalse(settings.settings().onboardingDone)
         assertTrue(tasks.observeActiveTasks().first().isEmpty())
         assertTrue(settings.observeTaggedApps().first().isEmpty())
@@ -142,9 +143,54 @@ class OnboardingViewModelTest {
 
         assertTrue(viewModel.finish())
 
+        assertNull(viewModel.state.value.finishProblem)
         assertEquals(listOf("Reading"), tasks.observeActiveTasks().first().map { it.title })
         assertTrue(settings.settings().onboardingDone)
         assertEquals(1, monitorStarts)
+    }
+
+    @Test
+    fun aFailedMonitorStartKeepsOnboardingDoneAndARetryOnlyStartsTheMonitor() = runBlocking {
+        chooseRequired()
+        viewModel.addTask("Reading", 30)
+        failNextMonitorStart = true
+
+        assertTrue(viewModel.finish())
+
+        assertEquals(FinishProblem.MONITOR_NOT_STARTED, viewModel.state.value.finishProblem)
+        assertTrue(settings.settings().onboardingDone)
+        assertEquals(0, monitorStarts)
+        assertFalse(viewModel.finish())
+
+        viewModel.retryMonitorStart()
+
+        assertNull(viewModel.state.value.finishProblem)
+        assertEquals(1, monitorStarts)
+        assertEquals(listOf("Reading"), tasks.observeActiveTasks().first().map { it.title })
+    }
+
+    @Test
+    fun continuingAfterAFailedMonitorStartClearsTheMessage() = runBlocking {
+        chooseRequired()
+        failNextMonitorStart = true
+        viewModel.finish()
+
+        viewModel.dismissFinishProblem()
+
+        assertNull(viewModel.state.value.finishProblem)
+        assertEquals(0, monitorStarts)
+    }
+
+    @Test
+    fun backDoesNothingOnceOnboardingIsSaved() = runBlocking {
+        chooseRequired()
+        PermissionKind.entries.forEach(viewModel::skipPermission)
+        goTo(OnboardingStep.FINISH)
+
+        viewModel.finish()
+        viewModel.back()
+
+        assertEquals(OnboardingStep.FINISH, viewModel.state.value.step)
     }
 
     @Test
@@ -223,6 +269,14 @@ class OnboardingViewModelTest {
         viewModel.loadApps()
         viewModel.toggleApp(VIDEO.packageName)
         viewModel.setBedtime(BEDTIME)
+    }
+
+    private fun startMonitorOrFail() {
+        if (failNextMonitorStart) {
+            failNextMonitorStart = false
+            throw IllegalStateException("simulated monitor start failure")
+        }
+        monitorStarts++
     }
 
     // Fails after every write has run but before the transaction commits, like a kill at the last moment.

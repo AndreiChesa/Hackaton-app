@@ -69,4 +69,8 @@
     <string name="onboarding_finish_text">We\'ll start monitoring. You\'ll see an ongoing notification while it runs.</string>
     <string name="onboarding_finish_no_usage">Usage access isn\'t allowed yet, so monitoring won\'t start now. You can allow it later.</string>
     <string name="onboarding_finish_button">Start</string>
+    <string name="onboarding_try_again">Try again</string>
+    <string name="onboarding_finish_not_saved">Your choices couldn\'t be saved just now. They\'re still here, so you can try again.</string>
+    <string name="onboarding_monitor_not_started_title">Your choices are saved</string>
+    <string name="onboarding_monitor_not_started_text">Monitoring couldn\'t start just now. It will start the next time your phone restarts, or you can try again.</string>
 </resources>

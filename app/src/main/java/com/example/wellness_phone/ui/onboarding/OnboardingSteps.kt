@@ -201,18 +201,45 @@ private fun BudgetSlider(minutes: Int, onBudget: (Int) -> Unit) {
 }
 
 @Composable
-fun FinishStep(state: OnboardingUiState, onBack: () -> Unit, onFinish: () -> Unit) {
+fun FinishStep(
+    state: OnboardingUiState,
+    onBack: () -> Unit,
+    onFinish: () -> Unit,
+    onRetryMonitor: () -> Unit,
+    onContinue: () -> Unit,
+) {
+    if (state.finishProblem == FinishProblem.MONITOR_NOT_STARTED) {
+        MonitorNotStarted(onRetryMonitor, onContinue)
+        return
+    }
+    val notSaved = state.finishProblem == FinishProblem.NOT_SAVED
     StepColumn(stringResource(R.string.onboarding_finish_title), stringResource(R.string.onboarding_finish_text)) {
         if (PermissionKind.USAGE_ACCESS !in state.grantedPermissions) {
             Text(stringResource(R.string.onboarding_finish_no_usage))
+        }
+        if (notSaved) {
+            Text(stringResource(R.string.onboarding_finish_not_saved), color = MaterialTheme.colorScheme.error)
         }
         Button(
             onClick = onFinish,
             enabled = state.hasRequiredChoices && !state.finishing,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.onboarding_finish_button))
+            Text(stringResource(if (notSaved) R.string.onboarding_try_again else R.string.onboarding_finish_button))
         }
         TextButton(onClick = onBack) { Text(stringResource(R.string.onboarding_back)) }
+    }
+}
+
+@Composable
+private fun MonitorNotStarted(onRetry: () -> Unit, onContinue: () -> Unit) {
+    StepColumn(
+        stringResource(R.string.onboarding_monitor_not_started_title),
+        stringResource(R.string.onboarding_monitor_not_started_text),
+    ) {
+        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.onboarding_try_again))
+        }
+        TextButton(onClick = onContinue) { Text(stringResource(R.string.onboarding_next)) }
     }
 }
