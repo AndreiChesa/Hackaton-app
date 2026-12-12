@@ -2,6 +2,7 @@ package com.example.wellness_phone.ui.profile
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -47,6 +48,7 @@ fun SettingsEntity.withFeature(feature: Feature, on: Boolean): SettingsEntity = 
 }
 
 // Profile shows the switches grouped by the feature they belong to, so each group gets its own list.
+// Each description is one short line.
 @Composable
 fun FeatureSwitches(
     settings: SettingsEntity,
@@ -71,7 +73,7 @@ private fun FeatureSwitchRow(feature: Feature, on: Boolean, onChange: (Boolean) 
             Switch(checked = on, onCheckedChange = null, thumbContent = if (on) { { SwitchCheck() } } else null)
         },
         colors = profileRowColors(),
-        modifier = Modifier.toggleable(value = on, role = Role.Switch, onValueChange = onChange),
+        modifier = Modifier.padding(horizontal = ROW_OUTSET).toggleable(value = on, role = Role.Switch, onValueChange = onChange),
     )
 }
 

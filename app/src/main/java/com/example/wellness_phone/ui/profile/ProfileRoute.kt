@@ -65,7 +65,7 @@ fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true, resele
     ReselectEffect(reselects, scrollState) { page = null }
     val openPage = page
     if (openPage != null) {
-        ProfilePageContent(openPage, state?.windDownTime, isActive, modifier) { page = null }
+        ProfilePageContent(openPage, state, isActive, modifier) { page = null }
         return
     }
     if (state == null) {
@@ -88,7 +88,7 @@ private fun ReselectEffect(reselects: Int, scrollState: ScrollState, closePage: 
 }
 
 @Composable
-private fun ProfilePageContent(page: ProfilePage, windDown: LocalTime?, isActive: Boolean, modifier: Modifier, close: () -> Unit) {
+private fun ProfilePageContent(page: ProfilePage, state: ProfileState?, isActive: Boolean, modifier: Modifier, close: () -> Unit) {
     val container = LocalContext.current.appContainer
     val context = LocalContext.current
     // The interests editor and the weekly review ask about unsaved changes first, so they handle Back themselves.
@@ -97,8 +97,14 @@ private fun ProfilePageContent(page: ProfilePage, windDown: LocalTime?, isActive
         ProfilePage.INTERESTS -> PreferencesScreen(onClose = close, backEnabled = isActive, modifier = modifier)
         ProfilePage.WEEKLY_REVIEW -> Box(modifier) { WeeklyReviewScreen(onDone = close, isActive = isActive) }
         ProfilePage.CHOSEN_APPS -> ChosenAppsScreen(onBack = close, modifier = modifier)
-        ProfilePage.BEDTIME -> windDown?.let {
-            BedtimeScreen(it, onPick = { time -> saveWindDown(container, context, time) }, onBack = close, modifier = modifier)
+        ProfilePage.BEDTIME -> state?.let {
+            BedtimeScreen(it.windDownTime, onPick = { time -> saveWindDown(container, context, time) }, onBack = close, modifier = modifier)
+        }
+        ProfilePage.PERMISSIONS -> state?.let {
+            PermissionsScreen(it.grantedPermissions, rememberProfileActions(it) {}.onOpenPermission, onBack = close, modifier = modifier)
+        }
+        ProfilePage.ABOUT -> state?.let {
+            AboutScreen(it.versionName, rememberProfileActions(it) {}.onDeleteAll, onBack = close, modifier = modifier)
         }
     }
 }

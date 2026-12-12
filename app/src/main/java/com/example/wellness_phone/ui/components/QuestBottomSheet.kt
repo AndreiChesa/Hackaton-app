@@ -1,6 +1,5 @@
 package com.example.wellness_phone.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
@@ -23,8 +21,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,17 +32,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.ui.theme.ExtendedTheme
+import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.util.DEFAULT_QUEST_RADIUS_METERS
 import com.example.wellness_phone.util.formatDistance
 import com.example.wellness_phone.viewmodel.DwellProgress
-
-private val StatusShape = RoundedCornerShape(14.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,22 +57,20 @@ fun QuestBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(start = Spacing.screen, end = Spacing.screen, bottom = Spacing.m),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
-            if (isUserTask) YourTaskBadge()
-            Text(quest.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-            if (quest.address.isNotBlank()) {
-                Text(quest.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(quest.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                PlaceDetails(quest.address, isUserTask)
             }
-
             DistanceInfo(distanceMeters, isUserAtQuest)
             QuestVerificationStatus(
                 isCompleted = quest.isCompleted,
@@ -87,20 +80,23 @@ fun QuestBottomSheet(
                 onAddAsTask = onAddAsTask,
                 onImHere = onImHere,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.s))
         }
     }
 }
 
+// "Your task" is a word in the quiet line under the title, not a tinted badge.
 @Composable
-private fun YourTaskBadge() {
+private fun PlaceDetails(address: String, isUserTask: Boolean) {
+    val details = listOfNotNull(
+        stringResource(R.string.quest_badge_my_task).takeIf { isUserTask },
+        address.takeIf { it.isNotBlank() },
+    )
+    if (details.isEmpty()) return
     Text(
-        text = stringResource(R.string.quest_badge_my_task),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+        details.joinToString(separator = ", "),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -111,18 +107,21 @@ private fun DistanceInfo(distanceMeters: Double?, isUserAtQuest: Boolean) {
     when {
         distanceMeters == null -> StatusRow(
             icon = rememberVectorPainter(Icons.Outlined.Info),
-            text = stringResource(R.string.quest_distance_unavailable),
+            text = stringResource(R.string.quest_im_here_hint, DEFAULT_QUEST_RADIUS_METERS.toInt()),
             tint = muted,
+            style = MaterialTheme.typography.bodyMedium,
         )
         isUserAtQuest -> StatusRow(
             icon = rememberVectorPainter(Icons.Filled.LocationOn),
             text = stringResource(R.string.quest_distance_in_range, formatDistance(distanceMeters)),
             tint = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodyMedium,
         )
         else -> StatusRow(
             icon = rememberVectorPainter(Icons.Outlined.Place),
             text = stringResource(R.string.quest_distance_away, formatDistance(distanceMeters)),
             tint = muted,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -136,29 +135,24 @@ private fun QuestVerificationStatus(
     onAddAsTask: () -> Unit,
     onImHere: () -> Unit,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, StatusShape)
-            .padding(16.dp),
-    ) {
+    // No box: the state line, then "I'm here" as the one filled button and "Add as task" as text under it.
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
         if (isCompleted) {
             StatusRow(
                 icon = painterResource(R.drawable.ic_check_circle),
                 text = stringResource(R.string.quest_completed_label),
                 tint = ExtendedTheme.colors.success,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
             )
             return@Column
         }
-        if (dwell != null) DwellStatus(dwell) else ImHereHint()
+        if (dwell != null) DwellStatus(dwell)
+        ImHereButton(isCheckingLocation, onImHere)
         if (!isUserTask) {
-            OutlinedButton(onClick = onAddAsTask, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            TextButton(onClick = onAddAsTask, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.quest_add_as_task_button))
             }
         }
-        ImHereButton(isCheckingLocation, onImHere)
     }
 }
 
@@ -167,27 +161,16 @@ private fun DwellStatus(dwell: DwellProgress) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = stringResource(R.string.dwell_in_progress_sheet),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
         Text(
             "${dwell.elapsedLabel} / ${dwell.requiredLabel}",
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
     DwellProgressBar(dwell.fraction)
-}
-
-@Composable
-private fun ImHereHint() {
-    Text(
-        text = stringResource(R.string.quest_im_here_hint, DEFAULT_QUEST_RADIUS_METERS.toInt()),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
-    )
 }
 
 @Composable
@@ -201,7 +184,7 @@ private fun ImHereButton(isCheckingLocation: Boolean, onImHere: () -> Unit) {
     ) {
         if (isCheckingLocation) {
             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Spacing.s))
             Text(stringResource(R.string.quest_checking_location))
         } else {
             Text(stringResource(R.string.quest_im_here_button))

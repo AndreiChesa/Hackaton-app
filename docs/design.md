@@ -49,14 +49,30 @@ Sentence case everywhere: no all-caps labels, no middle-dot meta strings, no arr
 
 ## Rules
 
-1. **Calm everyday.** Warm surfaces, brick for the one main action on each screen; other actions are tonal, outlined
-   or text buttons.
-2. **Uncrowded.** A 16/24 dp rhythm. Cards only where they group something (the streak, the task list); suggestions
-   and settings are plain rows under a heading. No labels above obvious content and no counters that repeat the list.
+1. **Calm everyday.** Warm surfaces, brick for the one main action on each screen; other actions are outlined or
+   text buttons. Small "Add" actions beside a field or row are text buttons.
+2. **Uncrowded.** Hairlines and space set things apart, not tinted boxes. The one outlined group is the task list.
+   Suggestions, settings, permissions and review questions are plain rows under a heading.
+   No labels above obvious content and no counters that repeat the list.
 3. **Colour has a meaning.** Brick = act or chosen. Violet = dusk moment. Honey = over your plan. Success = done.
    Error red = something failed (a lost permission, a failed save), never "you did something wrong".
 4. **State is never shown by colour alone.** Wind-down turns the screen grayscale and every accent becomes the same
    grey, so each state also has an icon, a label, or filled-versus-outlined.
+
+## Minimal
+
+- **Spacing.** One scale in `ui/theme/Spacing.kt`: 4, 8, 16, 24, 32 dp (`Spacing.xs` to `Spacing.xl`). Screens use
+  24 dp side padding (`Spacing.screen`); rows inside a list keep the 16 dp `ListItem` inset lined up with it.
+  No other spacing values in screen code.
+- **Corners.** One scale in `AppShapes`: 4, 8, 16, 24 dp (extraSmall, small, medium, large). Pills stay fully round.
+- **Surfaces.** The page background plus at most one container tone per screen. Dividers are `Hairline`
+  (a `HorizontalDivider` in `outlineVariant`). The tab bar sits on the page colour under a hairline.
+- **Type.** Only the roles in `Type.kt`, at most three text styles per screen: a serif heading, `bodyLarge` for
+  content, `bodyMedium` in `onSurfaceVariant` for quiet secondary text. No bold body text, no all caps.
+- **Copy.** A section is a heading, at most one short sentence and its rows; a switch description fits one line.
+  Cut any sentence that does not help the user decide or act. Keep the product words: pause screen, wind-down,
+  chosen apps, usual hours.
+- **Buttons.** One filled button per screen. Everything else is outlined or text.
 
 ## Where dusk may appear
 
@@ -70,15 +86,19 @@ Nowhere else. The dusk tone is a mood for the evening, not a health claim.
 
 ## Map recipe (for the map screen)
 
-The map is the quiet tab. Its tiles stay dark in both themes; the sheet, chips and a strip behind the status bar
-follow the theme. Starting points to tune on a device:
+The map is the quiet tab and follows the app theme. The tiles are grayed, softened and laid thinly over the page
+colour, so the map reads as oat in the light theme and cocoa in the dark one, and the pins are the only colour on it.
 
-- Tiles: keep `microsoft.base.darkgrey` raster tiles.
-- Raster layer: `raster-saturation` -1, `raster-contrast` about -0.25, `raster-brightness-max` about 0.75,
-  `raster-opacity` 0.85, over a warm `#1A1715` background layer.
+- Raster layer, both themes: `raster-saturation` -1, `raster-contrast` -0.2.
+- Light: brightness squeezed into 0.45 to 1.0, `raster-opacity` 0.6, over a `#F6F2EC` background layer.
+  Pin deep brick `#964B32` with an oat `#F6F2EC` halo; selected pin `#3A160A`.
+- Dark: brightness squeezed into 0.08 to 0.6, `raster-opacity` 0.8, over a `#1A1715` background layer.
+  Pin soft brick `#E9A78E` with a dark `#4A1F10` halo; selected pin off-white `#F6F2EC`.
+- OpenStreetMap tiles are light and Azure's `microsoft.base.darkgrey` tiles are dark. When the tiles and the theme
+  differ, the brightness range is flipped (min above max inverts the image), so one recipe fits both sources.
 - Min zoom about 12.
-- Pin: soft brick `#E9A78E` circle about 22 dp inside a 48 dp touch target, dark `#4A1F10` halo.
-- Selected pin: 1.3× larger with an off-white `#F6F2EC` fill.
-- Completed pin: a hollow ring (dark fill), so done and to-do differ by shape, not only colour.
+- Pin about 22 dp inside a 48 dp touch target; selected pin 1.3× larger.
+- Completed pin: a hollow ring, so done and to-do differ by shape, not only colour.
+- A strip in the theme's surface colour sits behind the status bar so its icons stay readable.
 - The values live in `ui/components/MapLook.kt`.
 - No pulsing or other endless animation.

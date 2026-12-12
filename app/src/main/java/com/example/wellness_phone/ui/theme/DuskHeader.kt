@@ -20,9 +20,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 
-private val DUSK_HEADER_MIN_HEIGHT = 56.dp
-private val DUSK_HEADER_PADDING = 16.dp
-private val DUSK_HEADER_ICON_SIZE = 20.dp
+private val DUSK_HEADER_MIN_HEIGHT = 48.dp
+private val DUSK_HEADER_ICON_SIZE = 18.dp
 
 /**
  * The dusk band: a soft sunset gradient behind an icon and a label. The gradient is decoration only;
@@ -38,8 +37,8 @@ fun DuskHeader(label: String, modifier: Modifier = Modifier, @DrawableRes icon: 
             .background(MaterialTheme.colorScheme.surface)
             .background(gradient)
             .heightIn(min = DUSK_HEADER_MIN_HEIGHT)
-            .padding(DUSK_HEADER_PADDING),
-        horizontalArrangement = Arrangement.spacedBy(DUSK_HEADER_PADDING),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -48,6 +47,6 @@ fun DuskHeader(label: String, modifier: Modifier = Modifier, @DrawableRes icon: 
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(DUSK_HEADER_ICON_SIZE),
         )
-        Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }

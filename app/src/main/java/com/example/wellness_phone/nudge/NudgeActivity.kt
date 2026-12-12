@@ -11,15 +11,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -29,14 +30,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -61,6 +59,7 @@ import com.example.wellness_phone.data.NudgeChoice
 import com.example.wellness_phone.detection.FlagReason
 import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.ui.theme.DuskHeader
+import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 import com.example.wellness_phone.viewmodel.MainTab
 import kotlinx.coroutines.delay
@@ -73,13 +72,9 @@ private const val EXTRA_REASON = "reason"
 private const val EXTRA_REASON_TEXT = "reason_text"
 // The label changes once a second; checking more often keeps it from lagging behind the saved end time.
 private const val COUNTDOWN_TICK_MS = 200L
-private val SCREEN_PADDING = 24.dp
 // Keeps the buttons a comfortable width in landscape and on tablets.
 private val MAX_CONTENT_WIDTH = 560.dp
-private val ITEM_SPACING = 16.dp
-private val TAG_SPACING = 8.dp
 private val TAG_ICON_SIZE = 18.dp
-private val OUTLINE_WIDTH = 1.dp
 
 private data class ReasonTagText(@param:StringRes val label: Int, @param:DrawableRes val icon: Int)
 
@@ -184,6 +179,7 @@ private class PauseActions(
     val onOpenAnyway: () -> Unit,
 )
 
+// Calm and centred: why it appeared, the plan, one task, and two buttons. Nothing else.
 @Composable
 private fun NudgeScreen(
     headline: String,
@@ -194,7 +190,7 @@ private fun NudgeScreen(
     countdown: Duration,
     actions: PauseActions,
 ) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         CenteredScrollColumn {
             ReasonTag(reason)
             Text(
@@ -203,15 +199,24 @@ private fun NudgeScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(reasonText, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-            if (plan != null) PlanCard(plan)
-            Button(onClick = actions.onClose, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.nudge_close_app))
+            Text(
+                reasonText,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            if (plan != null || task != null) Spacer(Modifier.height(Spacing.m))
+            if (plan != null) {
+                Text(stringResource(R.string.nudge_plan, plan), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
             }
             if (task != null) {
-                FilledTonalButton(onClick = { actions.onTask(task) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.nudge_task, task.title, task.minutes))
+                TextButton(onClick = { actions.onTask(task) }) {
+                    Text(stringResource(R.string.nudge_task, task.title, task.minutes), textAlign = TextAlign.Center)
                 }
+            }
+            Spacer(Modifier.height(Spacing.l))
+            Button(onClick = actions.onClose, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.nudge_close_app))
             }
             OpenAnywayButton(countdown, actions.onOpenAnyway)
         }
@@ -229,8 +234,8 @@ private fun CenteredScrollColumn(content: @Composable ColumnScope.() -> Unit) {
                     .widthIn(max = MAX_CONTENT_WIDTH)
                     .fillMaxWidth()
                     .heightIn(min = screenHeight)
-                    .padding(SCREEN_PADDING),
-                verticalArrangement = Arrangement.spacedBy(ITEM_SPACING, Alignment.CenterVertically),
+                    .padding(Spacing.screen),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 content = content,
             )
@@ -247,23 +252,9 @@ private fun ReasonTag(reason: FlagReason) {
         return
     }
     val tone = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(horizontalArrangement = Arrangement.spacedBy(TAG_SPACING), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(tag.icon), contentDescription = null, tint = tone, modifier = Modifier.size(TAG_ICON_SIZE))
-        Text(stringResource(tag.label), style = MaterialTheme.typography.labelLarge, color = tone)
-    }
-}
-
-@Composable
-private fun PlanCard(plan: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-    ) {
-        Text(
-            stringResource(R.string.nudge_plan, plan),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(ITEM_SPACING),
-        )
+        Text(stringResource(tag.label), style = MaterialTheme.typography.bodyMedium, color = tone)
     }
 }
 
@@ -280,13 +271,11 @@ private fun OpenAnywayButton(countdown: Duration, onClick: () -> Unit) {
     }
     // The countdown is the one number on the screen, so it stays readable while the button waits.
     val waiting = secondsLeft > 0
-    val borderColor = if (waiting) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.outline
-    OutlinedButton(
+    TextButton(
         onClick = onClick,
         enabled = !waiting,
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-        border = BorderStroke(OUTLINE_WIDTH, borderColor),
+        colors = ButtonDefaults.textButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
     ) {
         if (waiting) {
             val spoken = pluralStringResource(R.plurals.pause_open_anyway_countdown_spoken, secondsLeft, secondsLeft)
