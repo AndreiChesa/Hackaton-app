@@ -57,6 +57,14 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `tapping Tasks while it is shown counts a reselect for Tasks only`() {
+        viewModel.onTabSelected(MainTab.TASKS)
+
+        assertEquals(1, viewModel.tasksReselects.value)
+        assertEquals(0, viewModel.profileReselects.value)
+    }
+
+    @Test
     fun `opening a task switches to the map`() {
         viewModel.onTabSelected(MainTab.TASKS)
 

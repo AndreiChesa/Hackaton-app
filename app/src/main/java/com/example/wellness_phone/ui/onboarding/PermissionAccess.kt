@@ -32,9 +32,13 @@ private fun isGranted(context: Context, kind: PermissionKind): Boolean = when (k
 private fun hasRuntimePermission(context: Context, permission: String): Boolean =
     context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-/** Settings screen for the permissions that are not runtime dialogs; null for notifications and location. */
+/**
+ * Settings screen for the permissions that are not runtime dialogs; null for notifications and location.
+ * Usage access names the app, so phones that support it open the app's own page, not the whole list. The overlay
+ * request names it too, but Android 11 and later ignore that and always show the list.
+ */
 fun settingsIntentFor(context: Context, kind: PermissionKind): Intent? = when (kind) {
-    PermissionKind.USAGE_ACCESS -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+    PermissionKind.USAGE_ACCESS -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri(context))
     PermissionKind.OVERLAY -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri(context))
     PermissionKind.DO_NOT_DISTURB -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
     PermissionKind.BATTERY -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
@@ -47,12 +51,13 @@ fun appNotificationSettingsIntent(context: Context): Intent =
 fun appDetailsIntent(context: Context): Intent =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))
 
-// Some phones lack one of these screens; then the row simply stays off and can be skipped.
+// A phone without the app's own page opens the general list instead. Some phones lack the screen altogether;
+// then the row simply stays off and can be skipped.
 fun openSettingsScreen(context: Context, intent: Intent) {
     try {
         context.startActivity(intent)
     } catch (missingScreen: ActivityNotFoundException) {
-        Unit
+        if (intent.data != null) openSettingsScreen(context, Intent(intent.action))
     }
 }
 

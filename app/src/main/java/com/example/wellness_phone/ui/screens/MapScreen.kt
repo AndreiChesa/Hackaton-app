@@ -52,6 +52,8 @@ import com.example.wellness_phone.ui.components.RecenterButton
 import com.example.wellness_phone.ui.components.RetryCard
 import com.example.wellness_phone.ui.components.TaskDialog
 import com.example.wellness_phone.ui.components.rememberQuestMapState
+import com.example.wellness_phone.ui.onboarding.appDetailsIntent
+import com.example.wellness_phone.ui.onboarding.openSettingsScreen
 import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.viewmodel.MapViewModel
 
@@ -259,12 +261,12 @@ fun MapScreen(
         QuestBottomSheet(
             quest = quest,
             isUserTask = state.isSelectedUserTask,
-            distanceMeters = state.distanceToSelectedMeters,
-            isUserAtQuest = state.isUserAtSelectedQuest,
+            checkStatus = state.sheetStatus,
             isCheckingLocation = state.isCheckingLocation,
             dwell = state.selectedDwell.takeIf { state.showDwellTools },
             onAddAsTask = { viewModel.addPinAsTask(quest.id) },
             onImHere = { requestWithPermission(PendingLocationAction.ImHere(quest.id)) },
+            onOpenSettings = { openSettingsScreen(context, appDetailsIntent(context)) },
             onDismiss = viewModel::onQuestDismissed,
         )
     }

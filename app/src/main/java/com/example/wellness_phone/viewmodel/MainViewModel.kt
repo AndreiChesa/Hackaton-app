@@ -23,12 +23,25 @@ class MainViewModel(initialTab: MainTab = MainTab.TASKS) : ViewModel() {
     /** A task the pause screen sent the user to; Tasks scrolls to it once, then calls [onTaskFocused]. */
     val taskToFocus: StateFlow<Long?> = _taskToFocus.asStateFlow()
 
+    private val _tasksReselects = MutableStateFlow(0)
+
+    /** Counts taps on Tasks while it is already shown; the task list scrolls up on each. */
+    val tasksReselects: StateFlow<Int> = _tasksReselects.asStateFlow()
+
     /** Back is intercepted on secondary tabs to return to Tasks (home). */
     val handlesBack: Boolean get() = _selectedTab.value != MainTab.TASKS
 
     fun onTabSelected(tab: MainTab) {
-        if (tab == MainTab.PROFILE && _selectedTab.value == MainTab.PROFILE) _profileReselects.value++
+        if (tab == _selectedTab.value) countReselect(tab)
         _selectedTab.value = tab
+    }
+
+    private fun countReselect(tab: MainTab) {
+        when (tab) {
+            MainTab.TASKS -> _tasksReselects.value++
+            MainTab.PROFILE -> _profileReselects.value++
+            MainTab.MAP -> Unit
+        }
     }
 
     /** A notification, the pause screen or the Do Not Disturb settings asked for this tab. */
