@@ -12,19 +12,24 @@ Nothing blocks an app. Every pause, gray screen and wind-down says why it appear
 
 ## Before you go on stage
 
-Do this at least 30 minutes before. Two screens matter: the app, **Foreground**, and the debug screen, **A0 Spike**.
-Both have a launcher icon. A0 Spike opens on top of Foreground: press Back on A0 Spike to get to Foreground.
-On A0 Spike, scroll down to card 6, "6. Demo mode (#20)"; card 7, "7. Wind-down (#10)", is just below it.
+Do this at least 30 minutes before. The phone shows one app, **Foreground**. The demo controls are hidden inside it:
+**Profile → About and privacy → press and hold the "Version" line** (about a second) opens the page "Demo controls".
+Nothing shows that the line can be held, and release builds have no such page. Leave "Demo controls" with Back, or
+the Foreground icon opens it again instead of the app. Profile then is still on About, so next time press and hold the
+"Version" line straight away.
 
 1. Phone charged, USB debugging on, the laptop trusts the phone. Install the app you will open on stage
-   (YouTube or Chrome) and open it once, so it is past its first-run screens. This script uses YouTube.
+   (YouTube or Chrome) and open it once, so it is past its first-run screens and its own notification question.
+   This script uses YouTube.
 2. From the repo root, install with the setup script. `-f` uninstalls first, so the phone starts fresh:
    ```bash
    scripts/demo-setup.sh -f              # the only connected device
    scripts/demo-setup.sh -f -s SERIAL    # when more than one is connected
    ```
-   It grants what adb can grant and opens Foreground. Read its "Warnings" part.
-   Location is not granted on purpose: it is only for "I'm here" on the map, which the demo does not show.
+   It installs, grants the gray-screen permission (`WRITE_SECURE_SETTINGS`, which has no screen in the app) and opens
+   Foreground. Read its "Warnings" part. Every other permission is allowed by you on the setup's "Permissions" step, as a
+   real user would. For a quick rehearsal, `-g` also grants them all over adb (`scripts/demo-setup.sh -f -g`).
+   Location is never granted: it is only for "I'm here" on the map, which the demo does not show.
 3. Foreground starts with the setup. Make these choices:
    - "Welcome": tap **Continue**.
    - "Which apps take your time?": tick **YouTube** (or the app you will open). Keep at least one ticked. **Continue**.
@@ -32,17 +37,30 @@ On A0 Spike, scroll down to card 6, "6. Demo mode (#20)"; card 7, "7. Wind-down 
    - "Your first activities": type a task, tap a duration, tap **Add**. Add two, for example
      "Water the plants" with **10 min** and "Practice guitar" with **20 min**. The pause screen offers these first. **Continue**.
    - "Your evening": tap **Pick a time**, then "23:30 (suggested)". The line under it says "Wind-down starts at 22:30". **Continue**.
-   - "Permissions": each card says "Allowed", except "Location while using the app": scroll down and tap **Not now**
-     under it. "No battery optimization" also says "Allowed". **Continue**.
+   - "Permissions": go down the cards in order. Each one asks once, here; the app never asks again by itself later.
+     After each, you are back on this step and the card says "Allowed".
+     1. "Usage access": tap **Allow**. Settings opens "App usage data" for Foreground (on some phones a list: tap
+        **Foreground**). Turn on "Permit access to app usage data", then Back.
+     2. "Notifications": tap **Allow**. A system dialog "Allow Foreground to send you notifications?": tap **Allow**.
+     3. "Display over other apps": tap **Allow**. Settings opens "Display over other apps", a list of apps: tap
+        **Foreground**, turn on "Allow display over other apps", then Back twice.
+     4. "Do Not Disturb access": tap **Allow**. Settings opens a list called "Modes access" (older phones: "Do Not
+        Disturb access"): tap **Foreground**, turn on "Allow Modes access", tap **Allow** in "Allow access to Modes for
+        Foreground?", then Back twice.
+     5. "Location while using the app": tap **Not now**. The card says "Later".
+     6. "No battery optimization": tap **Allow**. A system dialog "Let app always run in background?": tap **Allow**.
+     If a switch is grayed out: App info, three-dot menu, **Allow restricted settings**, then try the card again.
+     **Continue**.
    - "Ready to start": tap **Start**. The notification "Foreground is running" appears.
-4. Open **A0 Spike**. Card 6, "6. Demo mode (#20)": tap **Load demo data (usage, tasks, streak)**.
-   The status reads "Demo data loaded: true" and "Time travel: off (recording usage)".
+4. Open the demo controls: **Profile**, **About and privacy**, press and hold **Version**. On "Demo controls" tap
+   **Load demo data (usage, tasks, streak)**. The page reads "Demo data: loaded" and "Time travel: off (recording usage)".
 5. Check:
    - Open Foreground. The Tasks tab starts with "Your phone time usually stretches around 21:00 on weekdays",
      right away, with no restart.
    - Profile, "Your usual hours": the grid has dark cells on weekday evenings and the line
      "Usually: Mon to Fri 21:00–23:00".
-   - A0 Spike, card 3, "3. Grayscale": "WRITE_SECURE_SETTINGS: true, color correction on: false".
+   - The gray-screen grant: the setup script's summary has "[ok] Gray-screen fallback (WRITE_SECURE_SETTINGS)" and no
+     warning about it.
 6. Do Not Disturb off, brightness up, other notifications silenced. Mirror the phone and test the projector.
 7. Leave Foreground on the Tasks tab and YouTube closed.
 
@@ -62,8 +80,8 @@ Each step: what to tap, what the audience sees, one sentence to say.
 
 ### 2. The pause screen (0:45)
 
-- Tap: open **A0 Spike**, card 6, **Into the next usual hour**.
-- They see: "Time travel: on (recording paused, pause screen still on)", a clock such as "Clock: 2026-12-14T21:01"
+- Tap: Profile, About and privacy, press and hold **Version**, then **Into the next usual hour** on "Demo controls".
+- They see: "Time travel: on (recording paused, pause screen still on)", a clock such as "App clock: 2026-12-14T21:01"
   (the next weekday at 21:01). Within a minute the screen may turn gray: that is step 3.
 - Say: "Let's jump to the next of those hours."
 - Tap: Home, then **YouTube**.
@@ -81,14 +99,14 @@ Each step: what to tap, what the audience sees, one sentence to say.
 ### 3. The gray screen and the wind-down (1:45)
 
 - Tap: nothing. The screen is gray by now: it turns gray within a minute of the jump.
-  If not, A0 Spike, card 7, **Check now (after time travel)**.
+  If not, "Demo controls", **Check now (after time travel)**.
 - Tap: pull down the notification shade.
 - They see: the whole screen is gray. The notification "Gray screen for a little while":
   "This is one of your usual hours, so the screen is gray until 23:00. Notifications work as usual."
 - Say: "In my usual hours the screen turns gray, so the colourful feed looks plain; notifications still come through."
 - Tap: **Turn off now** in the notification. Colour comes back.
-- Tap: A0 Spike, card 6, **+1 hour** twice. The clock reads 23:01. Wait up to a minute
-  (or card 7, **Check now (after time travel)**). Pull down the notification shade.
+- Tap: "Demo controls", **+1 hour** twice. The clock reads 23:01. Wait up to a minute
+  (or **Check now (after time travel)**). Pull down the notification shade.
 - They see: gray again, the Do Not Disturb icon in the status bar, and the notification "Wind-down has started":
   "You chose 22:30 to start winding down: the screen is gray and notifications are quiet until 04:00. Calls still come through."
 - Say: "From the evening time I chose, the screen is gray and the phone is quiet until 04:00, and calls still ring."
@@ -97,7 +115,7 @@ Each step: what to tap, what the audience sees, one sentence to say.
 
 ### 4. Close (2:40)
 
-- Tap: A0 Spike, card 6, **Back to real time**. The card says "Time travel: off (recording usage)".
+- Tap: "Demo controls", **Back to real time**. The page says "Time travel: off (recording usage)".
 - Say: "Detection runs on the phone. Raw usage and location never leave it, and every feature has a switch in Profile."
 
 ## How it detects your usual hours
@@ -114,14 +132,16 @@ If someone asks, these are the facts:
 
 ## Reset between runs
 
-1. A0 Spike, card 6: **Back to real time**, then **Clear demo data**. Both also remove what was saved while the clock was
+1. "Demo controls": **Back to real time**, then **Clear demo data**. Both also remove what was saved while the clock was
    moved ahead (check-ins and their plans, task completions, pause screen records, heads-up records, and the
    "Turn off now" and "Turn off for tonight" taps), so the next run starts as the first one did.
 2. If the screen is still gray or Do Not Disturb is on: `scripts/demo-setup.sh -r`.
-3. Card 6: **Load demo data (usage, tasks, streak)** again.
+3. "Demo controls": **Load demo data (usage, tasks, streak)** again.
+   Loading and clearing demo data never change your own chosen apps, interests, bedtime or tasks.
 4. Press Home and leave YouTube closed.
 
-For a completely fresh run, `scripts/demo-setup.sh -f` and the setup in "Before you go on stage" again.
+For a completely fresh run, `scripts/demo-setup.sh -f` and the setup in "Before you go on stage" again, permissions
+included (or `-f -g` to skip them on a rehearsal).
 
 ## If something fails
 
@@ -129,13 +149,13 @@ Keep talking. Switch to the backup recording if two fixes in a row fail.
 
 | Problem | What to do |
 |---|---|
-| The pause screen does not show | A0 Spike, card 6 must say "Time travel: on" and a clock between 21:00 and 23:00 on a weekday; if not, **Into the next usual hour** again. A second open only counts after a minute away from the app: wait 60 s. Is "Foreground is running" in the notifications? If not, card 5, **Start monitor**. Last resort: card 6, **Pause screen in 10 s**, then open YouTube within 10 s. |
-| A notification shows instead of the pause screen | "Display over other apps" is off. Tap the notification: it opens the same screen. |
-| The screen is not gray | Card 7, **Check now (after time travel)**. Still in colour after a second run on the same day: you skipped the reset, so do **Back to real time** and jump again. Card 3 must say "WRITE_SECURE_SETTINGS: true"; if not, run `adb shell pm grant com.example.wellness_phone android.permission.WRITE_SECURE_SETTINGS` and try again. Last resort: card 3, **Fallback: color correction ON**, and **OFF** afterwards. |
-| No grid on Profile, only "Your usual hours show up here after a few days." (the Tasks line says the same) | Demo data is not loaded. Card 6, **Load demo data (usage, tasks, streak)**. The grid and the line update at once. |
+| The pause screen does not show | "Demo controls" must say "Time travel: on" and an app clock between 21:00 and 23:00 on a weekday; if not, **Into the next usual hour** again. A second open only counts after a minute away from the app: wait 60 s. Is "Foreground is running" in the notifications? If not, **Start monitor**. Last resort: **Pause screen in 10 s**, then open YouTube within 10 s. |
+| A notification shows instead of the pause screen | "Display over other apps" is off. Tap the notification: it opens the same screen. To fix it for the next run: Profile, Permissions, "Display over other apps", **Allow**. |
+| The screen is not gray | "Demo controls", **Check now (after time travel)**. Still in colour after a second run on the same day: you skipped the reset, so do **Back to real time** and jump again. If the setup script warned about `WRITE_SECURE_SETTINGS`, run `adb shell pm grant com.example.wellness_phone android.permission.WRITE_SECURE_SETTINGS` and try again. |
+| No grid on Profile, only "Your usual hours show up here after a few days." (the Tasks line says the same) | Demo data is not loaded. "Demo controls", **Load demo data (usage, tasks, streak)**. The grid and the line update at once. |
 | "No usual hour yet" after the jump | Same: load the demo data. |
 | The backend is slow or offline | The run above needs no network. The weekly review then says "Your detailed review will appear here when your phone is online." |
-| The clock is stuck in a moved state | Card 6, **Back to real time**. |
+| The clock is stuck in a moved state | "Demo controls", **Back to real time**. |
 | The app crashed | Open Foreground again. Demo data stays. Check that "Foreground is running" is back. |
 
 ## Known limits, to say honestly if asked
