@@ -24,14 +24,14 @@
     <string name="profile_pause_screen">Pause screen</string>
     <string name="profile_pause_screen_text">A short pause when you open a chosen app, with one of your tasks to do instead.</string>
     <string name="profile_wind_down">Wind-down</string>
-    <string name="profile_wind_down_text">From your wind-down time until 04:00, the screen is gray and notifications are quiet. Calls still come through.</string>
+    <string name="profile_wind_down_text">From your wind-down time through the night, the screen is gray and notifications are quiet. Calls still come through.</string>
     <string name="profile_risky_grayscale">Gray screen in your usual hours</string>
     <string name="profile_risky_grayscale_text">In the hours when phone time usually stretches out, the screen turns gray for a while. Notifications work as usual.</string>
     <string name="profile_streak">Weekly streak</string>
     <string name="profile_streak_text">Shows your weekly streak on the Tasks tab.</string>
     <plurals name="profile_grid_text">
-        <item quantity="one">Average minutes per hour on your chosen apps over the last week. Outlined: the hours when time usually stretches out.</item>
-        <item quantity="other">Average minutes per hour on your chosen apps over the last %1$d weeks. Outlined: the hours when time usually stretches out.</item>
+        <item quantity="one">Typical minutes per hour on your chosen apps over the last week. Outlined: the hours when time usually stretches out.</item>
+        <item quantity="other">Typical minutes per hour on your chosen apps over the last %1$d weeks. Outlined: the hours when time usually stretches out.</item>
     </plurals>
     <string name="profile_grid_fewer">Fewer minutes</string>
     <string name="profile_grid_more">More</string>
