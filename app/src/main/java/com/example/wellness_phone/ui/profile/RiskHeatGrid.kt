@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
@@ -53,7 +54,7 @@ fun RiskHeatGrid(grid: RiskGrid, windows: List<RiskyWindow>, modifier: Modifier 
     val risky = riskyCells(windows)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            stringResource(R.string.profile_grid_text, DetectionThresholds.GRID_WEEKS),
+            pluralStringResource(R.plurals.profile_grid_text, DetectionThresholds.GRID_WEEKS, DetectionThresholds.GRID_WEEKS),
             style = MaterialTheme.typography.bodyMedium,
         )
         Column {
