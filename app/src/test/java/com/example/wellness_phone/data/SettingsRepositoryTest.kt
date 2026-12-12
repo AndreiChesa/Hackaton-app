@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +38,15 @@ class SettingsRepositoryTest {
         val settings = repository.settings()
 
         assertEquals(SettingsEntity(installId = "install-1"), settings)
+    }
+
+    @Test
+    fun headsUpIsOffUntilTheUserTurnsItOn() = runBlocking {
+        assertFalse(repository.settings().headsUpEnabled)
+
+        repository.updateSettings { it.copy(headsUpEnabled = true) }
+
+        assertTrue(repository.settings().headsUpEnabled)
     }
 
     @Test
