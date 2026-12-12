@@ -213,6 +213,21 @@ class WindDownControllerTest {
         assertEquals(DisplayState.RISKY_HOUR, controller.state.value)
     }
 
+    // A force-stop drops the moved clock but the stored tap stays; the new process starts on real time.
+    @Test
+    fun aRestartOnRealTimeForgetsEndsTappedOnTheMovedClock() = runBlocking {
+        moveTo(at("19:30", day = 21))
+        controller(FakeGrayscale(USER_OFF)).endNow()
+        clock.reset()
+
+        val restarted = controller(FakeGrayscale(USER_OFF))
+        restarted.forgetEndsAfter(clock.instant())
+        moveTo(at("19:30", day = 21))
+        restarted.update()
+
+        assertEquals(DisplayState.RISKY_HOUR, restarted.state.value)
+    }
+
     @Test
     fun restoreTurnsOffDndAndNotice() = runBlocking {
         val controller = controller(FakeGrayscale(USER_OFF))

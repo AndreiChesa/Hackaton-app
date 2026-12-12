@@ -156,7 +156,7 @@ Keep talking. Switch to the backup recording if two fixes in a row fail.
 | "No usual hour yet" after the jump | Same: load the demo data. |
 | The backend is slow or offline | The run above needs no network. The weekly review then says "Your detailed review will appear here when your phone is online." |
 | The clock is stuck in a moved state | "Demo controls", **Back to real time**. |
-| The app crashed | Open Foreground again. Demo data stays. Check that "Foreground is running" is back. |
+| The app crashed | Open Foreground again. Demo data stays, but the app clock is back on real time. Check that "Foreground is running" is back. Open "Demo controls", tap **Back to real time**, then jump again (for example **Into the next usual hour**). |
 
 ## Known limits, to say honestly if asked
 

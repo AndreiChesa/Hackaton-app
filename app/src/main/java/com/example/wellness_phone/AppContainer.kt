@@ -90,6 +90,12 @@ class AppContainer(private val context: Context) {
         appScope.launch { DataRetention(clock, database.nudgeDao(), database.usageDao()).purge() }
     }
 
+    // A restart drops time travel but keeps "Turn off" taps made on the moved clock; those dated ahead of real time
+    // would leave the next jump in colour, so they are forgotten when the process starts (on real time).
+    fun forgetWindDownEndsAheadInBackground() {
+        appScope.launch { windDown.forgetEndsAfter(movableClock.realInstant()) }
+    }
+
     val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository, streakRepository) }
     val appOpens = AppOpenTracker()
     val headsUp: HeadsUpScheduler by lazy {
