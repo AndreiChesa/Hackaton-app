@@ -1,6 +1,8 @@
 package com.example.wellness_phone.spike
 
 import android.Manifest
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -234,6 +236,15 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
     }
 }
 
+// The platform date and time dialogs, one after the other: no extra dependency for a debug-only control.
+private fun pickDateTime(context: Context, start: LocalDateTime, onPicked: (LocalDateTime) -> Unit) {
+    DatePickerDialog(context, { _, year, month, day ->
+        TimePickerDialog(context, { _, hour, minute ->
+            onPicked(LocalDateTime.of(year, month + 1, day, hour, minute))
+        }, start.hour, start.minute, true).show()
+    }, start.year, start.monthValue - 1, start.dayOfMonth).show()
+}
+
 @Composable
 private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
     val context = LocalContext.current
@@ -256,6 +267,9 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
         SpikeButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); "Demo data cleared" } }
         SpikeButton("+1 hour") { runAndRefresh { demo.moveClockBy(Duration.ofHours(1)); "Moved 1 hour" } }
         SpikeButton("+1 day") { runAndRefresh { demo.moveClockBy(Duration.ofDays(1)); "Moved 1 day" } }
+        SpikeButton("Set clock to a day and time") {
+            pickDateTime(context, start = now) { picked -> runAndRefresh { demo.setClockTo(picked); "Clock set to $picked" } }
+        }
         SpikeButton("10 min before the next risky window") {
             runAndRefresh { if (demo.jumpBeforeNextRiskyWindow()) "Jumped" else "No risky window" }
         }
