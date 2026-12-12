@@ -14,4 +14,7 @@ interface NudgeDao {
 
     @Query("UPDATE nudge_log SET choice = :choice WHERE id = :id")
     suspend fun setChoice(id: Long, choice: String)
+
+    @Query("DELETE FROM nudge_log WHERE at_millis < :cutoffMillis")
+    suspend fun deleteBefore(cutoffMillis: Long): Int
 }

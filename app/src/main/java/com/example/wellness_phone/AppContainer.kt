@@ -3,6 +3,7 @@ package com.example.wellness_phone
 import android.content.Context
 import com.example.wellness_phone.data.ApiCacheRepository
 import com.example.wellness_phone.data.AppDatabase
+import com.example.wellness_phone.data.DataRetention
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.NotificationBudget
 import com.example.wellness_phone.data.SettingsRepository
@@ -23,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.ZoneId
 
@@ -43,6 +45,10 @@ class AppContainer(private val context: Context) {
 
     // For writes that must finish after the screen that started them closes.
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun purgeOldDataInBackground() {
+        appScope.launch { DataRetention(clock, database.nudgeDao(), database.usageDao()).purge() }
+    }
 
     // Temporary sources: settings come from #4/#5, tasks from #12.
     val nudgeSettings: NudgeSettingsSource = DefaultNudgeSettings
