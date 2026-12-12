@@ -1,30 +1,34 @@
 #!/usr/bin/env bash
 # Prepares a phone or emulator for the Foreground demo: install, grants over adb, a summary.
-# Usage: scripts/demo-setup.sh [-s SERIAL] [-a APK] [-r] [-h]
+# Usage: scripts/demo-setup.sh [-s SERIAL] [-a APK] [-f] [-r] [-h]
 #   -s SERIAL  device serial (default: the only connected device; ANDROID_SERIAL also works)
 #   -a APK     install this APK instead of running ./gradlew installDebug
+#   -f         fresh run: uninstall the app first, so all its data goes and onboarding starts again
 #   -r         reset only: Do Not Disturb off, gray screen off, no install, no grants
+# Location is not granted: it is only for "I'm here" on the map, which the demo does not show.
 set -euo pipefail
 
 PACKAGE="com.example.wellness_phone"
-DEBUG_SCREEN="$PACKAGE/.spike.SpikeActivity"
+MAIN_SCREEN="$PACKAGE/.MainActivity"
 MIN_SDK=35
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 serial="${ANDROID_SERIAL:-}"
 apk=""
 reset_only=0
+fresh=0
 done_lines=""
 warn_lines=""
 
 usage() {
-    sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-while getopts "s:a:rh" option; do
+while getopts "s:a:frh" option; do
     case "$option" in
         s) serial="$OPTARG" ;;
         a) apk="$OPTARG" ;;
+        f) fresh=1 ;;
         r) reset_only=1 ;;
         h) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
@@ -85,6 +89,14 @@ check_sdk() {
     note_done "Device API level $sdk"
 }
 
+uninstall_app() {
+    if ! package_installed; then
+        note_done "Fresh run: the app was not installed"
+        return
+    fi
+    required "Fresh run: uninstalled the app and its data" device uninstall "$PACKAGE"
+}
+
 install_app() {
     if [ -n "$apk" ]; then
         [ -f "$apk" ] || die "APK not found: $apk"
@@ -122,9 +134,9 @@ reset_display() {
         device shell settings put secure accessibility_display_daltonizer_enabled 0
 }
 
-open_debug_screen() {
+open_app() {
     device shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
-    best_effort "Opened the debug screen (A0 Spike)" device shell am start -n "$DEBUG_SCREEN"
+    best_effort "Opened Foreground" device shell am start -n "$MAIN_SCREEN"
 }
 
 print_summary() {
@@ -142,14 +154,15 @@ print_manual_steps() {
     cat <<'MANUAL'
 
 Do by hand on the phone (adb cannot do these):
-  1. Debug screen ("A0 Spike"), card 5: tap "Start monitor". The ongoing notification must appear.
-  2. Read the status lines on cards 1 to 3. Usage access, draw over other apps, notifications and
-     Do Not Disturb access must all say true. Anything false: use the "Open ... settings" button on that card.
-     If a toggle is blocked: App info, three-dot menu, "Allow restricted settings".
-  3. Card 4: "Request battery optimisation exemption" if it says false.
-  4. Install YouTube (and sign in if you want a real feed). Open it once so it is not on the first-run screen.
-  5. Turn Do Not Disturb off, set brightness, switch on the hotspot as the network fallback.
-  6. Card 6: "Load 4 weeks of demo usage" (after a reset: "Clear demo data" first).
+  1. Install the app you will open on stage (YouTube or Chrome) and open it once, so it is past its first-run screens.
+  2. Foreground is open. After a fresh install it starts with the setup: tick that app under
+     "Which apps take your time?", add one or two tasks of your own under "Your first activities",
+     keep the bedtime, and on "Permissions" check that each card says "Allowed".
+     Scroll down: "Location while using the app" is not granted on purpose, tap "Not now". Then "Start".
+     If a switch is grayed out: App info, three-dot menu, "Allow restricted settings".
+  3. Open the "A0 Spike" debug screen. Card 6: tap "Load demo data (usage, tasks, streak)"
+     (after an earlier run: "Back to real time", then "Clear demo data" first).
+  4. Turn Do Not Disturb off, set brightness, switch on the hotspot as the network fallback.
 Then follow docs/demo-script.md.
 MANUAL
 }
@@ -164,10 +177,11 @@ if [ "$reset_only" -eq 1 ]; then
     exit 0
 fi
 
+if [ "$fresh" -eq 1 ]; then uninstall_app; fi
 install_app
 grant_permissions
 verify_grants
 reset_display
-open_debug_screen
+open_app
 print_summary
 print_manual_steps
