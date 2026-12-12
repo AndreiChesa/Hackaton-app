@@ -20,7 +20,6 @@ import com.example.wellness_phone.MainActivity
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.nudge.NudgeLauncher
-import com.example.wellness_phone.headsup.HeadsUpScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,7 +41,6 @@ class UsageMonitorService : Service() {
     private val screenInteractive = MutableStateFlow(false)
     private lateinit var container: AppContainer
     private lateinit var recorder: UsageRecorder
-    private lateinit var headsUp: HeadsUpScheduler
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -55,14 +53,10 @@ class UsageMonitorService : Service() {
         container = appContainer
         val usageStats = getSystemService(UsageStatsManager::class.java)
         recorder = UsageRecorder(container.usageRepository, container.clock.zone, usageStats::readTrackedEvents)
-        headsUp = HeadsUpScheduler(
-            this, container.usageRepository, container.notificationBudget, container.clock,
-            settings = container.headsUpSettings,
-        )
         screenInteractive.value = getSystemService(PowerManager::class.java).isInteractive
         registerScreenReceiver()
         scope.launch { pollWhileScreenIsOn() }
-        scope.launch { headsUp.runWhile { true } }
+        scope.launch { container.headsUp.runWhile { true } }
         scope.launch { container.windDown.runWhile { true } }
     }
 

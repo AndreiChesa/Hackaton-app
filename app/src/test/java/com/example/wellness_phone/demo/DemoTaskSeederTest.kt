@@ -8,7 +8,8 @@ import com.example.wellness_phone.data.InterestEntity
 import com.example.wellness_phone.data.TaskCompletionEntity
 import com.example.wellness_phone.data.TaskEntity
 import com.example.wellness_phone.data.WeeklyCheckInEntity
-import com.example.wellness_phone.headsup.DefaultTaggedApps
+import com.example.wellness_phone.data.LearnedRiskyWindows
+import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.flow.first
@@ -48,7 +49,9 @@ class DemoTaskSeederTest {
         clock = MovableClock(Clock.fixed(today.atTime(10, 0).atZone(zone).toInstant(), zone))
         val prefs = app.getSharedPreferences("demo_seeder_test", Context.MODE_PRIVATE)
         prefs.edit().clear().commit()
-        demo = DemoMode(prefs, UsageRepository(database.usageDao()), clock, DefaultTaggedApps, DemoTaskSeeder(database, prefs, clock))
+        val usage = UsageRepository(database.usageDao())
+        val settings = SettingsRepository(database.settingsDao()) { "install-1" }
+        demo = DemoMode(prefs, usage, settings, LearnedRiskyWindows(usage, settings, clock), clock, DemoTaskSeeder(database, prefs, clock))
     }
 
     @After

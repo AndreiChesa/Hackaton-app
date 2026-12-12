@@ -13,10 +13,10 @@ import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
 
-private val USER_COLOR_CORRECTION = GrayscaleValues(enabled = 1, mode = 12)
-private val USER_OFF = GrayscaleValues(enabled = 0, mode = 12)
+internal val USER_COLOR_CORRECTION = GrayscaleValues(enabled = 1, mode = 12)
+internal val USER_OFF = GrayscaleValues(enabled = 0, mode = 12)
 
-private class FakeGrayscale(var values: GrayscaleValues, var writable: Boolean = true) : GrayscaleSetting {
+internal class FakeGrayscale(var values: GrayscaleValues, var writable: Boolean = true) : GrayscaleSetting {
     var writes = 0
     override fun canWrite() = writable
     override fun read() = values
@@ -26,7 +26,7 @@ private class FakeGrayscale(var values: GrayscaleValues, var writable: Boolean =
     }
 }
 
-private class FakeDnd : DndRules {
+internal class FakeDnd : DndRules {
     val applied = mutableListOf<DisplayState>()
     override fun hasAccess() = true
     override fun activate(state: DisplayState) {
@@ -34,7 +34,7 @@ private class FakeDnd : DndRules {
     }
 }
 
-private class FakeMemory : WindDownMemory {
+internal class FakeMemory : WindDownMemory {
     override var marks = EndMarks()
     override var savedGrayscale: GrayscaleValues? = null
 }
@@ -46,8 +46,11 @@ class WindDownControllerTest {
     private val notices = mutableListOf<NoticeText?>()
     private val evening = RiskyWindow(DayOfWeek.MONDAY, 19, 21, 30.0)
 
-    private fun controller(grayscale: GrayscaleSetting) = WindDownController(
-        clock, DefaultNudgeSettings, DefaultWindDownSettings, { listOf(evening) }, memory, grayscale, dnd,
+    private fun controller(
+        grayscale: GrayscaleSetting,
+        settings: WindDownSettings = WindDownSettings(windDownEnabled = true, riskyGrayscaleEnabled = true),
+    ) = WindDownController(
+        clock, DefaultNudgeSettings, { settings }, { listOf(evening) }, memory, grayscale, dnd,
     ) { notices += it }
 
     private fun moveTo(time: Instant) = clock.setTo(time)
@@ -165,5 +168,17 @@ class WindDownControllerTest {
         controller.restore()
         assertEquals(listOf(DisplayState.WIND_DOWN, DisplayState.NONE), dnd.applied)
         assertNull(notices.last())
+    }
+
+    @Test
+    fun switchesOffKeepTheScreenInColor() = runBlocking {
+        val grayscale = FakeGrayscale(USER_OFF)
+        val controller = controller(grayscale, WindDownSettings(windDownEnabled = false, riskyGrayscaleEnabled = false))
+        moveTo(at("19:30"))
+        controller.update()
+        moveTo(at("22:30"))
+        controller.update()
+        assertEquals(DisplayState.NONE, controller.state.value)
+        assertEquals(USER_OFF, grayscale.values)
     }
 }
