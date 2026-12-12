@@ -96,6 +96,9 @@
     <string name="profile_review_see">See your weekly review</string>
     <string name="profile_review_done">Done this week</string>
     <string name="profile_review_not_yet">Not done yet this week</string>
+    <string name="profile_interests_title">Interests</string>
+    <string name="profile_interests_text">The things you enjoy doing. We use them to suggest places and ideas.</string>
+    <string name="profile_interests_open">Edit your interests</string>
     <string name="profile_heads_up">Heads-up</string>
     <string name="profile_heads_up_text">A notification shortly before an hour when time on your chosen apps usually stretches out. At most one a day.</string>
     <string name="profile_pause_screen">Pause screen</string>
@@ -224,4 +227,7 @@
         <item>If I reach for my phone after 22:00, then I put it in another room and read a few pages.</item>
         <item>If I open an app just out of habit, then I take a short walk first.</item>
     </string-array>
+    <string name="monitoring_off_message">Monitoring is off: usage access isn\'t allowed yet.</string>
+    <string name="monitoring_off_allow">Allow usage access</string>
+    <string name="monitoring_off_dismiss">Not now</string>
 </resources>

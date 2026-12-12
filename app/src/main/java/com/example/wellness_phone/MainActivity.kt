@@ -1,19 +1,48 @@
 package com.example.wellness_phone
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.wellness_phone.monitor.MonitorStarter
+import com.example.wellness_phone.monitor.MonitoringStatus
+import com.example.wellness_phone.monitor.hasUsageAccess
+import com.example.wellness_phone.monitor.monitoringStatus
+import com.example.wellness_phone.monitor.startMonitorWhenReady
+import com.example.wellness_phone.ui.monitoring.MonitoringOffNotice
 import com.example.wellness_phone.ui.onboarding.FinishProblem
 import com.example.wellness_phone.ui.onboarding.OnboardingScreen
 import com.example.wellness_phone.ui.onboarding.OnboardingViewModel
+import com.example.wellness_phone.ui.onboarding.PermissionKind
+import com.example.wellness_phone.ui.onboarding.openSettingsScreen
+import com.example.wellness_phone.ui.onboarding.settingsIntentFor
 import com.example.wellness_phone.ui.screens.MainScreen
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
+
+private const val TAG = "MainActivity"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,13 +60,69 @@ class MainActivity : ComponentActivity() {
                 val onboardingState by onboarding.state.collectAsState()
                 // Onboarding stays on screen after it is saved while the monitor start can still be retried.
                 val monitorRetryOpen = onboardingState.finishProblem == FinishProblem.MONITOR_NOT_STARTED
+                // While onboarding offers its own retry, the resume start stays out of the way (#53).
+                val status = rememberMonitoringStatus(settings?.onboardingDone == true && !monitorRetryOpen)
                 // Nothing is shown for the moment before the settings row is read.
                 when (settings?.onboardingDone) {
                     null -> Unit
                     false -> OnboardingScreen(onboarding)
-                    true -> if (monitorRetryOpen) OnboardingScreen(onboarding) else MainScreen()
+                    true -> if (monitorRetryOpen) OnboardingScreen(onboarding) else HomeScreen(status)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun HomeScreen(status: MonitoringStatus) {
+    val context = LocalContext.current
+    // Dismissed for this app session only; it comes back after the app is restarted.
+    var noticeDismissed by rememberSaveable { mutableStateOf(false) }
+    val showNotice = status == MonitoringStatus.OFF_NEEDS_ACCESS && !noticeDismissed
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize()) {
+            if (showNotice) {
+                Box(Modifier.statusBarsPadding()) {
+                    MonitoringOffNotice(
+                        onAllowAccess = {
+                            settingsIntentFor(context, PermissionKind.USAGE_ACCESS)?.let { openSettingsScreen(context, it) }
+                        },
+                        onDismiss = { noticeDismissed = true },
+                    )
+                }
+            }
+            MainScreen()
+        }
+    }
+}
+
+/**
+ * Re-reads usage access every time the app comes back to the front, and starts the monitor once it is allowed.
+ * The settings screen where the user grants access is the usual way back, so this is the late-grant path.
+ */
+@Composable
+private fun rememberMonitoringStatus(setUp: Boolean): MonitoringStatus {
+    val context = LocalContext.current
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose { }
+    }
+    val status = remember(setUp, resumes) { currentMonitoringStatus(context, setUp) }
+    LaunchedEffect(status, resumes) {
+        startMonitorWhenReady(status) { startMonitorSafely(context) }
+    }
+    return status
+}
+
+// A failed start must not crash the app: the next resume tries again, as onboarding's own retry does.
+private fun startMonitorSafely(context: Context) {
+    try {
+        MonitorStarter.startIfReady(context, onboardingDone = true)
+    } catch (failed: RuntimeException) {
+        Log.w(TAG, "Monitor not started on resume", failed)
+    }
+}
+
+private fun currentMonitoringStatus(context: Context, setUp: Boolean): MonitoringStatus =
+    monitoringStatus(setUp, hasUsageAccess(context))

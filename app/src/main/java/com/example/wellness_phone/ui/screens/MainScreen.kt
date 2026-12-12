@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
@@ -25,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wellness_phone.ui.components.NeonBottomBar
+import com.example.wellness_phone.ui.profile.ProfileRoute
+import com.example.wellness_phone.ui.streak.StreakRoute
 import com.example.wellness_phone.ui.theme.MapBackground
 import com.example.wellness_phone.ui.theme.SheetBackground
 import com.example.wellness_phone.viewmodel.MainTab
@@ -88,6 +91,7 @@ fun MainScreen(
                 when (MainTab.entries[page]) {
                     MainTab.TASKS -> TasksScreen(
                         state = mapState,
+                        header = { StreakRoute() },
                         onAddTask = mapViewModel::addUserTask,
                         onMarkDone = mapViewModel::completeUserTaskManually,
                         onArchiveTask = mapViewModel::archiveUserTask,
@@ -100,7 +104,10 @@ fun MainScreen(
                         viewModel = mapViewModel,
                         isActive = selectedTab == MainTab.MAP && pagerState.settledPage == MainTab.MAP.ordinal,
                     )
-                    MainTab.PROFILE -> PreferencesScreen()
+                    MainTab.PROFILE -> ProfileRoute(
+                        modifier = Modifier.safeDrawingPadding(),
+                        isActive = selectedTab == MainTab.PROFILE,
+                    )
                 }
             }
         }
