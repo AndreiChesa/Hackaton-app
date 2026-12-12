@@ -1,7 +1,6 @@
 package com.example.wellness_phone.ui.onboarding
 
 import com.example.wellness_phone.data.InstalledApp
-import com.example.wellness_phone.detection.DetectionThresholds
 import java.time.LocalTime
 
 enum class OnboardingStep { WELCOME, APPS, INTERESTS, TASKS, EVENING, PERMISSIONS, FINISH }
@@ -24,7 +23,6 @@ data class OnboardingUiState(
     val interests: List<String> = emptyList(),
     val tasks: List<DraftTask> = emptyList(),
     val bedtime: LocalTime? = null,
-    val dailyBudgetMinutes: Int = DetectionThresholds.DEFAULT_DAILY_BUDGET_MINUTES,
     val grantedPermissions: Set<PermissionKind> = emptySet(),
     val skippedPermissions: Set<PermissionKind> = emptySet(),
     val requestedPermissions: Set<PermissionKind> = emptySet(),
@@ -47,4 +45,12 @@ data class OnboardingUiState(
             OnboardingStep.PERMISSIONS -> PermissionKind.entries.all { it in grantedPermissions || it in skippedPermissions }
             else -> true
         }
+}
+
+data class StepProgress(val number: Int, val total: Int)
+
+// Welcome is not counted: "Step 1 of 6" is the first step with a choice.
+fun stepProgress(step: OnboardingStep): StepProgress? {
+    if (step == OnboardingStep.WELCOME) return null
+    return StepProgress(number = step.ordinal, total = OnboardingStep.entries.size - 1)
 }

@@ -162,8 +162,6 @@
     <string name="onboarding_bedtime_choose">Pick a time</string>
     <string name="onboarding_bedtime_suggested">%1$s (suggested)</string>
     <string name="onboarding_wind_down_line">Your quiet evening starts at %1$s</string>
-    <string name="onboarding_budget_label">Daily time for the apps you picked: %1$d min</string>
-    <string name="onboarding_budget_text">A starting point. You can change it any time.</string>
 
     <string name="onboarding_permissions_title">Permissions</string>
     <string name="onboarding_permissions_text">Each one has a reason. You can allow them now or later.</string>
