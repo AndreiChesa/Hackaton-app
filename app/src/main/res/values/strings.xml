@@ -76,7 +76,7 @@
     <string name="prefs_profile_subtitle">Tap one to turn it on or off.</string>
     <string name="prefs_profile_primary">Save changes</string>
     <string name="prefs_empty_list">No interests yet.</string>
-    <string name="prefs_none_active">None are on.</string>
+    <string name="prefs_none_active">Choose at least one interest to save.</string>
     <string name="prefs_saved_confirmation">Interests saved</string>
     <string name="prefs_unsaved_changes">You have unsaved changes</string>
     <string name="prefs_add_chip">Add interest</string>

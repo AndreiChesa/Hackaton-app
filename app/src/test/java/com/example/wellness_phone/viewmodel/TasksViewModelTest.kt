@@ -8,7 +8,10 @@ import com.example.wellness_phone.backend.SuggestionsResponse
 import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.TasksRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -38,6 +41,7 @@ class TasksViewModelTest {
         fetch: suspend (SuggestionsRequest) -> BackendResult<SuggestionsResponse> = {
             BackendResult.Fresh(SuggestionsResponse(listOf(walk, read), ResponseSource.AI))
         },
+        enabledInterests: Flow<List<String>> = flowOf(emptyList()),
     ): TasksViewModel {
         taskDao = FakeTaskDao()
         tasksRepository = TasksRepository(taskDao, SchedulerClock(testScheduler))
@@ -48,6 +52,7 @@ class TasksViewModelTest {
                 requestsSent++
                 fetch(it)
             },
+            enabledInterests = enabledInterests,
         )
         advanceUntilIdle()
         return vm
@@ -127,5 +132,25 @@ class TasksViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(walk), vm.uiState.value.suggestions)
+    }
+
+    @Test
+    fun `suggestions reload when enabled interests change`() = runTest {
+        val interests = MutableStateFlow<List<String>>(emptyList())
+        val vm = createViewModel(
+            buildRequest = {
+                val current = interests.value
+                if (current.isEmpty()) null else SuggestionsRequest(current, 30)
+            },
+            enabledInterests = interests,
+        )
+        assertTrue(vm.uiState.value.suggestions.isEmpty())
+        assertEquals(0, requestsSent)
+
+        interests.value = listOf("Reading")
+        advanceUntilIdle()
+
+        assertEquals(1, requestsSent)
+        assertEquals(listOf(walk, read), vm.uiState.value.suggestions)
     }
 }

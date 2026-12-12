@@ -101,6 +101,10 @@ class PreferencesViewModel(
         _uiState.update { it.copy(message = null) }
     }
 
+    fun onSavedConfirmationHandled() {
+        _uiState.update { it.copy(showSavedConfirmation = false) }
+    }
+
     private fun editItems(transform: (List<PreferenceItem>) -> List<PreferenceItem>) {
         if (!_uiState.value.canEdit) return
         _uiState.update { it.copy(items = transform(it.items), showSavedConfirmation = false) }

@@ -101,7 +101,7 @@ class NudgeActivity : ComponentActivity() {
         setContent {
             WellnessphoneTheme {
                 // Back leaves the app like "Close app", so it is not a way around the countdown.
-                BackHandler { closeApp(nudgeId) }
+                BackHandler { closeApp(nudgeId, packageName) }
                 val task by produceState<NudgeTask?>(null) { value = pickTask(tasksNotDoneToday(container), nudgeId) }
                 val plan by produceState<String?>(null) { value = container.nudgeSettings.current().ifThenPlan }
                 NudgeScreen(
@@ -112,8 +112,8 @@ class NudgeActivity : ComponentActivity() {
                     task = task,
                     countdown = openAnywayCountdown(reason),
                     actions = PauseActions(
-                        onClose = { closeApp(nudgeId) },
-                        onTask = { doTask(nudgeId, it) },
+                        onClose = { closeApp(nudgeId, packageName) },
+                        onTask = { doTask(nudgeId, packageName, it) },
                         onOpenAnyway = { openAnyway(nudgeId, packageName) },
                     ),
                 )
@@ -121,15 +121,17 @@ class NudgeActivity : ComponentActivity() {
         }
     }
 
-    private fun closeApp(nudgeId: Long) {
+    private fun closeApp(nudgeId: Long, packageName: String) {
+        markLeft(packageName)
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(home)
         finishWith(nudgeId, NudgeChoice.CLOSED_APP)
     }
 
     // A placeholder is added first, so the task the user chose is waiting in their list.
-    private fun doTask(nudgeId: Long, task: NudgeTask) {
+    private fun doTask(nudgeId: Long, packageName: String, task: NudgeTask) {
         val container = appContainer
+        markLeft(packageName)
         if (task.taskId == null) {
             container.appScope.launch { container.tasksRepository.addTask(task.title, task.minutes) }
         }
@@ -140,6 +142,11 @@ class NudgeActivity : ComponentActivity() {
     private fun openAnyway(nudgeId: Long, packageName: String) {
         appContainer.appOpens.markSeen(packageName, appContainer.clock.instant())
         finishWith(nudgeId, NudgeChoice.OPEN_ANYWAY)
+    }
+
+    // Without "Open anyway" the app was not really opened, so opening it again shows the pause screen again.
+    private fun markLeft(packageName: String) {
+        appContainer.appOpens.markLeft(packageName, appContainer.clock.instant())
     }
 
     private fun finishWith(nudgeId: Long, choice: NudgeChoice) {
