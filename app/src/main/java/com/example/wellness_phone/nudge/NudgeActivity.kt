@@ -58,7 +58,7 @@ class NudgeActivity : ComponentActivity() {
                 // Back leaves the app like "Close app", so it is not a way around the countdown.
                 BackHandler { choose(nudgeId, packageName, NudgeChoice.CLOSED_APP) }
                 val task by produceState<NudgeTask?>(null) {
-                    value = pickTask(appContainer.nudgeTaskSource.tasks(), nudgeId)
+                    value = pickTask(activeTasksOrPlaceholders(appContainer.tasksRepository), nudgeId)
                 }
                 val plan by produceState<String?>(null) {
                     value = appContainer.nudgeSettings.current().ifThenPlan

@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import com.example.wellness_phone.appContainer
-import com.example.wellness_phone.headsup.HeadsUpScheduler
 import com.example.wellness_phone.monitor.MonitorStarter
 import com.example.wellness_phone.winddown.DisplayState
 import java.time.Duration
@@ -204,8 +203,7 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
         SpikeButton("Test heads-up") {
             scope.launch {
                 val container = context.appContainer
-                val shown = HeadsUpScheduler(context, container.usageRepository, container.notificationBudget, container.clock)
-                    .showNowForDebug()
+                val shown = container.headsUp.showNowForDebug()
                 lastResult = if (shown) "Heads-up sent" else "No risky window in the last 28 days"
             }
         }
@@ -245,8 +243,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
         Text("Triggers: heads-up now, and the pause screen for the app in front 10 s later (uses the last app the monitor saw).")
         SpikeButton("Heads-up now") {
             runAndRefresh {
-                val shown = HeadsUpScheduler(context, container.usageRepository, container.notificationBudget, container.clock)
-                    .showNowForDebug()
+                val shown = container.headsUp.showNowForDebug()
                 if (shown) "Heads-up sent" else "No risky window in the last 28 days"
             }
         }

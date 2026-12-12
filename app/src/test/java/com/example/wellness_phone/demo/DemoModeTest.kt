@@ -4,11 +4,14 @@ import android.content.Context
 import androidx.room.Room
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.HourlyUsageEntity
+import com.example.wellness_phone.data.LearnedRiskyWindows
+import com.example.wellness_phone.data.SettingsRepository
+import com.example.wellness_phone.data.TaggedAppEntity
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.detection.HourBucket
 import com.example.wellness_phone.detection.buildRiskGrid
 import com.example.wellness_phone.detection.topRiskyWindows
-import com.example.wellness_phone.headsup.DefaultTaggedApps
+import com.example.wellness_phone.nudge.DEFAULT_TAGGED_APP_NAMES
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -35,10 +38,11 @@ class DemoModeTest {
     // Monday 14 December 2026, 10:00; December has no DST change.
     private val today = LocalDate.of(2026, 12, 14)
     private val realNow = today.atTime(10, 0).atZone(zone).toInstant()
-    private val packages = DefaultTaggedApps.tagged().toList()
+    private val packages = DEFAULT_TAGGED_APP_NAMES.keys.toList()
 
     private lateinit var database: AppDatabase
     private lateinit var repository: UsageRepository
+    private lateinit var settings: SettingsRepository
     private lateinit var clock: MovableClock
     private lateinit var demo: DemoMode
 
@@ -47,6 +51,7 @@ class DemoModeTest {
         val app = RuntimeEnvironment.getApplication()
         database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).allowMainThreadQueries().build()
         repository = UsageRepository(database.usageDao())
+        settings = SettingsRepository(database.settingsDao()) { "install-1" }
         clock = MovableClock(Clock.fixed(realNow, zone))
         demo = newDemoMode()
     }
@@ -58,7 +63,7 @@ class DemoModeTest {
 
     private fun newDemoMode() = DemoMode(
         RuntimeEnvironment.getApplication().getSharedPreferences("demo_test", Context.MODE_PRIVATE),
-        repository, clock, DefaultTaggedApps,
+        repository, settings, LearnedRiskyWindows(repository, settings, clock), clock,
     )
 
     private fun localNow(): LocalDateTime = LocalDateTime.now(clock)
@@ -94,6 +99,17 @@ class DemoModeTest {
         assertTrue(demo.isDemoDataLoaded.value)
         assertTrue(newDemoMode().isDemoDataLoaded.value)
         assertEquals(demoHourlyUsage(today, packages).size, allRows().size)
+    }
+
+    @Test
+    fun loadSeedsTheAppsFromTheTaggedTable() = runBlocking {
+        val stored = listOf("com.example.tagged.a", "com.example.tagged.b")
+        settings.setTaggedApps(stored.map { TaggedAppEntity(it, it) })
+
+        demo.loadDemoData()
+
+        assertEquals(stored.toSet(), allRows().map { it.packageName }.toSet())
+        assertTrue(demo.jumpBeforeNextRiskyWindow())
     }
 
     @Test

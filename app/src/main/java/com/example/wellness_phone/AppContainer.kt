@@ -6,6 +6,7 @@ import com.example.wellness_phone.backend.BackendRequests
 import com.example.wellness_phone.data.ApiCacheRepository
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.DataRetention
+import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.NotificationBudget
 import com.example.wellness_phone.data.SettingsRepository
@@ -13,21 +14,15 @@ import com.example.wellness_phone.data.StreakRepository
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.demo.DemoMode
-import com.example.wellness_phone.headsup.DefaultTaggedApps
-import com.example.wellness_phone.headsup.DefaultHeadsUpSettings
-import com.example.wellness_phone.headsup.HeadsUpSettingsSource
+import com.example.wellness_phone.headsup.HeadsUpScheduler
 import com.example.wellness_phone.nudge.AppOpenTracker
 import com.example.wellness_phone.nudge.NudgeDetector
 import com.example.wellness_phone.nudge.NudgeSettingsSource
 import com.example.wellness_phone.nudge.NudgeSnooze
-import com.example.wellness_phone.nudge.NudgeTaskSource
-import com.example.wellness_phone.nudge.PlaceholderTaskSource
 import com.example.wellness_phone.nudge.StoredNudgeSettings
 import com.example.wellness_phone.nudge.appDisplayName
 import com.example.wellness_phone.time.MovableClock
-import com.example.wellness_phone.winddown.DefaultWindDownSettings
 import com.example.wellness_phone.winddown.WindDownController
-import com.example.wellness_phone.winddown.WindDownSettingsSource
 import com.example.wellness_phone.winddown.createWindDownController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,11 +48,12 @@ class AppContainer(private val context: Context) {
     val tasksRepository: TasksRepository by lazy { TasksRepository(database.taskDao(), clock) }
     val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
     val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
+    val learnedRiskyWindows: LearnedRiskyWindows by lazy { LearnedRiskyWindows(usageRepository, settingsRepository, clock) }
 
     // Badge state for the UI (isDemoDataLoaded) and the monitor's pause switch (isTimeTravelling).
     val demoMode: DemoMode by lazy {
         val prefs = context.getSharedPreferences("demo_mode", Context.MODE_PRIVATE)
-        DemoMode(prefs, usageRepository, movableClock, DefaultTaggedApps)
+        DemoMode(prefs, usageRepository, settingsRepository, learnedRiskyWindows, movableClock)
     }
 
     // For writes that must finish after the screen that started them closes.
@@ -67,13 +63,12 @@ class AppContainer(private val context: Context) {
         appScope.launch { DataRetention(clock, database.nudgeDao(), database.usageDao()).purge() }
     }
 
-    // Temporary source: tasks come from #12.
-    val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository) }
-    val nudgeTaskSource: NudgeTaskSource = PlaceholderTaskSource
+    val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository, streakRepository) }
     val nudgeSnooze = NudgeSnooze()
     val appOpens = AppOpenTracker()
-    val headsUpSettings: HeadsUpSettingsSource = DefaultHeadsUpSettings
-    val windDownSettings: WindDownSettingsSource = DefaultWindDownSettings
+    val headsUp: HeadsUpScheduler by lazy {
+        HeadsUpScheduler(context, learnedRiskyWindows, settingsRepository, tasksRepository, notificationBudget, clock)
+    }
     val windDown: WindDownController by lazy { createWindDownController(context, this) }
     val nudgeDetector: NudgeDetector by lazy {
         NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, appOpens, clock.zone) {
