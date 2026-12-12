@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.example.wellness_phone.MainActivity
+import com.example.wellness_phone.NotificationIds
 import com.example.wellness_phone.appContainer
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -154,14 +155,13 @@ private fun SharedPreferences.Editor.putInstant(key: String, value: Instant?): S
     if (value == null) remove(key) else putLong(key, value.toEpochMilli())
 
 private const val CHANNEL_ID = "wind_down"
-private const val NOTIFICATION_ID = 30
 
 /** Ongoing, silent status while the screen is gray. Not an alert, so it is outside the 3-a-day budget. */
 class WindDownNotifier(private val context: Context) : WindDownNotice {
     override fun show(text: NoticeText?) {
         val notifications = NotificationManagerCompat.from(context)
         if (text == null) {
-            notifications.cancel(NOTIFICATION_ID)
+            notifications.cancel(NotificationIds.WIND_DOWN)
             return
         }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
@@ -176,7 +176,7 @@ class WindDownNotifier(private val context: Context) : WindDownNotice {
             .setSilent(true)
             .addAction(0, text.action, endNow())
             .build()
-        notifications.notify(NOTIFICATION_ID, notification)
+        notifications.notify(NotificationIds.WIND_DOWN, notification)
     }
 
     private fun openApp() = PendingIntent.getActivity(

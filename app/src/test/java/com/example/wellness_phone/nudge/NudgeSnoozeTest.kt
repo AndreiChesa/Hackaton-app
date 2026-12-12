@@ -17,4 +17,14 @@ class NudgeSnoozeTest {
         assertTrue(snooze.isActive(at("12:05:59")))
         assertFalse(snooze.isActive(at("12:06")))
     }
+
+    @Test
+    fun breakStartedOnAMovedClockEndsWhenTheClockGoesBack() {
+        val snooze = NudgeSnooze()
+
+        snooze.startBreak(at("21:01"))
+
+        assertTrue(snooze.isActive(at("21:02")))
+        assertFalse(snooze.isActive(at("10:00")))
+    }
 }
