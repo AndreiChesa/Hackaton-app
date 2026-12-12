@@ -23,21 +23,25 @@
     <string name="tab_profile">Profile</string>
 
     <!-- Tasks screen -->
-    <string name="tasks_eyebrow">YOUR TASKS</string>
     <string name="tasks_title">Tasks</string>
-    <string name="tasks_completed_count">%1$d active · %2$d completed</string>
-    <string name="tasks_im_here_hint">Add your own tasks or tap any pin on the Map tab to turn a place into a task.</string>
-    <string name="tasks_view_on_map">View on map →</string>
-    <string name="tasks_status_active">Active</string>
+    <string name="tasks_view_on_map">View on map</string>
     <string name="tasks_status_completed">Completed</string>
     <string name="tasks_empty_title">No tasks yet</string>
-    <string name="tasks_empty_body">Tap Add task above or open the Map tab and tap a pin to add a place task.</string>
+    <string name="tasks_empty_body">Add something you enjoy, or tap a place on the Map tab to turn it into a task.</string>
     <string name="tasks_add_button">Add task</string>
     <string name="tasks_add_dialog_title">New task</string>
     <string name="tasks_add_dialog_placeholder">e.g. 20-minute walk, Read 10 pages</string>
     <string name="tasks_add_dialog_duration">Duration (minutes)</string>
-    <string name="tasks_mark_done">Mark done</string>
-    <string name="tasks_delete_cd">Delete %1$s</string>
+    <string name="tasks_edit">Edit</string>
+    <string name="tasks_suggestions_title">Suggested for you</string>
+    <string name="tasks_suggestion_details">%2$s (%1$d min)</string>
+    <string name="tasks_suggestion_add_cd">Add %1$s to your tasks</string>
+    <string name="tasks_edit_dialog_title">Edit task</string>
+    <string name="tasks_save">Save</string>
+    <string name="tasks_mark_done_cd">Mark %1$s done</string>
+    <string name="tasks_more_cd">More for %1$s</string>
+    <string name="tasks_delete">Delete</string>
+    <string name="tasks_meta_place">%1$s at %2$s</string>
     <string name="tasks_duration_min">%1$d min</string>
 
     <!-- Map screen & bottom sheet -->
