@@ -1,57 +1,101 @@
 package com.example.wellness_phone.ui.theme
 
-import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+val DarkColorScheme = darkColorScheme(
+    primary = TealDark,
+    onPrimary = OnTealDark,
+    primaryContainer = TealContainerDark,
+    onPrimaryContainer = OnTealContainerDark,
+    inversePrimary = TealLight,
+    secondary = BlueGreyDark,
+    onSecondary = OnBlueGreyDark,
+    secondaryContainer = BlueGreyContainerDark,
+    onSecondaryContainer = OnBlueGreyContainerDark,
+    tertiary = DuskRoseDark,
+    onTertiary = OnDuskRoseDark,
+    tertiaryContainer = DuskRoseContainerDark,
+    onTertiaryContainer = OnDuskRoseContainerDark,
+    background = GraphiteDark,
+    onBackground = OnGraphiteDark,
+    surface = GraphiteDark,
+    onSurface = OnGraphiteDark,
+    surfaceVariant = GraphiteDarkVariant,
+    onSurfaceVariant = OnGraphiteDarkVariant,
+    surfaceTint = TealDark,
+    inverseSurface = OnGraphiteDark,
+    inverseOnSurface = InverseOnSurfaceDark,
+    error = ErrorDark,
+    onError = OnErrorDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark,
+    outline = OutlineDark,
+    outlineVariant = OutlineVariantDark,
+    surfaceBright = GraphiteDarkBright,
+    surfaceDim = GraphiteDark,
+    surfaceContainerLowest = GraphiteDarkContainerLowest,
+    surfaceContainerLow = GraphiteDarkContainerLow,
+    surfaceContainer = GraphiteDarkContainer,
+    surfaceContainerHigh = GraphiteDarkContainerHigh,
+    surfaceContainerHighest = GraphiteDarkContainerHighest,
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+val LightColorScheme = lightColorScheme(
+    primary = TealLight,
+    onPrimary = OnTealLight,
+    primaryContainer = TealContainerLight,
+    onPrimaryContainer = OnTealContainerLight,
+    inversePrimary = TealDark,
+    secondary = BlueGreyLight,
+    onSecondary = OnBlueGreyLight,
+    secondaryContainer = BlueGreyContainerLight,
+    onSecondaryContainer = OnBlueGreyContainerLight,
+    tertiary = DuskRoseLight,
+    onTertiary = OnDuskRoseLight,
+    tertiaryContainer = DuskRoseContainerLight,
+    onTertiaryContainer = OnDuskRoseContainerLight,
+    background = GraphiteLight,
+    onBackground = OnGraphiteLight,
+    surface = GraphiteLight,
+    onSurface = OnGraphiteLight,
+    surfaceVariant = GraphiteLightVariant,
+    onSurfaceVariant = OnGraphiteLightVariant,
+    surfaceTint = TealLight,
+    inverseSurface = InverseSurfaceLight,
+    inverseOnSurface = InverseOnSurfaceLight,
+    error = ErrorLight,
+    onError = OnErrorLight,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = OnErrorContainerLight,
+    outline = OutlineLight,
+    outlineVariant = OutlineVariantLight,
+    surfaceBright = GraphiteLight,
+    surfaceDim = GraphiteLightDim,
+    surfaceContainerLowest = GraphiteLightContainerLowest,
+    surfaceContainerLow = GraphiteLightContainerLow,
+    surfaceContainer = GraphiteLightContainer,
+    surfaceContainerHigh = GraphiteLightContainerHigh,
+    surfaceContainerHighest = GraphiteLightContainerHighest,
 )
 
+// A fixed brand scheme, no wallpaper-based dynamic colour, so a loud wallpaper cannot make the app loud.
 @Composable
 fun WellnessphoneTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
+    CompositionLocalProvider(LocalExtendedColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
 }
