@@ -42,7 +42,7 @@
 
     <!-- Map screen & bottom sheet -->
     <string name="map_gyms_completed">place tasks done</string>
-    <string name="map_recenter">◎  My location</string>
+    <string name="map_recenter">My location</string>
     <string name="map_retry_title">Could not load places</string>
     <string name="map_retry_button">Retry</string>
     <string name="map_missing_key">The map is not configured in this build.</string>
@@ -57,7 +57,7 @@
     <string name="quest_distance_unavailable">Tap \"I\'m here\" to check your distance</string>
     <string name="quest_distance_in_range">You are within range (%1$s)</string>
     <string name="quest_distance_away">%1$s away</string>
-    <string name="quest_completed_label">Completed ✓</string>
+    <string name="quest_completed_label">Completed</string>
     <string name="quest_im_here_button">I\'m here</string>
     <string name="quest_add_as_task_button">Add as task</string>
     <string name="quest_checking_location">Checking location…</string>
