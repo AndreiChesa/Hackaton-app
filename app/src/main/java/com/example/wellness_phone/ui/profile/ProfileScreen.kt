@@ -3,9 +3,11 @@ package com.example.wellness_phone.ui.profile
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,15 +23,14 @@ import com.example.wellness_phone.detection.topRiskyWindows
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 import java.time.DayOfWeek
 
-// Stateless: ProfileRoute loads and saves it through the repositories.
+// Stateless: ProfileRoute loads and saves it, and opens the weekly review (#56) from it.
 @Composable
 fun ProfileScreen(
     settings: SettingsEntity,
     onSwitch: (Feature, Boolean) -> Unit,
     grid: RiskGrid,
     windows: List<RiskyWindow>,
-    savedCheckIn: Map<CheckInQuestion, Int>,
-    onSaveCheckIn: (Map<CheckInQuestion, Int>) -> Unit,
+    onOpenWeeklyReview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -38,7 +39,7 @@ fun ProfileScreen(
     ) {
         ProfileSection(R.string.profile_features_title) { FeatureSwitches(settings, onSwitch) }
         ProfileSection(R.string.profile_grid_title) { RiskHeatGrid(grid, windows) }
-        ProfileSection(R.string.checkin_title) { WeeklyCheckIn(savedCheckIn, onSaveCheckIn) }
+        ProfileSection(R.string.profile_review_title) { WeeklyReviewEntry(onOpenWeeklyReview) }
     }
 }
 
@@ -47,6 +48,16 @@ private fun ProfileSection(@StringRes title: Int, content: @Composable () -> Uni
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
         content()
+    }
+}
+
+@Composable
+private fun WeeklyReviewEntry(onOpen: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.profile_review_text), style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.profile_review_open))
+        }
     }
 }
 
@@ -70,8 +81,7 @@ private fun ProfileScreenPreview() {
             onSwitch = { _, _ -> },
             grid = grid,
             windows = topRiskyWindows(grid),
-            savedCheckIn = emptyMap(),
-            onSaveCheckIn = {},
+            onOpenWeeklyReview = {},
         )
     }
 }
