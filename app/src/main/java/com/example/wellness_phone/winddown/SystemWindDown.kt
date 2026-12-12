@@ -163,9 +163,14 @@ private fun SharedPreferences.instantOrNull(key: String): Instant? =
 private fun SharedPreferences.Editor.putInstant(key: String, value: Instant?): SharedPreferences.Editor =
     if (value == null) remove(key) else putLong(key, value.toEpochMilli())
 
-private const val CHANNEL_ID = "wind_down"
+private const val CHANNEL_ID = "wind_down_status"
+private const val OLD_CHANNEL_ID = "wind_down"
 
-/** Ongoing, silent status while the screen is gray. Not an alert, so it is outside the 3-a-day budget. */
+/**
+ * Ongoing status while the screen is gray or the evening is quiet. Not an alert, so it is outside the 3-a-day budget.
+ * Its channel has default importance without sound or vibration, so it sits with the alerting notifications,
+ * shown open with its button, instead of folded into the silent ones.
+ */
 class WindDownNotifier(private val context: Context) : WindDownNotice {
     override fun show(content: NoticeContent?) {
         val notifications = NotificationManagerCompat.from(context)
@@ -183,7 +188,7 @@ class WindDownNotifier(private val context: Context) : WindDownNotice {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.body))
             .setContentIntent(AppLaunch.pendingIntent(context, AppLaunch.REQUEST_OPEN))
             .setOngoing(true)
-            .setSilent(true)
+            .setOnlyAlertOnce(true)
             .addAction(0, text.action, actionFor(content))
             .build()
         notifications.notify(NotificationIds.WIND_DOWN, notification)
@@ -202,17 +207,24 @@ class WindDownNotifier(private val context: Context) : WindDownNotice {
         context, 0, stillOnFixIntent(stillOn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
     )
 
+    // The old low-importance channel is removed: a channel's importance cannot change once it exists.
     private fun createChannel() {
         val channel = NotificationChannel(
-            CHANNEL_ID, context.getString(R.string.wind_down_channel_name), NotificationManager.IMPORTANCE_LOW,
+            CHANNEL_ID, context.getString(R.string.wind_down_channel_name), NotificationManager.IMPORTANCE_DEFAULT,
         )
         channel.description = context.getString(R.string.wind_down_channel_description)
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        channel.setSound(null, null)
+        channel.enableVibration(false)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.deleteNotificationChannel(OLD_CHANNEL_ID)
+        manager.createNotificationChannel(channel)
     }
 }
 
+// The notice goes at once, so one tap ends it; the controller posts it again only if something is still on.
 class WindDownEndReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        NotificationManagerCompat.from(context).cancel(NotificationIds.WIND_DOWN)
         val pending = goAsync()
         val container = context.appContainer
         container.appScope.launch {
