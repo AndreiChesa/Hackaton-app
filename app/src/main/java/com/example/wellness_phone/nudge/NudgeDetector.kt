@@ -1,21 +1,17 @@
 package com.example.wellness_phone.nudge
 
 import android.content.res.Resources
-import com.example.wellness_phone.data.HourlyUsageEntity
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
-import com.example.wellness_phone.detection.DAYS_PER_WEEK
+import com.example.wellness_phone.data.learnedRiskGrid
 import com.example.wellness_phone.detection.DetectionInput
-import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.FlagReason
 import com.example.wellness_phone.detection.ForegroundInterval
-import com.example.wellness_phone.detection.HourBucket
 import com.example.wellness_phone.detection.RiskFlag
 import com.example.wellness_phone.detection.RiskyWindow
 import com.example.wellness_phone.detection.activeSince
 import com.example.wellness_phone.detection.buildForegroundIntervals
-import com.example.wellness_phone.detection.buildRiskGrid
 import com.example.wellness_phone.detection.buildTaggedSessions
 import com.example.wellness_phone.detection.evaluateRisk
 import com.example.wellness_phone.detection.longSessionFlag
@@ -86,14 +82,8 @@ class NudgeDetector(
         return windows
     }
 
-    private suspend fun buildRiskyWindows(key: WindowsKey): List<RiskyWindow> {
-        val gridDays = (DetectionThresholds.GRID_WEEKS * DAYS_PER_WEEK).toLong()
-        val rows = usage.hourlyUsageBetween(key.today.minusDays(gridDays), key.today.minusDays(1))
-        // Days count as observed from the first recorded hour of any app, so quiet days lower the average.
-        val observedFrom = rows.minOfOrNull { LocalDate.parse(it.date) } ?: return emptyList()
-        val buckets = rows.filter { it.packageName in key.tagged }.map { it.toBucket() }
-        return topRiskyWindows(buildRiskGrid(buckets, observedFrom, key.today))
-    }
+    private suspend fun buildRiskyWindows(key: WindowsKey): List<RiskyWindow> =
+        topRiskyWindows(learnedRiskGrid(usage, key.tagged, key.today))
 
     private fun reasonText(flag: RiskFlag, input: DetectionInput): String = when (flag.reason) {
         // Only raised while wind-down is on, so the time is there.
@@ -118,5 +108,3 @@ private fun DetectionInput.withOpenNow(packageName: String, now: Instant): Detec
 }
 
 private data class WindowsKey(val today: LocalDate, val tagged: Set<String>, val historyVersion: Int)
-
-private fun HourlyUsageEntity.toBucket() = HourBucket(LocalDate.parse(date), hour, minutes)
