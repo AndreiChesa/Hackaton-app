@@ -1,0 +1,145 @@
+{
+  "summary": {
+    "query": "cafe",
+    "numResults": 6
+  },
+  "results": [
+    {
+      "type": "POI",
+      "id": "fnh3KzE5b0JsN9AWIz4Pyw",
+      "dist": 111.5,
+      "poi": {
+        "name": "Bianco Milano",
+        "categorySet": [
+          {
+            "id": 9376002
+          }
+        ]
+      },
+      "address": {
+        "streetName": "Piața Unirii",
+        "streetNumber": "16",
+        "municipality": "Cluj-Napoca",
+        "freeformAddress": "Piața Unirii no. 16, Cluj-Napoca, Jud. Cluj, 400015"
+      },
+      "position": {
+        "lat": 46.770019,
+        "lon": 23.588536
+      }
+    },
+    {
+      "type": "POI",
+      "id": "3T0_GEZ3T0jk_tNelO8wxw",
+      "dist": 136.7,
+      "poi": {
+        "name": "Planetarium Café",
+        "categorySet": [
+          {
+            "id": 9376002
+          }
+        ]
+      },
+      "address": {
+        "streetName": "Piața Unirii",
+        "streetNumber": "10",
+        "municipality": "Cluj-Napoca",
+        "freeformAddress": "Piața Unirii no. 10, Cluj-Napoca, Jud. Cluj, 400015"
+      },
+      "position": {
+        "lat": 46.7689,
+        "lon": 23.5892
+      }
+    },
+    {
+      "type": "POI",
+      "id": "6naiVrYya8xGWGFTizc5WA",
+      "dist": 144.8,
+      "poi": {
+        "name": "Skipper's Coffee Shop",
+        "categorySet": [
+          {
+            "id": 9376002
+          }
+        ]
+      },
+      "address": {
+        "streetName": "Bulevardul Eroilor",
+        "streetNumber": "5",
+        "municipality": "Cluj-Napoca",
+        "freeformAddress": "Bulevardul Eroilor no. 5, Cluj-Napoca, Jud. Cluj, 400129"
+      },
+      "position": {
+        "lat": 46.76956,
+        "lon": 23.59179
+      }
+    },
+    {
+      "type": "POI",
+      "id": "_2LWo9UuyGaB7okegPTRjA",
+      "dist": 153.1,
+      "poi": {
+        "name": "MUD Specialty Coffee",
+        "categorySet": [
+          {
+            "id": 9376002
+          }
+        ]
+      },
+      "address": {
+        "streetName": "Strada Regele Ferdinand",
+        "streetNumber": "3",
+        "municipality": "Cluj-Napoca",
+        "freeformAddress": "Strada Regele Ferdinand no. 3, Cluj-Napoca, Jud. Cluj, 400110"
+      },
+      "position": {
+        "lat": 46.771351,
+        "lon": 23.589612
+      }
+    },
+    {
+      "type": "POI",
+      "id": "dTQPBnpVZNRJpAXzNTcIUQ",
+      "dist": 154.1,
+      "poi": {
+        "name": "Și",
+        "categorySet": [
+          {
+            "id": 9376002
+          }
+        ]
+      },
+      "address": {
+        "streetName": "Bulevardul Eroilor",
+        "streetNumber": "4",
+        "municipality": "Cluj-Napoca",
+        "freeformAddress": "Bulevardul Eroilor no. 4, Cluj-Napoca, Jud. Cluj, 400129"
+      },
+      "position": {
+        "lat": 46.76917,
+        "lon": 23.59162
+      }
+    },
+    {
+      "type": "POI",
+      "id": "spo-zg5EFGJOVaHA4Qa5ew",
+      "dist": 158.7,
+      "poi": {
+        "name": "Pălănețul Savuros",
+        "categorySet": [
+          {
+            "id": 9376002
+          }
+        ]
+      },
+      "address": {
+        "streetName": "Strada Matei Corvin",
+        "municipality": "Cluj-Napoca",
+        "freeformAddress": "Strada Matei Corvin, Cluj-Napoca, Jud. Cluj, 400112"
+      },
+      "position": {
+        "lat": 46.770653,
+        "lon": 23.588148
+      }
+    }
+  ]
+}

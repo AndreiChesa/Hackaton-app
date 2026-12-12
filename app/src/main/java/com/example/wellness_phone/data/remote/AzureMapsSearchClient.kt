@@ -20,7 +20,7 @@ class MissingApiKeyException : IllegalStateException("AZURE_MAPS_KEY is missing 
 class AzureMapsHttpException(val code: Int) : IOException("Azure Maps returned HTTP $code")
 
 /**
- * Client for the Azure Maps Search API (`search/fuzzy/json`).
+ * Client for the Azure Maps Search API (`search/fuzzy/json` and `search/poi/category/json`).
  * Sends the key only in the `subscription-key` header and returns failures via [Result].
  */
 class AzureMapsSearchClient(
@@ -52,6 +52,36 @@ class AzureMapsSearchClient(
             .addQueryParameter("limit", limit.toString())
             .addQueryParameter("countrySet", countrySet)
             .build()
+        return execute(url)
+    }
+
+    /** Places of the given Azure POI categories around [center] (`search/poi/category/json`). */
+    suspend fun searchPoiCategory(
+        query: String,
+        categoryIds: List<Int>,
+        center: GeoPoint,
+        radiusMeters: Int,
+        limit: Int,
+    ): Result<List<SearchResultDto>> {
+        if (subscriptionKey.isBlank()) return Result.failure(MissingApiKeyException())
+        if (!isValidCoordinate(center.latitude, center.longitude)) {
+            return Result.failure(IllegalArgumentException("Invalid coordinates: $center"))
+        }
+
+        val url = baseUrl.newBuilder()
+            .addPathSegments("search/poi/category/json")
+            .addQueryParameter("api-version", API_VERSION)
+            .addQueryParameter("query", query)
+            .addQueryParameter("categorySet", categoryIds.joinToString(","))
+            .addQueryParameter("lat", center.latitude.toString())
+            .addQueryParameter("lon", center.longitude.toString())
+            .addQueryParameter("radius", radiusMeters.toString())
+            .addQueryParameter("limit", limit.toString())
+            .build()
+        return execute(url)
+    }
+
+    private suspend fun execute(url: HttpUrl): Result<List<SearchResultDto>> {
         val request = Request.Builder()
             .url(url)
             .header(AzureMapsConfig.SUBSCRIPTION_KEY_HEADER, subscriptionKey)
