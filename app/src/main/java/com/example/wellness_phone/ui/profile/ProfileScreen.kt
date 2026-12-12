@@ -21,7 +21,7 @@ import com.example.wellness_phone.detection.topRiskyWindows
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 import java.time.DayOfWeek
 
-// Stateless until the Profile tab (#37) hosts it; the caller loads and saves through the repositories.
+// Stateless: ProfileRoute loads and saves it through the repositories.
 @Composable
 fun ProfileScreen(
     settings: SettingsEntity,
