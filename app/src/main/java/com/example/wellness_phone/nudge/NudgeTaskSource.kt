@@ -9,9 +9,9 @@ interface NudgeTaskSource {
 
 object PlaceholderTaskSource : NudgeTaskSource {
     override suspend fun tasks() = listOf(
-        NudgeTask("Ieși la o plimbare scurtă", 10),
-        NudgeTask("Citește câteva pagini dintr-o carte", 10),
-        NudgeTask("Sună pe cineva drag", 5),
+        NudgeTask("Take a short walk", 10),
+        NudgeTask("Read a few pages of a book", 10),
+        NudgeTask("Call someone you care about", 5),
     )
 }
 

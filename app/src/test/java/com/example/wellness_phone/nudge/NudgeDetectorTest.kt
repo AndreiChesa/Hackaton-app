@@ -80,7 +80,7 @@ class NudgeDetectorTest {
 
         val nudge = check(APP_A, "12:24")
 
-        assertEquals("Ai petrecut 24 de minute pe TikTok fără pauză.", nudge?.reasonText)
+        assertEquals("You've spent 24 minutes on TikTok without a break.", nudge?.reasonText)
         val logged = runBlocking { nudges.flagsSince(at("00:00")) }
         assertEquals(FlagReason.LONG_SESSION, logged.single().reason)
     }
@@ -100,7 +100,7 @@ class NudgeDetectorTest {
         val nudge = check(APP_A, "12:00:02")
 
         assertEquals(FlagReason.OPENED, nudge?.reason)
-        assertEquals("Ai deschis TikTok. Ia o clipă să alegi ce vrei să faci.", nudge?.reasonText)
+        assertEquals("You opened TikTok. Take a moment to choose what you want to do.", nudge?.reasonText)
     }
 
     @Test
@@ -135,7 +135,7 @@ class NudgeDetectorTest {
     fun openAnywayDoesNotNudgeAgainUntilAMinuteAway() {
         opened(APP_A, "12:00")
         check(APP_A, "12:00")
-        // The pause screen is our own package in front; the user waits over a minute, then taps "Deschide oricum".
+        // The pause screen is our own package in front; the user waits over a minute, then taps "Open anyway".
         check(OWN_APP, "12:00:30")
         check(OWN_APP, "12:01:30")
         opens.markSeen(APP_A, at("12:01:40"))
@@ -167,7 +167,7 @@ class NudgeDetectorTest {
 
         assertNull(check(APP_A, "12:25"))
         assertNull(check(APP_A, "12:25:50"))
-        assertEquals(true, check(APP_A, "12:26:20")?.reasonText?.startsWith("Ai petrecut 26 de minute"))
+        assertEquals(true, check(APP_A, "12:26:20")?.reasonText?.startsWith("You've spent 26 minutes"))
     }
 
     @Test
@@ -179,7 +179,7 @@ class NudgeDetectorTest {
         val nudge = check(APP_A, "12:21")
 
         assertEquals(
-            "Azi ai petrecut 71 de minute pe aplicațiile alese, peste limita ta de 60 de minute.",
+            "Today you've spent 71 minutes on your chosen apps, over your limit of 60 minutes.",
             nudge?.reasonText,
         )
     }
@@ -188,7 +188,7 @@ class NudgeDetectorTest {
     fun afterWindDownNudgesWithTheTime() {
         opened(APP_A, "22:40")
 
-        assertEquals("E trecut de 22:30, ora la care ți-ai propus să încetinești.", check(APP_A, "22:41")?.reasonText)
+        assertEquals("It's past 22:30, the time you planned to start slowing down.", check(APP_A, "22:41")?.reasonText)
     }
 
     @Test
@@ -198,7 +198,7 @@ class NudgeDetectorTest {
         opened(APP_A, "12:05")
 
         assertEquals(
-            "De obicei, pe la 12:00 timpul pe aplicațiile alese se lungește.",
+            "Around 12:00, time on your chosen apps usually stretches out.",
             check(APP_A, "12:06")?.reasonText,
         )
     }

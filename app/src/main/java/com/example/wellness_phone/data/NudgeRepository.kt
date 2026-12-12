@@ -4,7 +4,7 @@ import com.example.wellness_phone.detection.FlagReason
 import com.example.wellness_phone.detection.RiskFlag
 import java.time.Instant
 
-// CLOSED_APP is "Închide aplicația" and the back button.
+// CLOSED_APP is "Close app" and the back button.
 enum class NudgeChoice { CLOSED_APP, TASK, BREAK, OPEN_ANYWAY }
 
 class NudgeRepository(private val dao: NudgeDao) {

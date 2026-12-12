@@ -62,4 +62,4 @@ fun appDisplayName(packageManager: PackageManager, packageName: String): String 
     }.getOrDefault(UNKNOWN_APP_NAME)
 }
 
-private const val UNKNOWN_APP_NAME = "această aplicație"
+private const val UNKNOWN_APP_NAME = "this app"
