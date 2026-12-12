@@ -11,6 +11,9 @@
     <string name="nudge_open_anyway">Open anyway</string>
     <string name="nudge_open_anyway_countdown">Open anyway (%1$d s)</string>
     <string name="nudge_plan">Your plan: %1$s</string>
+    <string name="profile_features_title">Features</string>
+    <string name="profile_grid_title">When you use your chosen apps</string>
+    <string name="checkin_title">Weekly check-in</string>
     <string name="profile_heads_up">Heads-up</string>
     <string name="profile_heads_up_text">A notification shortly before an hour when time on your chosen apps usually stretches out. At most one a day.</string>
     <string name="profile_pause_screen">Pause screen</string>
