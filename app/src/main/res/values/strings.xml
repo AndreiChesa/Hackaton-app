@@ -152,6 +152,7 @@
 
     <string name="onboarding_permissions_title">Permissions</string>
     <string name="onboarding_permissions_text">Allow them now or later in Profile.</string>
+    <string name="onboarding_permissions_still_needed">Choose Allow or Not now for: %1$s</string>
     <string name="onboarding_permission_allow">Allow</string>
     <string name="onboarding_permission_granted">Allowed</string>
     <string name="onboarding_permission_not_granted">Not allowed yet</string>
