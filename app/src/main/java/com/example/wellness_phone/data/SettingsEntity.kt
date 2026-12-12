@@ -21,6 +21,8 @@ data class SettingsEntity(
     @ColumnInfo(name = "risky_grayscale_enabled") val riskyGrayscaleEnabled: Boolean = true,
     @ColumnInfo(name = "budget_enabled") val budgetEnabled: Boolean = true,
     @ColumnInfo(name = "streak_enabled") val streakEnabled: Boolean = true,
+    // Places on the map, and offered on the pause screen when there are no tasks (#38).
+    @ColumnInfo(name = "places_enabled") val placesEnabled: Boolean = true,
 ) {
     companion object {
         const val SINGLE_ROW_ID = 1

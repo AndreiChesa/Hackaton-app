@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -64,6 +65,7 @@ class MapViewModel(
     private val usageDayTicks: Flow<Instant> = usageDayStarts(clock),
     // Places near the map centre that match the user's interests (#38).
     private val findPlaces: suspend (center: GeoPoint) -> List<Quest> = { emptyList() },
+    private val placesEnabled: Flow<Boolean> = flowOf(true),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MapUiState())
@@ -130,16 +132,20 @@ class MapViewModel(
         }
     }
 
-    // The gyms from #37 and the places near the map area, minus the categories switched off with the chips.
-    private fun shownPlaces(): Flow<List<Quest>> =
-        combine(catalogPlaces, nearbyPlaces, hiddenCategories) { gyms, nearby, hidden ->
-            (gyms + nearby).distinctBy { it.id }.filter { it.category !in hidden }
+    // The gyms from #37 and the places near the map area; none when Places is off in Profile.
+    private fun allPlaces(): Flow<List<Quest>> =
+        combine(catalogPlaces, nearbyPlaces, placesEnabled) { gyms, nearby, enabled ->
+            if (enabled) (gyms + nearby).distinctBy { it.id } else emptyList()
         }
+
+    // Minus the categories switched off with the chips.
+    private fun shownPlaces(): Flow<List<Quest>> =
+        combine(allPlaces(), hiddenCategories) { places, hidden -> places.filter { it.category !in hidden } }
 
     private fun observePlaceCategories() {
         viewModelScope.launch {
-            combine(catalogPlaces, nearbyPlaces, hiddenCategories) { gyms, nearby, hidden ->
-                (gyms + nearby).mapNotNull { it.category }.distinct().sorted() to hidden
+            combine(allPlaces(), hiddenCategories) { places, hidden ->
+                places.mapNotNull { it.category }.distinct().sorted() to hidden
             }.collect { (available, hidden) ->
                 _uiState.update { it.copy(placeCategories = available, hiddenCategories = hidden) }
             }
@@ -609,6 +615,7 @@ class MapViewModel(
                     clock = container.clock,
                     demoActive = container.demoMode.isDemoDataLoaded,
                     findPlaces = container.placesRepository::placesAround,
+                    placesEnabled = container.settingsRepository.observeSettings().map { it.placesEnabled },
                 )
             }
         }

@@ -90,6 +90,7 @@ fun ProfileScreen(
                 supporting = { Text(stringResource(R.string.profile_interests_text)) },
                 onClick = { actions.onOpen(ProfilePage.INTERESTS) },
             )
+            FeatureSwitches(state.settings, listOf(Feature.PLACES), actions.onSwitch)
         }
         PermissionsSection(state.grantedPermissions, actions.onOpenPermission)
         AboutSection(state.versionName, actions.onDeleteAll)

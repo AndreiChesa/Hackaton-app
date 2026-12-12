@@ -55,6 +55,7 @@ class MapViewModelTest {
         clock: Clock = SchedulerClock(testScheduler),
         demoActive: Boolean = false,
         findPlaces: suspend (GeoPoint) -> List<Quest> = { emptyList() },
+        placesEnabled: Boolean = true,
     ): MapViewModel {
         taskDao = FakeTaskDao()
         locationProvider = location
@@ -68,6 +69,7 @@ class MapViewModelTest {
             demoActive = flowOf(demoActive),
             usageDayTicks = usageDay,
             findPlaces = findPlaces,
+            placesEnabled = flowOf(placesEnabled),
         )
         runCurrent()
         return vm
@@ -154,6 +156,18 @@ class MapViewModelTest {
         vm.onPlaceCategoryToggled(PlaceCategory.CAFE)
         runCurrent()
         assertTrue(vm.uiState.value.quests.any { it.id == bianco.id })
+    }
+
+    @Test
+    fun `with Places off in Profile only the user's own tasks are on the map`() = runTest {
+        val vm = createViewModel(findPlaces = FakePlaceSearch(listOf(bianco))::find, placesEnabled = false)
+        vm.onMapVisibilityChanged(true)
+        vm.onMapCenterChanged(awayFromGyms)
+        vm.addTaskAtPoint("Sketch the square", 30, awayFromGyms)
+        runCurrent()
+
+        assertEquals(listOf("Sketch the square"), vm.uiState.value.quests.map { it.title })
+        assertTrue(vm.uiState.value.placeCategories.isEmpty())
     }
 
     @Test

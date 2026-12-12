@@ -169,6 +169,19 @@ class PlacesRepositoryTest {
     }
 
     @Test
+    fun `with Places switched off in Profile nothing is searched or offered`() = runBlocking {
+        interests("social")
+        val repository = repository()
+        repository.placesAround(centralCluj)
+        settings.updateSettings { it.copy(placesEnabled = false) }
+        requests.clear()
+
+        assertEquals(emptyList<Any>(), repository.placesAround(GeoPoint(46.75, 23.6)))
+        assertEquals(emptyList<String>(), repository.lastSeenPlaceNames())
+        assertEquals(0, requests.size)
+    }
+
+    @Test
     fun `the nudge gets the nearest place of each matching category`() = runBlocking {
         interests("social", "culture")
         val repository = repository(key = "")

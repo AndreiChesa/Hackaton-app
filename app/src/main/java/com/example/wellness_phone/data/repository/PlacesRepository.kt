@@ -52,6 +52,7 @@ class PlacesRepository(
 ) {
 
     suspend fun placesAround(center: GeoPoint): List<Quest> {
+        if (!placesSwitchedOn()) return emptyList()
         val area = roundToArea(center)
         val categories = placeCategoriesFor(enabledInterests())
         val placesPerCategory = coroutineScope {
@@ -63,9 +64,12 @@ class PlacesRepository(
 
     /** Names of places from the last Map visit, for the pause screen and heads-up when the user has no tasks. */
     suspend fun lastSeenPlaceNames(): List<String> {
+        if (!placesSwitchedOn()) return emptyList()
         val body = cache.get(LAST_SEEN_KEY)?.body ?: return emptyList()
         return decodeOrNull<List<String>>(body).orEmpty()
     }
+
+    private suspend fun placesSwitchedOn(): Boolean = settingsRepository.settings().placesEnabled
 
     private suspend fun enabledInterests(): List<String> =
         settingsRepository.observeInterests().first().filter { it.enabled }.map { it.name }

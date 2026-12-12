@@ -126,6 +126,8 @@
     <string name="profile_risky_grayscale_text">In the hours when phone time usually stretches out, the screen turns gray for a while. Notifications work as usual.</string>
     <string name="profile_streak">Weekly streak</string>
     <string name="profile_streak_text">Shows your weekly streak on the Tasks tab.</string>
+    <string name="profile_places">Places on the map</string>
+    <string name="profile_places_text">Shows cafés, parks and other places that match your interests. Only the map area, rounded to about 1 km, is sent to the map provider.</string>
     <plurals name="profile_grid_text">
         <item quantity="one">Typical minutes per hour on your chosen apps over the last week. Outlined: the hours when time usually stretches out.</item>
         <item quantity="other">Typical minutes per hour on your chosen apps over the last %1$d weeks. Outlined: the hours when time usually stretches out.</item>
