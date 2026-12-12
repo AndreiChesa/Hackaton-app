@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -182,7 +183,11 @@ private fun TaskRow(task: UserTaskItem, actions: TaskRowActions) {
             .fillMaxWidth()
             .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
     ) {
-        TaskStateIcon(task, onMarkDone = { actions.onMarkDone(task.id) })
+        TaskStateIcon(
+            task = task,
+            onMarkDone = { actions.onMarkDone(task.id) },
+            onOpenOnMap = { actions.onOpenOnMap(task.id) },
+        )
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(
                 text = task.title,
@@ -200,19 +205,31 @@ private fun TaskRow(task: UserTaskItem, actions: TaskRowActions) {
     }
 }
 
-// Done shows a sage check and the word "Completed"; to do is an empty circle you can tap. Shape, not colour, tells them apart.
+// Done shows a sage check and the word "Completed"; place tasks open the map to check in; other tasks tap to mark done.
 @Composable
-private fun TaskStateIcon(task: UserTaskItem, onMarkDone: () -> Unit) {
+private fun TaskStateIcon(task: UserTaskItem, onMarkDone: () -> Unit, onOpenOnMap: () -> Unit) {
     Box(Modifier.size(ROW_ICON_SLOT), contentAlignment = Alignment.Center) {
-        if (task.isCompleted) {
-            Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = ExtendedTheme.colors.success)
-        } else {
-            IconButton(onClick = onMarkDone) {
-                Icon(
-                    painterResource(R.drawable.ic_circle_outline),
-                    contentDescription = stringResource(R.string.tasks_mark_done_cd, task.title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        when {
+            task.isCompleted -> {
+                Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = ExtendedTheme.colors.success)
+            }
+            task.place != null -> {
+                IconButton(onClick = onOpenOnMap) {
+                    Icon(
+                        Icons.Filled.Place,
+                        contentDescription = stringResource(R.string.tasks_view_on_map),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            else -> {
+                IconButton(onClick = onMarkDone) {
+                    Icon(
+                        painterResource(R.drawable.ic_circle_outline),
+                        contentDescription = stringResource(R.string.tasks_mark_done_cd, task.title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
