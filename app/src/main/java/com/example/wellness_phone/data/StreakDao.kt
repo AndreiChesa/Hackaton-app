@@ -22,4 +22,7 @@ interface StreakDao {
 
     @Query("SELECT * FROM weekly_checkins ORDER BY week_start")
     fun observeCheckIns(): Flow<List<WeeklyCheckInEntity>>
+
+    @Query("DELETE FROM weekly_checkins WHERE week_start = :weekStart")
+    suspend fun deleteCheckIn(weekStart: String)
 }
