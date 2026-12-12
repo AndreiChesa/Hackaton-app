@@ -63,6 +63,7 @@ class UsageMonitorService : Service() {
         registerScreenReceiver()
         scope.launch { pollWhileScreenIsOn() }
         scope.launch { headsUp.runWhile { true } }
+        scope.launch { container.windDown.runWhile { true } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -73,6 +74,7 @@ class UsageMonitorService : Service() {
     override fun onDestroy() {
         unregisterReceiver(screenReceiver)
         scope.cancel()
+        container.windDown.restore()
         container.reportForegroundPackage(null)
         super.onDestroy()
     }
