@@ -288,6 +288,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
             fireTestNudgeSoon(context)
             lastResult = "Pause screen scheduled"
         }
+        PinHackathonButton(onResult = { lastResult = it })
         if (lastResult.isNotEmpty()) Text(lastResult)
     }
 }

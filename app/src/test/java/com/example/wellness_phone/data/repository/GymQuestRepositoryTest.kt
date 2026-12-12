@@ -1,6 +1,8 @@
 package com.example.wellness_phone.data.repository
 
+import com.example.wellness_phone.data.TaskPlace
 import com.example.wellness_phone.data.model.FallbackReason
+import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestSource
 import com.example.wellness_phone.data.remote.AzureFixtures
 import com.example.wellness_phone.data.remote.AzureMapsSearchClient
@@ -33,7 +35,7 @@ class GymQuestRepositoryTest {
         server.shutdown()
     }
 
-    private fun newRepository(apiKey: String = "test-key"): GymQuestRepository =
+    private fun newRepository(apiKey: String = "test-key", otherPlaces: List<Quest> = emptyList()): GymQuestRepository =
         GymQuestRepository(
             searchClient = AzureMapsSearchClient(
                 subscriptionKey = apiKey,
@@ -41,6 +43,7 @@ class GymQuestRepositoryTest {
                 baseUrl = server.url("/"),
                 ioDispatcher = Dispatchers.Unconfined,
             ),
+            otherPlaces = otherPlaces,
         )
 
     @Test
@@ -113,6 +116,18 @@ class GymQuestRepositoryTest {
 
         assertEquals(FallbackReason.MISSING_API_KEY, catalog.fallbackReason)
         assertEquals(ClujGymsFallback.gyms, catalog.quests)
+    }
+
+    @Test
+    fun `a built-in venue is added to the gyms, online and offline`() = runTest {
+        val venue = builtInPlaces(TaskPlace("Venue", 46.77, 23.59))
+        server.enqueue(MockResponse().setBody(AzureFixtures.searchJson))
+
+        val online = newRepository(otherPlaces = venue).getQuests().getOrThrow()
+        val offline = newRepository(apiKey = "", otherPlaces = venue).getQuests().getOrThrow()
+
+        assertEquals(venue, online.quests.takeLast(1))
+        assertEquals(ClujGymsFallback.gyms + venue, offline.quests)
     }
 
     @Test
