@@ -10,12 +10,12 @@ import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.StreakRepository
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageRepository
-import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.nudge.NudgeDetector
 import com.example.wellness_phone.nudge.NudgeSettingsSource
 import com.example.wellness_phone.nudge.NudgeSnooze
 import com.example.wellness_phone.nudge.NudgeTaskSource
 import com.example.wellness_phone.nudge.PlaceholderTaskSource
+import com.example.wellness_phone.nudge.StoredNudgeSettings
 import com.example.wellness_phone.nudge.appDisplayName
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.CoroutineScope
@@ -50,8 +50,8 @@ class AppContainer(private val context: Context) {
         appScope.launch { DataRetention(clock, database.nudgeDao(), database.usageDao()).purge() }
     }
 
-    // Temporary sources: settings come from #4/#5, tasks from #12.
-    val nudgeSettings: NudgeSettingsSource = DefaultNudgeSettings
+    // Temporary source: tasks come from #12.
+    val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository) }
     val nudgeTaskSource: NudgeTaskSource = PlaceholderTaskSource
     val nudgeSnooze = NudgeSnooze()
     val nudgeDetector: NudgeDetector by lazy {
