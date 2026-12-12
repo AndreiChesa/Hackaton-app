@@ -73,7 +73,7 @@ class MapViewModel(
                 .onSuccess(::applyCatalog)
                 .onFailure {
                     _uiState.update {
-                        it.copy(isLoading = false, loadFailed = true, message = "Nu am putut încărca sălile 18 GYM.")
+                        it.copy(isLoading = false, loadFailed = true, message = "Could not load 18 GYM locations.")
                     }
                 }
         }
@@ -81,7 +81,7 @@ class MapViewModel(
 
     fun onQuestSelected(questId: String) {
         if (_uiState.value.quests.none { it.id == questId }) {
-            _uiState.update { it.copy(selectedQuestId = null, message = "Locul nu mai există în listă.") }
+            _uiState.update { it.copy(selectedQuestId = null, message = "That place is no longer in the list.") }
             return
         }
         _uiState.update { it.copy(selectedQuestId = questId) }
@@ -94,7 +94,7 @@ class MapViewModel(
     fun focusOnQuest(questId: String) {
         val quest = _uiState.value.quests.firstOrNull { it.id == questId }
         if (quest == null) {
-            _uiState.update { it.copy(message = "Locul nu mai există în listă.") }
+            _uiState.update { it.copy(message = "That place is no longer in the list.") }
             return
         }
         focusToken++
@@ -123,7 +123,7 @@ class MapViewModel(
             it.copy(
                 locationPermission = if (granted) LocationPermissionStatus.GRANTED else LocationPermissionStatus.DENIED,
                 userLocation = if (granted) it.userLocation else null,
-                message = if (granted) it.message else "Fără acces la locație: activează-l ca să poți folosi „Sunt aici”.",
+                message = if (granted) it.message else "Location permission denied. Enable it to verify \"I'm here\".",
             )
         }
         if (!granted) {
@@ -146,12 +146,12 @@ class MapViewModel(
     fun onImHereClicked(questId: String) {
         val quest = _uiState.value.quests.firstOrNull { it.id == questId }
         if (quest == null) {
-            _uiState.update { it.copy(message = "Locul nu mai există în listă.") }
+            _uiState.update { it.copy(message = "That place is no longer in the list.") }
             return
         }
         if (quest.isCompleted) return
         if (_uiState.value.locationPermission != LocationPermissionStatus.GRANTED) {
-            _uiState.update { it.copy(message = "Este necesară permisiunea de locație pentru „Sunt aici”.") }
+            _uiState.update { it.copy(message = "Location permission is required for \"I'm here\".") }
             return
         }
         if (locationRequestJob?.isActive == true) return
@@ -163,7 +163,7 @@ class MapViewModel(
             result.fold(
                 onSuccess = { fix -> handleImHereFix(questId, fix) },
                 onFailure = {
-                    _uiState.update { it.copy(message = "Nu am putut obține locația. Încearcă din nou.") }
+                    _uiState.update { it.copy(message = "Could not get your location. Please try again.") }
                 },
             )
         }
@@ -172,7 +172,7 @@ class MapViewModel(
     /** Reads one location fix on demand and centers the map on the user. */
     fun onRecenterClicked() {
         if (_uiState.value.locationPermission != LocationPermissionStatus.GRANTED) {
-            _uiState.update { it.copy(message = "Este necesară permisiunea de locație ca să vezi unde te afli.") }
+            _uiState.update { it.copy(message = "Location permission is required to show your location.") }
             return
         }
         if (locationRequestJob?.isActive == true) return
@@ -198,7 +198,7 @@ class MapViewModel(
                     evaluateDebugDwell()
                 },
                 onFailure = {
-                    _uiState.update { it.copy(message = "Nu am putut obține locația. Încearcă din nou.") }
+                    _uiState.update { it.copy(message = "Could not get your location. Please try again.") }
                 },
             )
         }
@@ -223,12 +223,12 @@ class MapViewModel(
             completeQuest(
                 questId = questId,
                 verification = TaskCompletionEntity.VERIFICATION_IM_HERE,
-                successMessage = { title -> "„$title” completat!" },
+                successMessage = { title -> "\"$title\" completed!" },
             )
         } else {
             _uiState.update {
                 it.copy(
-                    message = "Ești la ${formatDistance(distance)} distanță. Apropie-te la ${DEFAULT_QUEST_RADIUS_METERS.toInt()} m și încearcă din nou.",
+                    message = "You are ${formatDistance(distance)} away. Move within ${DEFAULT_QUEST_RADIUS_METERS.toInt()} m and try again.",
                 )
             }
         }
@@ -236,17 +236,17 @@ class MapViewModel(
 
     private fun validateFix(fix: LocationFix): String? {
         if (!isValidCoordinate(fix.point.latitude, fix.point.longitude)) {
-            return "Poziție GPS invalidă. Încearcă din nou."
+            return "Invalid location reading. Please try again."
         }
         if (fix.ageMillis > MAX_FIX_AGE_MILLIS) {
-            return "Poziția GPS este prea veche. Încearcă din nou."
+            return "Location fix is too old. Please try again."
         }
         val accuracy = fix.accuracyMeters
         if (accuracy == null || accuracy.isNaN()) {
-            return "Acuratețea locației nu este disponibilă. Încearcă din nou."
+            return "Location accuracy is unavailable. Please try again."
         }
         if (accuracy > MAX_FIX_ACCURACY_METERS) {
-            return "Acuratețea locației e prea slabă (${accuracy.roundToInt()} m). Încearcă din nou."
+            return "Location accuracy is too low (${accuracy.roundToInt()} m). Please try again."
         }
         return null
     }
@@ -260,15 +260,15 @@ class MapViewModel(
                 questSource = catalog.source,
                 isLoading = false,
                 message = catalog.fallbackReason?.let(::fallbackMessage)
-                    ?: if (skipped > 0) "$skipped locuri ignorate: coordonate invalide." else it.message,
+                    ?: if (skipped > 0) "$skipped places skipped: invalid coordinates." else it.message,
             )
         }
     }
 
     private fun fallbackMessage(reason: FallbackReason): String = when (reason) {
-        FallbackReason.MISSING_API_KEY -> "Harta nu e configurată: afișăm sălile 18 GYM salvate local."
-        FallbackReason.REQUEST_FAILED -> "Azure Maps nu răspunde: afișăm sălile 18 GYM salvate local."
-        FallbackReason.NO_RESULTS -> "Nu s-au găsit săli 18 GYM: afișăm lista locală."
+        FallbackReason.MISSING_API_KEY -> "Map is not configured: showing local 18 GYM list."
+        FallbackReason.REQUEST_FAILED -> "Azure Maps is unreachable: showing local 18 GYM list."
+        FallbackReason.NO_RESULTS -> "Azure Maps returned no 18 GYM results: showing local list."
     }
 
     private fun cancelLocationWork() {
@@ -311,7 +311,7 @@ class MapViewModel(
                 completeQuest(
                     questId = session.questId,
                     verification = TaskCompletionEntity.VERIFICATION_DWELL_DEBUG,
-                    successMessage = { title -> "„$title” completat după $duration (debug)." },
+                    successMessage = { title -> "\"$title\" completed after $duration (debug)." },
                 )
             }
             else -> {
@@ -350,7 +350,7 @@ class MapViewModel(
                     }
                 }
                 .onFailure {
-                    _uiState.update { it.copy(message = "Nu am putut salva completarea. Încearcă din nou.") }
+                    _uiState.update { it.copy(message = "Could not save completion. Please try again.") }
                 }
             completingIds -= questId
         }

@@ -126,11 +126,11 @@ class DwellTimerTest {
     }
 
     @Test
-    fun `durations are written in Romanian words`() {
-        assertEquals("15 minute", formatDurationWords(DwellMode.REAL.requiredMillis))
-        assertEquals("10 secunde", formatDurationWords(DwellMode.DEMO.requiredMillis))
-        assertEquals("1 minut", formatDurationWords(60_000))
-        assertEquals("1 secundă", formatDurationWords(1_000))
+    fun `durations are written in English words`() {
+        assertEquals("15 minutes", formatDurationWords(DwellMode.REAL.requiredMillis))
+        assertEquals("10 seconds", formatDurationWords(DwellMode.DEMO.requiredMillis))
+        assertEquals("1 minute", formatDurationWords(60_000))
+        assertEquals("1 second", formatDurationWords(1_000))
     }
 
     @Test

@@ -25,8 +25,8 @@ class PreferencesViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val saved = listOf(
-        PreferenceItem("sport", "Sport", isEnabled = true),
-        PreferenceItem("citit", "Citit"),
+        PreferenceItem("sport", "Sports", isEnabled = true),
+        PreferenceItem("reading", "Reading"),
         PreferenceItem("custom-yoga", "Yoga", isEnabled = true),
     )
 
@@ -64,7 +64,7 @@ class PreferencesViewModelTest {
         with(viewModel.state()) {
             assertEquals(PreferencesMode.ONBOARDING, mode)
             assertFalse(isLoading)
-            assertEquals(listOf("Sport", "Citit", "Natură", "Plimbare", "Relaxare"), items.map { it.name })
+            assertEquals(listOf("Sports", "Reading", "Nature", "Walking", "Relaxation"), items.map { it.name })
             assertEquals(0, enabledCount)
             assertFalse(canContinue)
         }
@@ -103,7 +103,7 @@ class PreferencesViewModelTest {
 
         viewModel.onPreferenceToggled("sport")
 
-        assertTrue(viewModel.item("Sport").isEnabled)
+        assertTrue(viewModel.item("Sports").isEnabled)
         assertTrue(viewModel.state().canContinue)
     }
 
@@ -114,7 +114,7 @@ class PreferencesViewModelTest {
 
         viewModel.onPreferenceToggled("sport")
 
-        assertFalse(viewModel.item("Sport").isEnabled)
+        assertFalse(viewModel.item("Sports").isEnabled)
         assertFalse(viewModel.state().canContinue)
     }
 
@@ -174,7 +174,7 @@ class PreferencesViewModelTest {
     fun `duplicate name is rejected regardless of case`() = runTest {
         val viewModel = onboarding()
 
-        viewModel.add("sPoRt")
+        viewModel.add("sPoRtS")
 
         assertEquals(DefaultPreferences.items.size, viewModel.state().items.size)
         assertEquals(PreferenceNameError.DUPLICATE, viewModel.state().addDialog?.error)
@@ -183,10 +183,11 @@ class PreferencesViewModelTest {
     @Test
     fun `duplicate name is rejected without diacritics`() = runTest {
         val viewModel = onboarding()
+        viewModel.add("Café")
 
-        viewModel.add("natura")
+        viewModel.add("cafe")
 
-        assertEquals(1, viewModel.state().items.count { it.name.startsWith("Natur") })
+        assertEquals(1, viewModel.state().items.count { it.name.equals("Café", ignoreCase = true) })
         assertEquals(PreferenceNameError.DUPLICATE, viewModel.state().addDialog?.error)
     }
 
@@ -205,10 +206,10 @@ class PreferencesViewModelTest {
         val viewModel = onboarding()
         viewModel.onAddPreferenceClicked()
 
-        viewModel.onNewPreferenceNameChanged("Citit")
+        viewModel.onNewPreferenceNameChanged("Reading")
         assertEquals(PreferenceNameError.DUPLICATE, viewModel.state().addDialog?.error)
 
-        viewModel.onNewPreferenceNameChanged("Citit SF")
+        viewModel.onNewPreferenceNameChanged("Reading SF")
         assertNull(viewModel.state().addDialog?.error)
         assertTrue(viewModel.state().addDialog!!.canConfirm)
     }
@@ -241,9 +242,9 @@ class PreferencesViewModelTest {
     fun `deleting removes a default preference`() = runTest {
         val viewModel = onboarding()
 
-        viewModel.onPreferenceDeleted("citit")
+        viewModel.onPreferenceDeleted("reading")
 
-        assertTrue(viewModel.state().items.none { it.id == "citit" })
+        assertTrue(viewModel.state().items.none { it.id == "reading" })
         assertEquals(DefaultPreferences.items.size - 1, viewModel.state().items.size)
     }
 
@@ -262,9 +263,9 @@ class PreferencesViewModelTest {
         val viewModel = onboarding()
         viewModel.onPreferenceDeleted("sport")
 
-        viewModel.add("Sport")
+        viewModel.add("Sports")
 
-        assertTrue(viewModel.state().items.last().let { it.name == "Sport" && it.isEnabled })
+        assertTrue(viewModel.state().items.last().let { it.name == "Sports" && it.isEnabled })
     }
 
     // ---------- Onboarding: save ----------
@@ -273,16 +274,16 @@ class PreferencesViewModelTest {
     fun `continue saves the exact list and signals done`() = runTest {
         val repository = FakePreferencesRepository()
         val viewModel = onboarding(repository)
-        viewModel.onPreferenceToggled("natura")
-        viewModel.onPreferenceDeleted("citit")
+        viewModel.onPreferenceToggled("nature")
+        viewModel.onPreferenceDeleted("reading")
         viewModel.add("Box")
 
         viewModel.onContinue()
         advanceUntilIdle()
 
         val expected = DefaultPreferences.items
-            .filterNot { it.id == "citit" }
-            .map { if (it.id == "natura") it.copy(isEnabled = true) else it } +
+            .filterNot { it.id == "reading" }
+            .map { if (it.id == "nature") it.copy(isEnabled = true) else it } +
             PreferenceItem("custom-1", "Box", isEnabled = true)
         assertEquals(expected, repository.saved)
         assertTrue(viewModel.state().isDone)
@@ -361,10 +362,10 @@ class PreferencesViewModelTest {
     fun `toggling in profile enables save and toggling back disables it`() = runTest {
         val viewModel = profile()
 
-        viewModel.onPreferenceToggled("citit")
+        viewModel.onPreferenceToggled("reading")
         assertTrue(viewModel.state().canSave)
 
-        viewModel.onPreferenceToggled("citit")
+        viewModel.onPreferenceToggled("reading")
         assertFalse(viewModel.state().canSave)
     }
 
@@ -400,7 +401,7 @@ class PreferencesViewModelTest {
     @Test
     fun `a new change after saving hides the confirmation`() = runTest {
         val viewModel = profile()
-        viewModel.onPreferenceToggled("citit")
+        viewModel.onPreferenceToggled("reading")
         viewModel.onSaveChanges()
         advanceUntilIdle()
 
@@ -454,7 +455,7 @@ class PreferencesViewModelTest {
     fun `onboarding actions are ignored in profile mode`() = runTest {
         val repository = FakePreferencesRepository(saved)
         val viewModel = profile(repository)
-        viewModel.onPreferenceToggled("citit")
+        viewModel.onPreferenceToggled("reading")
 
         viewModel.onContinue()
         viewModel.onSkip()

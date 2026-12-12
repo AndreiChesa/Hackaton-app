@@ -59,12 +59,12 @@ fun formatElapsed(millis: Long): String {
     return String.format(Locale.US, "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
 }
 
-/** Formats duration in Romanian words, e.g. `15 minute`, `10 secunde`, `1 minut`. */
+/** Formats duration in English words, e.g. `15 minutes`, `10 seconds`, `1 minute`. */
 fun formatDurationWords(millis: Long): String {
     val seconds = millis.coerceAtLeast(0) / 1_000
     return when {
-        seconds >= 60 && seconds % 60 == 0L -> (seconds / 60).let { if (it == 1L) "1 minut" else "$it minute" }
-        seconds == 1L -> "1 secundă"
-        else -> "$seconds secunde"
+        seconds >= 60 && seconds % 60 == 0L -> (seconds / 60).let { if (it == 1L) "1 minute" else "$it minutes" }
+        seconds == 1L -> "1 second"
+        else -> "$seconds seconds"
     }
 }

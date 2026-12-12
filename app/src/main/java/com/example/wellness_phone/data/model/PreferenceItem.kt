@@ -9,10 +9,10 @@ data class PreferenceItem(
 /** Starter interests shown on first launch, all initially disabled. */
 object DefaultPreferences {
     val items: List<PreferenceItem> = listOf(
-        PreferenceItem(id = "sport", name = "Sport"),
-        PreferenceItem(id = "citit", name = "Citit"),
-        PreferenceItem(id = "natura", name = "Natură"),
-        PreferenceItem(id = "plimbare", name = "Plimbare"),
-        PreferenceItem(id = "relaxare", name = "Relaxare"),
+        PreferenceItem(id = "sport", name = "Sports"),
+        PreferenceItem(id = "reading", name = "Reading"),
+        PreferenceItem(id = "nature", name = "Nature"),
+        PreferenceItem(id = "walking", name = "Walking"),
+        PreferenceItem(id = "relaxation", name = "Relaxation"),
     )
 }

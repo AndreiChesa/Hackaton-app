@@ -115,7 +115,7 @@ class MapViewModelTest {
         assertEquals(1, locationProvider.requestCount)
         assertTrue(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
         assertEquals(TaskCompletionEntity.VERIFICATION_IM_HERE, repository.completedVerifications[gheorgheni.id])
-        assertTrue(vm.uiState.value.message!!.contains("completat"))
+        assertTrue(vm.uiState.value.message!!.contains("completed"))
     }
 
     @Test
@@ -155,7 +155,7 @@ class MapViewModelTest {
         advanceUntilIdle()
 
         assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
-        assertTrue(vm.uiState.value.message!!.contains("veche"))
+        assertTrue(vm.uiState.value.message!!.contains("too old"))
     }
 
     @Test
