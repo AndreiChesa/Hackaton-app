@@ -191,7 +191,8 @@ class MapViewModel(
 
     fun completeUserTaskManually(taskId: Long) {
         val task = _uiState.value.userTasks.firstOrNull { it.id == taskId } ?: return
-        if (task.isCompleted || !markingDoneIds.add(taskId)) return
+        // Tasks with a place must be completed on the Map tab within the geofence ("I'm here").
+        if (task.place != null || task.isCompleted || !markingDoneIds.add(taskId)) return
         viewModelScope.launch {
             try {
                 tasksRepository.completeTask(taskId, CompletionVerification.MANUAL)

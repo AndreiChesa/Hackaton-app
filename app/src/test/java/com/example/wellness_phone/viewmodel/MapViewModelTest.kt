@@ -532,4 +532,18 @@ class MapViewModelTest {
 
         assertFalse(vm.uiState.value.userTasks.single().isCompleted)
     }
+
+    @Test
+    fun `place-bound task cannot be completed manually from the tasks tab`() = runTest {
+        val vm = createViewModel()
+        vm.addPinAsTask(gheorgheni.id)
+        runCurrent()
+        val taskId = vm.uiState.value.userTasks.single().id
+
+        vm.completeUserTaskManually(taskId)
+        runCurrent()
+
+        assertFalse(vm.uiState.value.userTasks.single().isCompleted)
+        assertTrue(taskDao.completions.value.isEmpty())
+    }
 }
