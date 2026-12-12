@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.wellness_phone.R
+import com.example.wellness_phone.backend.Suggestion
 import com.example.wellness_phone.ui.theme.MapBackground
 import com.example.wellness_phone.ui.theme.NeonCyan
 import com.example.wellness_phone.ui.theme.NeonGreen
@@ -56,12 +57,16 @@ import com.example.wellness_phone.viewmodel.MapUiState
 import com.example.wellness_phone.viewmodel.UserTaskItem
 
 private val CardShape = RoundedCornerShape(18.dp)
+private const val DEFAULT_TASK_MINUTES = 15
 
 /** Tasks tab backed by Room's `tasks` and `task_completions` tables (#4, #12). */
 @Composable
 fun TasksScreen(
     state: MapUiState,
+    suggestions: List<Suggestion>,
+    onAddSuggestion: (Suggestion) -> Unit,
     onAddTask: (title: String, durationMinutes: Int) -> Unit,
+    onEditTask: (taskId: Long, title: String, durationMinutes: Int) -> Unit,
     onMarkDone: (taskId: Long) -> Unit,
     onArchiveTask: (taskId: Long) -> Unit,
     onOpenOnMap: (taskId: Long) -> Unit,
@@ -69,6 +74,7 @@ fun TasksScreen(
     header: @Composable () -> Unit = {},
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var taskBeingEdited by remember { mutableStateOf<UserTaskItem?>(null) }
 
     Box(
         modifier = modifier
@@ -83,12 +89,13 @@ fun TasksScreen(
         ) {
             // One item, so a switched-off streak (renders nothing) leaves no extra list spacing.
             item {
+                // Tasks done first, then the streak (#12).
                 Column {
-                    header()
                     TasksHeader(
                         state = state,
                         onAddClick = { showAddDialog = true },
                     )
+                    header()
                 }
             }
 
@@ -99,21 +106,42 @@ fun TasksScreen(
                     UserTaskCard(
                         task = task,
                         onMarkDone = { onMarkDone(task.id) },
+                        onEdit = { taskBeingEdited = task },
                         onArchive = { onArchiveTask(task.id) },
                         onOpenOnMap = { onOpenOnMap(task.id) },
                     )
                 }
             }
+
+            if (suggestions.isNotEmpty()) {
+                item { SuggestionsCard(suggestions, onAdd = onAddSuggestion) }
+            }
         }
     }
 
     if (showAddDialog) {
-        AddTaskDialog(
+        TaskDialog(
+            dialogTitle = stringResource(R.string.tasks_add_dialog_title),
+            confirmLabel = stringResource(R.string.add_pref_confirm),
             onConfirm = { title, duration ->
                 showAddDialog = false
                 onAddTask(title, duration)
             },
             onDismiss = { showAddDialog = false },
+        )
+    }
+
+    taskBeingEdited?.let { task ->
+        TaskDialog(
+            dialogTitle = stringResource(R.string.tasks_edit_dialog_title),
+            confirmLabel = stringResource(R.string.tasks_save),
+            initialTitle = task.title,
+            initialDurationMinutes = task.durationMinutes,
+            onConfirm = { title, duration ->
+                taskBeingEdited = null
+                onEditTask(task.id, title, duration)
+            },
+            onDismiss = { taskBeingEdited = null },
         )
     }
 }
@@ -149,7 +177,7 @@ private fun TasksHeader(
             }
         }
         Text(
-            text = stringResource(R.string.tasks_completed_count, state.activeTaskCount, state.completedTaskCount),
+            text = stringResource(R.string.tasks_completed_count, state.completedTaskCount, state.activeTaskCount),
             color = TextSecondary,
             fontSize = 15.sp,
         )
@@ -166,6 +194,7 @@ private fun TasksHeader(
 private fun UserTaskCard(
     task: UserTaskItem,
     onMarkDone: () -> Unit,
+    onEdit: () -> Unit,
     onArchive: () -> Unit,
     onOpenOnMap: () -> Unit,
 ) {
@@ -232,6 +261,9 @@ private fun UserTaskCard(
                     Text(stringResource(R.string.tasks_mark_done), color = NeonCyan, fontSize = 13.sp)
                 }
             }
+            TextButton(onClick = onEdit) {
+                Text(stringResource(R.string.tasks_edit), color = TextSecondary, fontSize = 13.sp)
+            }
             if (task.place != null) {
                 Text(
                     text = stringResource(R.string.tasks_view_on_map),
@@ -241,6 +273,57 @@ private fun UserTaskCard(
                     modifier = Modifier.clickable(onClick = onOpenOnMap),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SuggestionsCard(
+    suggestions: List<Suggestion>,
+    onAdd: (Suggestion) -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .border(1.dp, NeonMagenta.copy(alpha = 0.35f), CardShape)
+            .padding(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.tasks_suggestions_title),
+            color = NeonMagenta,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 3.sp,
+        )
+        suggestions.forEach { suggestion ->
+            SuggestionRow(suggestion, onAdd = { onAdd(suggestion) })
+        }
+    }
+}
+
+@Composable
+private fun SuggestionRow(
+    suggestion: Suggestion,
+    onAdd: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+            Text(suggestion.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = stringResource(R.string.tasks_suggestion_details, suggestion.durationMinutes, suggestion.description),
+                color = TextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+        }
+        IconButton(onClick = onAdd) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.tasks_suggestion_add_cd, suggestion.title),
+                tint = NeonCyan,
+            )
         }
     }
 }
@@ -265,12 +348,16 @@ private fun EmptyTasksCard() {
 }
 
 @Composable
-private fun AddTaskDialog(
+private fun TaskDialog(
+    dialogTitle: String,
+    confirmLabel: String,
     onConfirm: (title: String, durationMinutes: Int) -> Unit,
     onDismiss: () -> Unit,
+    initialTitle: String = "",
+    initialDurationMinutes: Int = DEFAULT_TASK_MINUTES,
 ) {
-    var title by remember { mutableStateOf("") }
-    var durationText by remember { mutableStateOf("15") }
+    var title by remember { mutableStateOf(initialTitle) }
+    var durationText by remember { mutableStateOf(initialDurationMinutes.toString()) }
     val duration = durationText.toIntOrNull()
     val canConfirm = title.trim().isNotEmpty() && duration != null && duration > 0
 
@@ -279,7 +366,7 @@ private fun AddTaskDialog(
         containerColor = SheetBackground,
         titleContentColor = Color.White,
         textContentColor = TextSecondary,
-        title = { Text(stringResource(R.string.tasks_add_dialog_title), fontWeight = FontWeight.Bold) },
+        title = { Text(dialogTitle, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -300,8 +387,8 @@ private fun AddTaskDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(title, duration ?: 15) }, enabled = canConfirm) {
-                Text(stringResource(R.string.add_pref_confirm), color = if (canConfirm) NeonCyan else TextSecondary)
+            TextButton(onClick = { onConfirm(title, duration ?: DEFAULT_TASK_MINUTES) }, enabled = canConfirm) {
+                Text(confirmLabel, color = if (canConfirm) NeonCyan else TextSecondary)
             }
         },
         dismissButton = {
