@@ -15,7 +15,10 @@
     <string name="profile_grid_title">When you use your chosen apps</string>
     <string name="profile_review_title">Weekly check-in</string>
     <string name="profile_review_text">Five quick questions about your week, then your weekly review and one plan for next week.</string>
-    <string name="profile_review_open">Open weekly check-in</string>
+    <string name="profile_review_open">Start weekly check-in</string>
+    <string name="profile_review_see">See your weekly review</string>
+    <string name="profile_review_done">Done this week</string>
+    <string name="profile_review_not_yet">Not done yet this week</string>
     <string name="profile_heads_up">Heads-up</string>
     <string name="profile_heads_up_text">A notification shortly before an hour when time on your chosen apps usually stretches out. At most one a day.</string>
     <string name="profile_pause_screen">Pause screen</string>

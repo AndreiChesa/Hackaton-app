@@ -30,6 +30,7 @@ fun ProfileScreen(
     onSwitch: (Feature, Boolean) -> Unit,
     grid: RiskGrid,
     windows: List<RiskyWindow>,
+    weeklyCheckInDone: Boolean,
     onOpenWeeklyReview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -39,7 +40,7 @@ fun ProfileScreen(
     ) {
         ProfileSection(R.string.profile_features_title) { FeatureSwitches(settings, onSwitch) }
         ProfileSection(R.string.profile_grid_title) { RiskHeatGrid(grid, windows) }
-        ProfileSection(R.string.profile_review_title) { WeeklyReviewEntry(onOpenWeeklyReview) }
+        ProfileSection(R.string.profile_review_title) { WeeklyReviewEntry(weeklyCheckInDone, onOpenWeeklyReview) }
     }
 }
 
@@ -52,11 +53,13 @@ private fun ProfileSection(@StringRes title: Int, content: @Composable () -> Uni
 }
 
 @Composable
-private fun WeeklyReviewEntry(onOpen: () -> Unit) {
+private fun WeeklyReviewEntry(done: Boolean, onOpen: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.profile_review_text), style = MaterialTheme.typography.bodyMedium)
+        val status = if (done) R.string.profile_review_done else R.string.profile_review_not_yet
+        Text(stringResource(status), style = MaterialTheme.typography.titleSmall)
         Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.profile_review_open))
+            Text(stringResource(if (done) R.string.profile_review_see else R.string.profile_review_open))
         }
     }
 }
@@ -81,6 +84,7 @@ private fun ProfileScreenPreview() {
             onSwitch = { _, _ -> },
             grid = grid,
             windows = topRiskyWindows(grid),
+            weeklyCheckInDone = false,
             onOpenWeeklyReview = {},
         )
     }
