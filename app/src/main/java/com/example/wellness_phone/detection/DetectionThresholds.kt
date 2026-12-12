@@ -18,6 +18,8 @@ object DetectionThresholds {
     // Onboarding asks for a bedtime (20:00 to 03:59); wind-down starts this long before it.
     const val EARLIEST_BEDTIME_HOUR = 20
     val WIND_DOWN_LEAD: Duration = Duration.ofMinutes(60)
+    // The home screen shows the dusk header in this stretch before wind-down starts.
+    val DUSK_HOUR_LEAD: Duration = Duration.ofMinutes(60)
     val BEDTIME_CHOICE_STEP: Duration = Duration.ofMinutes(15)
     val DEFAULT_BEDTIME: LocalTime = LocalTime.of(23, 30)
 

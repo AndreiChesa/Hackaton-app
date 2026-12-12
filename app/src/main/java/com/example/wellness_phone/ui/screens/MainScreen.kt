@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wellness_phone.ui.components.NeonBottomBar
+import com.example.wellness_phone.ui.home.DuskHourHeader
 import com.example.wellness_phone.ui.profile.ProfileRoute
 import com.example.wellness_phone.ui.streak.StreakRoute
 import com.example.wellness_phone.ui.theme.MapBackground
@@ -91,7 +92,10 @@ fun MainScreen(
                 when (MainTab.entries[page]) {
                     MainTab.TASKS -> TasksScreen(
                         state = mapState,
-                        header = { StreakRoute() },
+                        header = {
+                            DuskHourHeader()
+                            StreakRoute()
+                        },
                         onAddTask = mapViewModel::addUserTask,
                         onMarkDone = mapViewModel::completeUserTaskManually,
                         onArchiveTask = mapViewModel::archiveUserTask,

@@ -10,17 +10,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.wellness_phone.R
+import com.example.wellness_phone.ui.theme.ExtendedTheme
+
+private val STATUS_SPACING = 8.dp
+private val STATUS_ICON_SIZE = 18.dp
 
 private data class PermissionText(@param:StringRes val title: Int, @param:StringRes val why: Int)
 
@@ -91,15 +100,24 @@ private fun PermissionRow(
         Column(modifier = Modifier.fillMaxWidth().padding(ITEM_SPACING), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
             Text(stringResource(text.title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(text.why), style = MaterialTheme.typography.bodyMedium)
-            if (granted) {
-                Text(stringResource(R.string.onboarding_permission_granted), style = MaterialTheme.typography.labelLarge)
-            } else {
-                PermissionButtons(kind in state.skippedPermissions, onAllow, onSkip)
-            }
+            PermissionStatus(granted)
+            if (!granted) PermissionButtons(kind in state.skippedPermissions, onAllow, onSkip)
             if (!granted && kind in RESTRICTABLE_PERMISSIONS) {
                 RestrictedHelp(kind in state.restrictedHelpShown, onCannotEnable)
             }
         }
+    }
+}
+
+// Icon and words carry the state; "not allowed yet" stays neutral, never red.
+@Composable
+private fun PermissionStatus(granted: Boolean) {
+    val tone = if (granted) ExtendedTheme.colors.success else MaterialTheme.colorScheme.onSurfaceVariant
+    val icon = if (granted) R.drawable.ic_check_circle else R.drawable.ic_circle_outline
+    val label = if (granted) R.string.onboarding_permission_granted else R.string.onboarding_permission_not_granted
+    Row(horizontalArrangement = Arrangement.spacedBy(STATUS_SPACING), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icon), contentDescription = null, tint = tone, modifier = Modifier.size(STATUS_ICON_SIZE))
+        Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = tone)
     }
 }
 

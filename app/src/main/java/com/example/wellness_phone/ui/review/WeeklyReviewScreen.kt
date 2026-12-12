@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
@@ -45,6 +46,8 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.backend.ContractLimits
 import com.example.wellness_phone.backend.WeeklyReviewResponse
+import com.example.wellness_phone.ui.theme.DuskHeader
+import com.example.wellness_phone.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -124,8 +127,10 @@ private fun Context.findActivity(): ComponentActivity = when (this) {
 
 @Composable
 private fun LoadingRow() {
+    // The spinner loops forever, so it is left out when the system asks for no animations; the words say it is loading.
+    val reducedMotion = rememberReducedMotion()
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator()
+        if (!reducedMotion) CircularProgressIndicator()
         Text(stringResource(R.string.review_loading), style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -154,6 +159,7 @@ private fun QuestionCard(question: CheckInQuestion, selected: Int?, onSelect: (I
                         selected = value == selected,
                         onClick = { onSelect(value) },
                         shape = SegmentedButtonDefaults.itemShape(index, values.size),
+                        colors = answerColors(),
                         icon = {},
                     ) { Text(value.toString()) }
                 }
@@ -166,8 +172,18 @@ private fun QuestionCard(question: CheckInQuestion, selected: Int?, onSelect: (I
     }
 }
 
+// The chosen answer is filled teal and the others are outlined, so the choice still shows on a gray screen.
+@Composable
+private fun answerColors() = SegmentedButtonDefaults.colors(
+    activeContainerColor = MaterialTheme.colorScheme.primary,
+    activeContentColor = MaterialTheme.colorScheme.onPrimary,
+    activeBorderColor = MaterialTheme.colorScheme.primary,
+    inactiveContainerColor = Color.Transparent,
+)
+
 @Composable
 private fun ReviewStepContent(state: WeeklyReviewState, onPlan: () -> Unit) {
+    DuskHeader(stringResource(R.string.review_milestone), icon = R.drawable.ic_flag)
     state.lastWeekPlan?.let {
         Text(stringResource(R.string.review_last_week_plan, it), style = MaterialTheme.typography.bodyLarge)
     }
@@ -222,7 +238,7 @@ private fun LocalReview(tasksDone: Int?) {
 private fun ReviewCard(title: String, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
