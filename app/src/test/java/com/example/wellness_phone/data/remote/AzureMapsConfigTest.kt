@@ -29,7 +29,7 @@ class AzureMapsConfigTest {
 
     @Test
     fun `dark style uses the grayscale dark tileset with attribution`() {
-        val style = AzureMapsConfig.darkStyleJson()
+        val style = AzureMapsConfig.darkStyleJson("#121318")
 
         assertTrue(style.contains(AzureMapsConfig.DARK_BASE_TILESET))
         assertTrue(style.contains(AzureMapsConfig.ATTRIBUTION))
@@ -37,7 +37,7 @@ class AzureMapsConfigTest {
 
     @Test
     fun `style and urls never contain a subscription key`() {
-        val style = AzureMapsConfig.darkStyleJson()
+        val style = AzureMapsConfig.darkStyleJson("#121318")
 
         assertFalse(style.contains("subscription-key"))
         assertFalse(AzureMapsConfig.tileUrl("any").contains("subscription-key"))

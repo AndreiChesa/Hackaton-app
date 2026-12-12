@@ -56,4 +56,6 @@ Starting points to tune on a device:
 - Min zoom about 12.
 - Pin: teal `#8FB7B8` circle about 22 dp inside a 48 dp touch target, dark `#14181A` halo and dark glyph.
 - Selected pin: 1.3× larger with an off-white `#F2EDE4` fill.
+- Completed pin: a hollow teal ring (dark fill), so done and to-do differ by shape, not only colour.
+- The values live in `ui/components/MapLook.kt`.
 - No pulsing or other endless animation.

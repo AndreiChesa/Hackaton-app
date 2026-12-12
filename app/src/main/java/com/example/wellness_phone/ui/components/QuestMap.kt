@@ -1,6 +1,7 @@
 package com.example.wellness_phone.ui.components
 
 import android.graphics.RectF
+import android.view.Gravity
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -31,6 +33,7 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.maps.UiSettings
 import org.maplibre.android.module.http.HttpRequestUtil
 
 /** Default centre until the places load: central Cluj. */
@@ -41,6 +44,7 @@ private const val DEFAULT_ZOOM = 12.4
 private const val RECENTER_ZOOM = 15.5
 private const val SINGLE_QUEST_ZOOM = 14.5
 private const val CAMERA_ANIMATION_MS = 800
+private val ATTRIBUTION_TOP = 72.dp
 
 /**
  * Lets the UI move the camera (the My location button, a task from the list) without holding the map.
@@ -123,9 +127,7 @@ fun QuestMap(
     var style by remember(mapView) { mutableStateOf<Style?>(null) }
 
     DisposableEffect(mapView) {
-        val margin = with(density) { 16.dp.roundToPx() }
         val touchRadius = with(density) { 24.dp.toPx() }
-        val topInset = safeInsets.getTop(density)
 
         mapView.getMapAsync { map ->
             map.cameraPosition = CameraPosition.Builder()
@@ -133,14 +135,15 @@ fun QuestMap(
                 .zoom(DEFAULT_ZOOM)
                 .build()
             mapState.map = map // after centring on Cluj, so a pending request wins
+            map.setMinZoomPreference(MapLook.MIN_ZOOM)
             map.uiSettings.apply {
                 isLogoEnabled = false
                 isTiltGesturesEnabled = false
-                // The map ends above the tab bar, so the bottom only needs the normal margin.
-                setAttributionMargins(margin, 0, 0, margin)
-                setCompassMargins(0, topInset + margin * 4, margin, 0)
+                attributionGravity = Gravity.TOP or Gravity.END
+                setAttributionTintColor(MapLook.attributionTint)
             }
-            map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson())) { loaded ->
+            map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(MapLook.canvasHex))) { loaded ->
+                MapLook.applyBaseLook(loaded)
                 QuestMapLayers.install(loaded)
                 style = loaded
             }
@@ -148,7 +151,7 @@ fun QuestMap(
                 val point = map.projection.toScreenLocation(latLng)
                 val box = RectF(point.x - touchRadius, point.y - touchRadius, point.x + touchRadius, point.y + touchRadius)
                 val questId = map
-                    .queryRenderedFeatures(box, QuestMapLayers.QUEST_PIN_LAYER, QuestMapLayers.QUEST_GLOW_LAYER)
+                    .queryRenderedFeatures(box, QuestMapLayers.QUEST_PIN_LAYER)
                     .firstOrNull { it.hasProperty(QuestMapLayers.PROP_ID) }
                     ?.getStringProperty(QuestMapLayers.PROP_ID)
                 questId?.let(currentOnQuestClick)
@@ -175,11 +178,24 @@ fun QuestMap(
             mapState.fitToQuestsOnce(quests, padding)
         }
     }
+    // The top inset is often still 0 when the map is created, so the top controls are placed again once it is known.
+    val topInset = safeInsets.getTop(density)
+    LaunchedEffect(style, topInset) {
+        mapState.map?.uiSettings?.let { placeTopControls(it, topInset, density) }
+    }
     LaunchedEffect(style, userLocation) {
         style?.let { QuestMapLayers.updateUserLocation(it, userLocation) }
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
+}
+
+// Attribution sits top right under the chip row, so the place sheet and the My location button never cover it.
+private fun placeTopControls(settings: UiSettings, topInset: Int, density: Density) {
+    val margin = with(density) { 16.dp.roundToPx() }
+    val attributionTop = topInset + with(density) { ATTRIBUTION_TOP.roundToPx() }
+    settings.setAttributionMargins(0, attributionTop, margin, 0)
+    settings.setCompassMargins(0, attributionTop + margin * 3, margin, 0)
 }
 
 /**
