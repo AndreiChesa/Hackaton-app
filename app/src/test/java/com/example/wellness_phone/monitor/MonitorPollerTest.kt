@@ -21,7 +21,6 @@ import com.example.wellness_phone.nudge.AppOpenTracker
 import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.nudge.Nudge
 import com.example.wellness_phone.nudge.NudgeDetector
-import com.example.wellness_phone.nudge.NudgeSnooze
 import com.example.wellness_phone.nudge.riskyHourText
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.runBlocking
@@ -69,7 +68,7 @@ class MonitorPollerTest {
             prefs, usage, settings, LearnedRiskyWindows(usage, settings, clock), clock, DemoTaskSeeder(database, prefs, clock),
         )
         val detector = NudgeDetector(
-            usage, NudgeRepository(database.nudgeDao()), DefaultNudgeSettings, NudgeSnooze(), AppOpenTracker(), ZONE,
+            usage, NudgeRepository(database.nudgeDao()), DefaultNudgeSettings, AppOpenTracker(), ZONE, app.resources,
         ) { "YouTube" }
         poller = MonitorPoller(
             recorder = UsageRecorder(usage, ZONE, ::readSystemEvents),
@@ -108,7 +107,7 @@ class MonitorPollerTest {
         val nudge = shownNudges.single()
         assertEquals(YOUTUBE, nudge.packageName)
         assertEquals(FlagReason.RISKY_HOUR, nudge.reason)
-        assertEquals(riskyHourText(21), nudge.reasonText)
+        assertEquals(riskyHourText(RuntimeEnvironment.getApplication().resources, 21), nudge.reasonText)
         assertEquals(YOUTUBE, reportedForeground)
     }
 

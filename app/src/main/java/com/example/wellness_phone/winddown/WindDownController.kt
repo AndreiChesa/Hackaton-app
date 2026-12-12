@@ -3,6 +3,8 @@ package com.example.wellness_phone.winddown
 import com.example.wellness_phone.detection.RiskyWindow
 import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.detection.windDownSince
+import com.example.wellness_phone.monitor.logLoopFailure
+import com.example.wellness_phone.monitor.runLoopStep
 import com.example.wellness_phone.nudge.NudgeSettingsSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +14,7 @@ import java.time.Clock
 import java.time.LocalTime
 
 private const val CHECK_INTERVAL_MS = 60_000L
+private const val TAG = "WindDown"
 
 /** Color correction values: enabled flag and mode. */
 data class GrayscaleValues(val enabled: Int, val mode: Int)
@@ -27,11 +30,13 @@ interface GrayscaleSetting {
 
 interface DndRules {
     fun hasAccess(): Boolean
-    fun activate(state: DisplayState)
+
+    /** Switches the app's rules to [state] and says what they now do to the phone; nothing without access. */
+    fun activate(state: DisplayState): AppliedEffects
 }
 
 fun interface WindDownNotice {
-    fun show(text: NoticeText?)
+    fun show(facts: NoticeFacts?)
 }
 
 /** Survives a process restart, so grayscale is restored even if the app was killed while it was on. */
@@ -60,8 +65,9 @@ class WindDownController(
     val state: StateFlow<DisplayState> = current.asStateFlow()
 
     suspend fun runWhile(active: () -> Boolean) {
+        val onFailure = logLoopFailure(TAG)
         while (active()) {
-            update()
+            runLoopStep(onFailure) { update() }
             delay(CHECK_INTERVAL_MS)
         }
     }
@@ -96,19 +102,20 @@ class WindDownController(
 
     @Synchronized
     private fun apply(decision: Decision, windDown: LocalTime?) {
-        applyGrayscale(wanted = decision.state != DisplayState.NONE)
+        val grayWritten = applyGrayscale(wanted = decision.state != DisplayState.NONE)
         if (decision != lastApplied) {
-            dnd.activate(decision.state)
-            notice.show(windDown?.let { windDownNoticeText(decision, it) })
+            val ruleEffects = dnd.activate(decision.state)
+            val applied = ruleEffects.copy(gray = ruleEffects.gray || grayWritten)
+            notice.show(windDown?.let { noticeFacts(decision, it, applied) })
             lastApplied = decision
         }
         current.value = decision.state
     }
 
     // Saves the user's values only on the way in and writes them back only on the way out, so repeated calls
-    // change nothing and a grayscale the user had on stays on.
-    private fun applyGrayscale(wanted: Boolean) {
-        if (!grayscale.canWrite()) return
+    // change nothing and a grayscale the user had on stays on. True when the screen is gray through this setting.
+    private fun applyGrayscale(wanted: Boolean): Boolean {
+        if (!grayscale.canWrite()) return false
         val saved = memory.savedGrayscale
         if (wanted && saved == null) {
             memory.savedGrayscale = grayscale.read()
@@ -117,6 +124,7 @@ class WindDownController(
             grayscale.write(saved)
             memory.savedGrayscale = null
         }
+        return wanted
     }
 
     private suspend fun endWindDown(marks: EndMarks): EndMarks {

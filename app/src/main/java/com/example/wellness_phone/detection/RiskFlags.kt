@@ -1,11 +1,11 @@
 package com.example.wellness_phone.detection
 
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 
 // Declaration order is the priority when several reasons hold at once. OPENED is a plain open with no risk reason.
+// OVER_BUDGET is never raised any more (the step-down budget was cut in issue #1); it stays so logged rows still parse.
 enum class FlagReason { AFTER_WIND_DOWN, OVER_BUDGET, RISKY_HOUR, LONG_SESSION, OPENED }
 
 data class RiskFlag(val packageName: String, val at: Instant, val reason: FlagReason)
@@ -13,8 +13,8 @@ data class RiskFlag(val packageName: String, val at: Instant, val reason: FlagRe
 data class DetectionInput(
     val intervals: List<ForegroundInterval>,
     val tagged: Set<String>,
-    val windDown: LocalTime,
-    val dailyBudget: Duration,
+    // Null while wind-down is switched off, so it is never a reason.
+    val windDown: LocalTime?,
     val riskyWindows: List<RiskyWindow> = emptyList(),
     val existingFlags: List<RiskFlag>,
 )
@@ -45,20 +45,10 @@ private fun RiskFlag.isFor(packageName: String, reason: FlagReason) =
 
 private fun activeReasonStarts(input: DetectionInput, now: Instant, zone: ZoneId): Map<FlagReason, Instant> =
     buildMap {
-        windDownSince(now, input.windDown, zone)?.let { put(FlagReason.AFTER_WIND_DOWN, it) }
-        budgetExceededAt(input, now, zone)?.let { put(FlagReason.OVER_BUDGET, it) }
+        input.windDown?.let { windDownSince(now, it, zone) }?.let { put(FlagReason.AFTER_WIND_DOWN, it) }
         riskyHourSince(input.riskyWindows, now, zone)?.let { put(FlagReason.RISKY_HOUR, it) }
         longSessionSince(input, now)?.let { put(FlagReason.LONG_SESSION, it) }
     }
-
-private fun budgetExceededAt(input: DetectionInput, now: Instant, zone: ZoneId): Instant? {
-    val dayStart = usageDayStart(now, zone)
-    return input.intervals
-        .filter { it.packageName in input.tagged }
-        .mapNotNull { it.clippedTo(dayStart, now) }
-        .sortedBy { it.start }
-        .instantWhenTotalReaches(input.dailyBudget)
-}
 
 private fun riskyHourSince(windows: List<RiskyWindow>, now: Instant, zone: ZoneId): Instant? =
     windows.mapNotNull { it.activeSince(now, zone) }.minOrNull()

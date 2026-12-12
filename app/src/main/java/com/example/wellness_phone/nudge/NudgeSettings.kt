@@ -1,13 +1,13 @@
 package com.example.wellness_phone.nudge
 
-import java.time.Duration
 import java.time.LocalTime
 
 data class NudgeSettings(
     val enabled: Boolean,
     val taggedApps: Set<String>,
     val windDown: LocalTime,
-    val dailyBudget: Duration,
+    // The Profile switch: while it is off, the pause screen never gives the wind-down reason.
+    val windDownEnabled: Boolean = true,
     // The if-then plan from the weekly review (#18), shown on the pause screen.
     val ifThenPlan: String? = null,
 )
@@ -30,6 +30,5 @@ object DefaultNudgeSettings : NudgeSettingsSource {
         enabled = true,
         taggedApps = DEFAULT_TAGGED_APP_NAMES.keys,
         windDown = LocalTime.of(22, 30),
-        dailyBudget = Duration.ofMinutes(60),
     )
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher sun on its horizon, one colour; the system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,14A7,7 0,0 1,19 14Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,16h18a1,1 0,0 1,0 2h-18a1,1 0,0 1,0 -2z" />
+</vector>

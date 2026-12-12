@@ -13,7 +13,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -47,14 +46,14 @@ class StoredNudgeSettingsTest {
     fun storedValuesReplaceDefaults() = runBlocking {
         repository.setTaggedApps(listOf(TaggedAppEntity("app.a", "A")))
         repository.updateSettings {
-            it.copy(windDownTime = "23:15", dailyBudgetMinutes = 45, nudgesEnabled = false)
+            it.copy(windDownTime = "23:15", windDownEnabled = false, nudgesEnabled = false)
         }
 
         val expected = NudgeSettings(
             enabled = false,
             taggedApps = setOf("app.a"),
             windDown = LocalTime.of(23, 15),
-            dailyBudget = Duration.ofMinutes(45),
+            windDownEnabled = false,
         )
         assertEquals(expected, source.current())
     }

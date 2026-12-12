@@ -6,9 +6,14 @@ import com.example.wellness_phone.detection.at
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import java.time.DayOfWeek
 
+@RunWith(RobolectricTestRunner::class)
 class HeadsUpPlannerTest {
+    private val res = RuntimeEnvironment.getApplication().resources
     private val mondayEvening = RiskyWindow(DayOfWeek.MONDAY, 21, 22, peakMinutes = 34.0)
     private val windows = listOf(mondayEvening)
 
@@ -42,14 +47,14 @@ class HeadsUpPlannerTest {
     @Test
     fun copyNamesRoundedMinutesAndHours() {
         assertEquals(
-            "You usually spend ~35 min on your apps between 21:00 and 22:00.",
-            headsUpText(mondayEvening),
+            "You usually spend about 35 min on your chosen apps between 21:00 and 22:00.",
+            headsUpText(res, mondayEvening),
         )
     }
 
     @Test
     fun copyWrapsMidnight() {
         val late = RiskyWindow(DayOfWeek.FRIDAY, 22, 24, peakMinutes = 41.0)
-        assertEquals("You usually spend ~40 min on your apps between 22:00 and 00:00.", headsUpText(late))
+        assertEquals("You usually spend about 40 min on your chosen apps between 22:00 and 00:00.", headsUpText(res, late))
     }
 }

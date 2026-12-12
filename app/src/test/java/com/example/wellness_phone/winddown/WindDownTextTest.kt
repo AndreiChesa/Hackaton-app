@@ -2,30 +2,65 @@ package com.example.wellness_phone.winddown
 
 import com.example.wellness_phone.detection.RiskyWindow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import java.time.DayOfWeek
 import java.time.LocalTime
 
+@RunWith(RobolectricTestRunner::class)
 class WindDownTextTest {
+    private val res = RuntimeEnvironment.getApplication().resources
     private val windDown = LocalTime.of(22, 30)
+    private val grayAndQuiet = AppliedEffects(gray = true, quiet = true)
+    private val window = RiskyWindow(DayOfWeek.MONDAY, 19, 21, 30.0)
+
+    private fun text(decision: Decision, applied: AppliedEffects) =
+        noticeFacts(decision, windDown, applied)?.let { windDownNoticeText(res, it) }
 
     @Test
-    fun noneHasNoNotice() = assertNull(windDownNoticeText(NO_DISPLAY_CHANGE, windDown))
+    fun noneHasNoNotice() = assertNull(text(NO_DISPLAY_CHANGE, grayAndQuiet))
 
     @Test
     fun windDownSaysWhyAndEndsForTonight() {
-        val text = windDownNoticeText(Decision(DisplayState.WIND_DOWN), windDown)!!
+        val text = text(Decision(DisplayState.WIND_DOWN), grayAndQuiet)!!
         assertTrue(text.body.contains("22:30"))
+        assertTrue(text.body.contains("gray and notifications are quiet until 04:00"))
         assertEquals("Turn off for tonight", text.action)
     }
 
     @Test
-    fun riskyHourSaysUntilWhenAndEndsNow() {
-        val window = RiskyWindow(DayOfWeek.MONDAY, 19, 21, 30.0)
-        val text = windDownNoticeText(Decision(DisplayState.RISKY_HOUR, window), windDown)!!
+    fun windDownWithNothingAppliedPostsNoNotice() {
+        assertNull(text(Decision(DisplayState.WIND_DOWN), AppliedEffects.NOTHING))
+    }
+
+    @Test
+    fun windDownOnlyGrayDoesNotClaimQuietNotifications() {
+        val body = text(Decision(DisplayState.WIND_DOWN), AppliedEffects(gray = true, quiet = false))!!.body
+        assertTrue(body.contains("the screen is gray until 04:00"))
+        assertFalse(body.contains("quiet"))
+    }
+
+    @Test
+    fun windDownOnlyQuietDoesNotClaimGray() {
+        val body = text(Decision(DisplayState.WIND_DOWN), AppliedEffects(gray = false, quiet = true))!!.body
+        assertTrue(body.contains("notifications are quiet"))
+        assertFalse(body.contains("gray"))
+    }
+
+    @Test
+    fun usualHoursSaysUntilWhenAndEndsNow() {
+        val text = text(Decision(DisplayState.RISKY_HOUR, window), AppliedEffects(gray = true, quiet = false))!!
         assertTrue(text.body.contains("until 21:00"))
         assertEquals("Turn off now", text.action)
+    }
+
+    @Test
+    fun usualHoursWithoutGrayPostsNoNotice() {
+        assertNull(text(Decision(DisplayState.RISKY_HOUR, window), AppliedEffects(gray = false, quiet = true)))
     }
 }

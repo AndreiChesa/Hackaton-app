@@ -20,6 +20,11 @@ class MainViewModel(initialTab: MainTab = MainTab.TASKS) : ViewModel() {
         _selectedTab.value = tab
     }
 
+    /** A notification, the pause screen or the Do Not Disturb settings asked for this tab. */
+    fun showTabFromIntent(tab: MainTab) {
+        _selectedTab.value = tab
+    }
+
     fun onTaskOpened() {
         _selectedTab.value = MainTab.MAP
     }

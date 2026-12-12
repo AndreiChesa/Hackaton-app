@@ -5,7 +5,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 
-// In memory like NudgeSnooze: after a process restart the first poll counts as an open, which only means one extra pause.
+// Kept in memory: after a process restart the first poll counts as an open, which only means one extra pause.
 class AppOpenTracker {
     private val lastSeen = ConcurrentHashMap<String, Instant>()
 

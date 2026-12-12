@@ -67,4 +67,13 @@ class MainViewModelTest {
     fun `a different initial tab can be set`() {
         assertEquals(MainTab.PROFILE, MainViewModel(initialTab = MainTab.PROFILE).selectedTab.value)
     }
+
+    @Test
+    fun `a tab asked for by an intent is shown`() {
+        viewModel.onTabSelected(MainTab.MAP)
+
+        viewModel.showTabFromIntent(MainTab.TASKS)
+
+        assertEquals(MainTab.TASKS, viewModel.selectedTab.value)
+    }
 }

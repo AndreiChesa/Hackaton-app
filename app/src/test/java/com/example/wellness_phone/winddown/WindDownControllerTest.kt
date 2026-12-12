@@ -26,11 +26,13 @@ internal class FakeGrayscale(var values: GrayscaleValues, var writable: Boolean 
     }
 }
 
-internal class FakeDnd : DndRules {
+internal class FakeDnd(var access: Boolean = true) : DndRules {
     val applied = mutableListOf<DisplayState>()
-    override fun hasAccess() = true
-    override fun activate(state: DisplayState) {
+    override fun hasAccess() = access
+    override fun activate(state: DisplayState): AppliedEffects {
         applied += state
+        if (!access || state == DisplayState.NONE) return AppliedEffects.NOTHING
+        return AppliedEffects(gray = true, quiet = state == DisplayState.WIND_DOWN)
     }
 }
 
@@ -43,7 +45,7 @@ class WindDownControllerTest {
     private val clock = MovableClock(Clock.fixed(at("12:00"), ZONE))
     private val memory = FakeMemory()
     private val dnd = FakeDnd()
-    private val notices = mutableListOf<NoticeText?>()
+    private val notices = mutableListOf<NoticeFacts?>()
     private val evening = RiskyWindow(DayOfWeek.MONDAY, 19, 21, 30.0)
 
     private fun controller(
@@ -180,5 +182,28 @@ class WindDownControllerTest {
         controller.update()
         assertEquals(DisplayState.NONE, controller.state.value)
         assertEquals(USER_OFF, grayscale.values)
+    }
+
+    @Test
+    fun noGrayscaleAndNoDndAccessPostsNoNotice() = runBlocking {
+        dnd.access = false
+        moveTo(at("22:30"))
+        controller(FakeGrayscale(USER_OFF, writable = false)).update()
+        assertNull(notices.single())
+    }
+
+    @Test
+    fun grayscaleWithoutDndAccessIsToldAsGrayOnly() = runBlocking {
+        dnd.access = false
+        moveTo(at("22:30"))
+        controller(FakeGrayscale(USER_OFF)).update()
+        assertEquals(AppliedEffects(gray = true, quiet = false), notices.single()?.applied)
+    }
+
+    @Test
+    fun dndWithoutGrayscaleIsToldAsGrayAndQuiet() = runBlocking {
+        moveTo(at("22:30"))
+        controller(FakeGrayscale(USER_OFF, writable = false)).update()
+        assertEquals(AppliedEffects(gray = true, quiet = true), notices.single()?.applied)
     }
 }

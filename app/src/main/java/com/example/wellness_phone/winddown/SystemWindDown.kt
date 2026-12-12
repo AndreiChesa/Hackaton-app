@@ -21,8 +21,10 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import com.example.wellness_phone.AppLaunch
 import com.example.wellness_phone.MainActivity
 import com.example.wellness_phone.NotificationIds
+import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -67,14 +69,23 @@ class SystemDndRules(private val context: Context, private val prefs: SharedPref
 
     override fun hasAccess() = manager.isNotificationPolicyAccessGranted
 
-    override fun activate(state: DisplayState) {
-        if (!hasAccess()) return
-        try {
+    override fun activate(state: DisplayState): AppliedEffects {
+        if (!hasAccess()) return AppliedEffects.NOTHING
+        return try {
             setRule(WIND_DOWN_RULE_KEY, on = state == DisplayState.WIND_DOWN) { windDownRule() }
             setRule(RISKY_RULE_KEY, on = state == DisplayState.RISKY_HOUR) { riskyHourRule() }
+            ruleEffects(state)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Do Not Disturb rule not applied", e)
+            AppliedEffects.NOTHING
         }
+    }
+
+    // Both rules carry the grayscale device effect; only the evening one quiets notifications.
+    private fun ruleEffects(state: DisplayState) = when (state) {
+        DisplayState.NONE -> AppliedEffects.NOTHING
+        DisplayState.WIND_DOWN -> AppliedEffects(gray = true, quiet = true)
+        DisplayState.RISKY_HOUR -> AppliedEffects(gray = true, quiet = false)
     }
 
     private fun setRule(key: String, on: Boolean, build: () -> AutomaticZenRule) {
@@ -86,7 +97,7 @@ class SystemDndRules(private val context: Context, private val prefs: SharedPref
         manager.setAutomaticZenRuleState(id, Condition(rule.conditionId, rule.name, state))
     }
 
-    private fun windDownRule() = baseRule("Quiet evening", "foreground://wind-down")
+    private fun windDownRule() = baseRule(context.getString(R.string.wind_down_rule_name), "foreground://wind-down")
         .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
         .setZenPolicy(
             ZenPolicy.Builder()
@@ -99,7 +110,7 @@ class SystemDndRules(private val context: Context, private val prefs: SharedPref
         )
         .build()
 
-    private fun riskyHourRule() = baseRule("Gray screen in risky hours", "foreground://risky-hour")
+    private fun riskyHourRule() = baseRule(context.getString(R.string.usual_hours_rule_name), "foreground://risky-hour")
         .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
         .build()
 
@@ -158,8 +169,9 @@ private const val CHANNEL_ID = "wind_down"
 
 /** Ongoing, silent status while the screen is gray. Not an alert, so it is outside the 3-a-day budget. */
 class WindDownNotifier(private val context: Context) : WindDownNotice {
-    override fun show(text: NoticeText?) {
+    override fun show(facts: NoticeFacts?) {
         val notifications = NotificationManagerCompat.from(context)
+        val text = facts?.let { windDownNoticeText(context.resources, it) }
         if (text == null) {
             notifications.cancel(NotificationIds.WIND_DOWN)
             return
@@ -167,11 +179,11 @@ class WindDownNotifier(private val context: Context) : WindDownNotice {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         createChannel()
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text.title)
             .setContentText(text.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.body))
-            .setContentIntent(openApp())
+            .setContentIntent(AppLaunch.pendingIntent(context, AppLaunch.REQUEST_OPEN))
             .setOngoing(true)
             .setSilent(true)
             .addAction(0, text.action, endNow())
@@ -179,16 +191,15 @@ class WindDownNotifier(private val context: Context) : WindDownNotice {
         notifications.notify(NotificationIds.WIND_DOWN, notification)
     }
 
-    private fun openApp() = PendingIntent.getActivity(
-        context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-    )
-
     private fun endNow() = PendingIntent.getBroadcast(
         context, 0, Intent(context, WindDownEndReceiver::class.java), PendingIntent.FLAG_IMMUTABLE,
     )
 
     private fun createChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, "Quiet evening and gray screen", NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(
+            CHANNEL_ID, context.getString(R.string.wind_down_channel_name), NotificationManager.IMPORTANCE_LOW,
+        )
+        channel.description = context.getString(R.string.wind_down_channel_description)
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }

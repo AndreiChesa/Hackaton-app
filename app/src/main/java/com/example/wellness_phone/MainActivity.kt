@@ -1,6 +1,7 @@
 package com.example.wellness_phone
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -21,8 +23,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.wellness_phone.monitor.MonitorStarter
@@ -39,6 +43,7 @@ import com.example.wellness_phone.ui.onboarding.openSettingsScreen
 import com.example.wellness_phone.ui.onboarding.settingsIntentFor
 import com.example.wellness_phone.ui.screens.MainScreen
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
+import com.example.wellness_phone.viewmodel.MainViewModel
 
 private const val TAG = "MainActivity"
 
@@ -49,6 +54,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val settingsFlow = appContainer.settingsRepository.observeSettings()
         val onboarding = ViewModelProvider(this, OnboardingViewModel.factory(this))[OnboardingViewModel::class.java]
+        // A recreated activity (rotation) already shows the tab it was asked for.
+        if (savedInstanceState == null) handleLaunch(intent)
         setContent {
             WellnessphoneTheme {
                 val settings by settingsFlow.collectAsState(initial = null)
@@ -57,13 +64,34 @@ class MainActivity : ComponentActivity() {
                 val monitorRetryOpen = onboardingState.finishProblem == FinishProblem.MONITOR_NOT_STARTED
                 // While onboarding offers its own retry, the resume start stays out of the way (#53).
                 val status = rememberMonitoringStatus(settings?.onboardingDone == true && !monitorRetryOpen)
-                // Nothing is shown for the moment before the settings row is read.
                 when (settings?.onboardingDone) {
-                    null -> Unit
+                    null -> LoadingScreen()
                     false -> OnboardingScreen(onboarding)
                     true -> if (monitorRetryOpen) OnboardingScreen(onboarding) else HomeScreen(status)
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunch(intent)
+    }
+
+    // The same MainViewModel instance MainScreen gets from viewModel(), as both are scoped to this activity.
+    private fun handleLaunch(intent: Intent) {
+        AppLaunch.notificationToDismiss(intent)?.let { NotificationManagerCompat.from(this).cancel(it) }
+        val tab = AppLaunch.tabFrom(intent) ?: return
+        ViewModelProvider(this)[MainViewModel::class.java].showTabFromIntent(tab)
+    }
+}
+
+@Composable
+private fun LoadingScreen() {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
         }
     }
 }

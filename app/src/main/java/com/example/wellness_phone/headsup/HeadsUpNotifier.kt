@@ -1,21 +1,19 @@
 package com.example.wellness_phone.headsup
 
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
-import com.example.wellness_phone.MainActivity
+import com.example.wellness_phone.AppLaunch
 import com.example.wellness_phone.NotificationIds
+import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.detection.RiskyWindow
+import com.example.wellness_phone.viewmodel.MainTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,34 +22,41 @@ private const val CHANNEL_ID = "heads_up"
 private const val EXTRA_WINDOW_START = "window_start_millis"
 // Android shows at most three actions, so two tasks share the row with "Not now"; all tasks are listed in the text.
 private const val MAX_TASK_ACTIONS = 2
+private const val TASK_LIST_SEPARATOR = ", "
 
 object HeadsUpNotifier {
 
+    // Covers both the runtime permission and notifications the user turned off for the app.
+    fun canPost(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
+
     fun show(context: Context, window: RiskyWindow, windowStartMillis: Long, tasks: List<String>) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        ) return
+        if (!canPost(context)) return
         createChannel(context)
-        val text = headsUpText(window)
-        val why = "$text We're telling you so you have time to choose."
-        val body = if (tasks.isEmpty()) why else why + "\nInstead: " + tasks.joinToString(" · ")
+        val text = headsUpText(context.resources, window)
+        val body = headsUpBody(context, text, tasks)
+        // The body and every task button land on the Tasks tab, and opening the app clears the heads-up.
+        val openTasks = AppLaunch.pendingIntent(
+            context, AppLaunch.REQUEST_OPEN_TASKS_FROM_HEADS_UP, MainTab.TASKS, NotificationIds.HEADS_UP,
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("A small heads-up")
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.heads_up_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(openApp(context, 0))
+            .setContentIntent(openTasks)
             .setAutoCancel(true)
-        tasks.take(MAX_TASK_ACTIONS).forEachIndexed { i, title ->
-            builder.addAction(0, title, openApp(context, i + 1))
-        }
-        builder.addAction(0, "Not now", notNow(context, windowStartMillis))
+        tasks.take(MAX_TASK_ACTIONS).forEach { title -> builder.addAction(0, title, openTasks) }
+        builder.addAction(0, context.getString(R.string.heads_up_not_now), notNow(context, windowStartMillis))
+        // Checked by canPost above; lint cannot see that.
+        @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(NotificationIds.HEADS_UP, builder.build())
     }
 
-    private fun openApp(context: Context, requestCode: Int) = PendingIntent.getActivity(
-        context, requestCode, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-    )
+    private fun headsUpBody(context: Context, text: String, tasks: List<String>): String {
+        val why = "$text ${context.getString(R.string.heads_up_why)}"
+        if (tasks.isEmpty()) return why
+        return why + "\n" + context.getString(R.string.heads_up_instead, tasks.joinToString(TASK_LIST_SEPARATOR))
+    }
 
     private fun notNow(context: Context, windowStartMillis: Long) = PendingIntent.getBroadcast(
         context, 100,
@@ -60,8 +65,10 @@ object HeadsUpNotifier {
     )
 
     private fun createChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(CHANNEL_ID, "Heads-ups before busy hours", NotificationManager.IMPORTANCE_DEFAULT)
+        val channel = NotificationChannel(
+            CHANNEL_ID, context.getString(R.string.heads_up_channel_name), NotificationManager.IMPORTANCE_DEFAULT,
+        )
+        channel.description = context.getString(R.string.heads_up_channel_description)
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }

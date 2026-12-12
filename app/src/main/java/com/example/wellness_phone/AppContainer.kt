@@ -24,10 +24,10 @@ import com.example.wellness_phone.data.repository.SettingsPreferencesRepository
 import com.example.wellness_phone.demo.DemoMode
 import com.example.wellness_phone.demo.DemoTaskSeeder
 import com.example.wellness_phone.headsup.HeadsUpScheduler
+import com.example.wellness_phone.monitor.loggingExceptionHandler
 import com.example.wellness_phone.nudge.AppOpenTracker
 import com.example.wellness_phone.nudge.NudgeDetector
 import com.example.wellness_phone.nudge.NudgeSettingsSource
-import com.example.wellness_phone.nudge.NudgeSnooze
 import com.example.wellness_phone.nudge.StoredNudgeSettings
 import com.example.wellness_phone.nudge.appDisplayName
 import com.example.wellness_phone.streak.StreakTracker
@@ -42,13 +42,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.Clock
-import java.time.ZoneId
 
-private val APP_ZONE: ZoneId = ZoneId.of("Europe/Bucharest")
+private const val TAG = "AppContainer"
 
 class AppContainer(private val context: Context) {
-    // Demo mode sets movableClock.offset; everything else just reads clock.
-    val movableClock = MovableClock(Clock.system(APP_ZONE))
+    // Demo mode sets movableClock.offset; everything else just reads clock. Days and hours follow the phone's zone.
+    val movableClock = MovableClock(Clock.systemDefaultZone())
     val clock: Clock = movableClock
 
     val database: AppDatabase by lazy { AppDatabase.create(context) }
@@ -81,22 +80,21 @@ class AppContainer(private val context: Context) {
     }
 
     // For writes that must finish after the screen that started them closes.
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + loggingExceptionHandler(TAG))
 
     fun purgeOldDataInBackground() {
         appScope.launch { DataRetention(clock, database.nudgeDao(), database.usageDao()).purge() }
     }
 
     val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository, streakRepository) }
-    val nudgeSnooze = NudgeSnooze()
     val appOpens = AppOpenTracker()
     val headsUp: HeadsUpScheduler by lazy {
         HeadsUpScheduler(context, learnedRiskyWindows, settingsRepository, tasksRepository, notificationBudget, clock)
     }
     val windDown: WindDownController by lazy { createWindDownController(context, this) }
     val nudgeDetector: NudgeDetector by lazy {
-        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, appOpens, clock.zone) {
-            appDisplayName(context.packageManager, it)
+        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, appOpens, clock.zone, context.resources) {
+            appDisplayName(context, it)
         }
     }
 

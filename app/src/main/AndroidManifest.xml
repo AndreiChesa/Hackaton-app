@@ -32,7 +32,7 @@
 
     <application
         android:name=".WellnessApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -44,6 +44,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Wellnessphone"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -61,6 +62,7 @@
             android:name=".nudge.NudgeActivity"
             android:exported="false"
             android:excludeFromRecents="true"
+            android:label="@string/pause_screen_title"
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:taskAffinity=""

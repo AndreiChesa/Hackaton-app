@@ -6,11 +6,15 @@ import com.example.wellness_phone.data.NotificationBudget
 import com.example.wellness_phone.data.NotificationKind
 import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.TasksRepository
+import com.example.wellness_phone.detection.usageDayStart
+import com.example.wellness_phone.monitor.logLoopFailure
+import com.example.wellness_phone.monitor.runLoopStep
 import com.example.wellness_phone.nudge.activeTasksOrPlaceholders
 import kotlinx.coroutines.delay
 import java.time.Clock
 
 private const val CHECK_INTERVAL_MS = 60_000L
+private const val TAG = "HeadsUp"
 // Issue #8: opt-in heads-up, at most one a day, inside the shared 3-a-day budget.
 private const val MAX_HEADS_UPS_PER_DAY = 1
 
@@ -27,8 +31,9 @@ class HeadsUpScheduler(
     private val clock: Clock,
 ) {
     suspend fun runWhile(active: () -> Boolean) {
+        val onFailure = logLoopFailure(TAG)
         while (active()) {
-            checkNow()
+            runLoopStep(onFailure) { checkNow() }
             delay(CHECK_INTERVAL_MS)
         }
     }
@@ -39,6 +44,8 @@ class HeadsUpScheduler(
         val now = clock.instant()
         val due = dueHeadsUp(riskyWindows.current(), now, clock.zone, budget.handledWindowStarts()) ?: return
         if (!budget.canShow()) return
+        // Not counted as shown when it cannot be posted, so it still comes once notifications are allowed.
+        if (!HeadsUpNotifier.canPost(context)) return
         // Record first so a crash or a second check can never send a second heads-up for the same window.
         budget.recordShown(NotificationKind.HEADS_UP, due.start.toEpochMilli())
         HeadsUpNotifier.show(context, due.window, due.start.toEpochMilli(), taskTitles())
@@ -51,5 +58,6 @@ class HeadsUpScheduler(
         return true
     }
 
-    private suspend fun taskTitles(): List<String> = activeTasksOrPlaceholders(tasks).map { it.title }
+    private suspend fun taskTitles(): List<String> =
+        activeTasksOrPlaceholders(tasks, usageDayStart(clock.instant(), clock.zone)).map { it.title }
 }

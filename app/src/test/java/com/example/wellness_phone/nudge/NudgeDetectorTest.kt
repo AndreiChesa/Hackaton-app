@@ -22,7 +22,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -34,13 +33,11 @@ class NudgeDetectorTest {
     private lateinit var database: AppDatabase
     private lateinit var usage: UsageRepository
     private lateinit var nudges: NudgeRepository
-    private val snooze = NudgeSnooze()
     private val opens = AppOpenTracker()
     private var settings = NudgeSettings(
         enabled = true,
         taggedApps = setOf(APP_A),
         windDown = LocalTime.of(22, 30),
-        dailyBudget = Duration.ofMinutes(60),
     )
 
     @Before
@@ -63,7 +60,7 @@ class NudgeDetectorTest {
         val settingsSource = object : NudgeSettingsSource {
             override suspend fun current() = settings
         }
-        NudgeDetector(usage, nudges, settingsSource, snooze, opens, ZONE) { "TikTok" }.check(foreground, at(time))
+        NudgeDetector(usage, nudges, settingsSource, opens, ZONE, RuntimeEnvironment.getApplication().resources) { "TikTok" }.check(foreground, at(time))
     }
 
     private fun opened(packageName: String, time: String) = runBlocking {
@@ -161,27 +158,13 @@ class NudgeDetectorTest {
     }
 
     @Test
-    fun breakSuppressesNudgeUntilItEnds() {
-        opened(APP_A, "12:00")
-        snooze.startBreak(at("12:20"))
-
-        assertNull(check(APP_A, "12:25"))
-        assertNull(check(APP_A, "12:25:50"))
-        assertEquals(true, check(APP_A, "12:26:20")?.reasonText?.startsWith("You've spent 26 minutes"))
-    }
-
-    @Test
-    fun overBudgetWinsOverLongSession() {
+    fun muchUseInADayIsNoReasonOnItsOwn() {
+        // The daily budget was cut (issue #1): 71 minutes today only gives the long-session reason.
         opened(APP_A, "08:00")
         closed(APP_A, "08:50")
         opened(APP_A, "12:00")
 
-        val nudge = check(APP_A, "12:21")
-
-        assertEquals(
-            "Today you've spent 71 minutes on your chosen apps, over your limit of 60 minutes.",
-            nudge?.reasonText,
-        )
+        assertEquals(FlagReason.LONG_SESSION, check(APP_A, "12:21")?.reason)
     }
 
     @Test
@@ -201,5 +184,16 @@ class NudgeDetectorTest {
             "Around 12:00, time on your chosen apps usually stretches out.",
             check(APP_A, "12:06")?.reasonText,
         )
+    }
+
+    @Test
+    fun windDownSwitchedOffGivesNoWindDownReason() {
+        settings = settings.copy(windDownEnabled = false)
+        opened(APP_A, "22:40")
+
+        val nudge = check(APP_A, "22:41")
+
+        assertEquals(FlagReason.OPENED, nudge?.reason)
+        assertEquals(openAnywayCountdown(FlagReason.OPENED), nudge?.let { openAnywayCountdown(it.reason) })
     }
 }

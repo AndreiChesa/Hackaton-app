@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import androidx.room.Room
+import com.example.wellness_phone.AppLaunch
+import com.example.wellness_phone.NotificationIds
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.NotificationBudget
@@ -17,6 +19,7 @@ import com.example.wellness_phone.detection.ZONE
 import com.example.wellness_phone.detection.at
 import com.example.wellness_phone.nudge.PLACEHOLDER_TASKS
 import com.example.wellness_phone.time.MovableClock
+import com.example.wellness_phone.viewmodel.MainTab
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -143,5 +146,29 @@ class HeadsUpSchedulerTest {
 
         val expected = PLACEHOLDER_TASKS.take(2).map { it.title } + "Not now"
         assertEquals(expected, shownActionTitles())
+    }
+
+    @Test
+    fun notCountedAsShownWhenNotificationsAreOff() = runBlocking {
+        turnOn()
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+
+        scheduler().checkNow()
+
+        assertEquals(0, headsUpsToday())
+    }
+
+    @Test
+    fun taskButtonsOpenTheTasksTabAndDismissTheHeadsUp() = runBlocking {
+        turnOn()
+        tasks.addTask("Water the plants", durationMinutes = 5)
+
+        scheduler().checkNow()
+
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val taskButton = shadowOf(manager).allNotifications.single().actions.first()
+        val opened = shadowOf(taskButton.actionIntent).savedIntent
+        assertEquals(MainTab.TASKS, AppLaunch.tabFrom(opened))
+        assertEquals(NotificationIds.HEADS_UP, AppLaunch.notificationToDismiss(opened))
     }
 }
