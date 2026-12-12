@@ -9,21 +9,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.wellness_phone.ui.onboarding.OnboardingRoute
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val settingsFlow = appContainer.settingsRepository.observeSettings()
         setContent {
             WellnessphoneTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                val settings by settingsFlow.collectAsState(initial = null)
+                // Nothing is shown for the moment before the settings row is read.
+                when (settings?.onboardingDone) {
+                    null -> Unit
+                    false -> OnboardingRoute()
+                    true -> Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                        Greeting(
+                            name = "Android",
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    }
                 }
             }
         }

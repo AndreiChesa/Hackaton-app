@@ -1,0 +1,43 @@
+package com.example.wellness_phone.ui.onboarding
+
+import com.example.wellness_phone.data.InstalledApp
+import com.example.wellness_phone.detection.DetectionThresholds
+import java.time.LocalTime
+
+val TASK_DURATION_CHOICES_MINUTES = listOf(10, 20, 30, 60)
+
+enum class OnboardingStep { WELCOME, APPS, INTERESTS, TASKS, EVENING, PERMISSIONS, FINISH }
+
+// Notifications come before the finish step, so the monitor's ongoing notification is visible when it starts.
+enum class PermissionKind { USAGE_ACCESS, NOTIFICATIONS, OVERLAY, DO_NOT_DISTURB, LOCATION, BATTERY }
+
+// Side-loaded builds can have these two toggles greyed out until "Allow restricted settings" is on.
+val RESTRICTABLE_PERMISSIONS = setOf(PermissionKind.USAGE_ACCESS, PermissionKind.OVERLAY)
+
+data class DraftTask(val title: String, val durationMinutes: Int)
+
+data class OnboardingUiState(
+    val step: OnboardingStep = OnboardingStep.WELCOME,
+    val installedApps: List<InstalledApp> = emptyList(),
+    val appsLoaded: Boolean = false,
+    val taggedPackages: Set<String> = emptySet(),
+    val interests: List<String> = emptyList(),
+    val tasks: List<DraftTask> = emptyList(),
+    val bedtime: LocalTime? = null,
+    val dailyBudgetMinutes: Int = DetectionThresholds.DEFAULT_DAILY_BUDGET_MINUTES,
+    val grantedPermissions: Set<PermissionKind> = emptySet(),
+    val skippedPermissions: Set<PermissionKind> = emptySet(),
+    val requestedPermissions: Set<PermissionKind> = emptySet(),
+    val restrictedHelpShown: Set<PermissionKind> = emptySet(),
+    val finishing: Boolean = false,
+) {
+    val hasRequiredChoices: Boolean get() = taggedPackages.isNotEmpty() && bedtime != null
+
+    val canContinue: Boolean
+        get() = when (step) {
+            OnboardingStep.APPS -> taggedPackages.isNotEmpty()
+            OnboardingStep.EVENING -> bedtime != null
+            OnboardingStep.PERMISSIONS -> PermissionKind.entries.all { it in grantedPermissions || it in skippedPermissions }
+            else -> true
+        }
+}

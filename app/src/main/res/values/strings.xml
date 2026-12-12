@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ro">
     <string name="app_name">wellness-phone</string>
     <string name="monitor_channel_name">Foreground activ</string>
     <string name="monitor_notification_title">Foreground e activ</string>
@@ -11,4 +11,62 @@
     <string name="nudge_open_anyway">Deschide oricum</string>
     <string name="nudge_open_anyway_countdown">Deschide oricum (%1$d s)</string>
     <string name="nudge_plan">Planul tău: %1$s</string>
+
+    <string name="onboarding_next">Continuă</string>
+    <string name="onboarding_back">Înapoi</string>
+    <string name="onboarding_not_now">Nu acum</string>
+    <string name="onboarding_remove">Șterge</string>
+    <string name="onboarding_add">Adaugă</string>
+
+    <string name="onboarding_welcome_title">Bine ai venit</string>
+    <string name="onboarding_welcome_text">În câteva minute alegi aplicațiile care îți iau timp fără să vrei, ce îți place să faci și când vrei să încetinești seara. Tu decizi totul și poți schimba oricând.</string>
+    <string name="onboarding_welcome_privacy">Datele tale rămân pe telefon. Nu ai nevoie de cont.</string>
+
+    <string name="onboarding_apps_title">Ce aplicații îți iau timp?</string>
+    <string name="onboarding_apps_text">Bifează aplicațiile după care te simți mai obosit decât ai vrea. Alege cel puțin una.</string>
+    <string name="onboarding_apps_loading">Se încarcă aplicațiile…</string>
+
+    <string name="onboarding_interests_title">Ce îți place să faci?</string>
+    <string name="onboarding_interests_text">De exemplu: sport, lectură, muzică. Le folosim ca să-ți propunem locuri și idei.</string>
+    <string name="onboarding_interest_hint">Un interes</string>
+
+    <string name="onboarding_tasks_title">Primele tale activități</string>
+    <string name="onboarding_tasks_text">Scrie câteva lucruri pe care ți-ar plăcea să le faci în locul unei sesiuni lungi pe telefon.</string>
+    <string name="onboarding_task_hint">De exemplu: o plimbare scurtă</string>
+    <string name="onboarding_task_duration">%1$d min</string>
+    <string name="onboarding_task_item">%1$s · %2$d min</string>
+
+    <string name="onboarding_evening_title">Seara ta</string>
+    <string name="onboarding_bedtime_label">La ce oră vrei să te culci?</string>
+    <string name="onboarding_bedtime_choose">Alege ora</string>
+    <string name="onboarding_bedtime_suggested">%1$s (sugestie)</string>
+    <string name="onboarding_wind_down_line">Seara liniștită începe la %1$s</string>
+    <string name="onboarding_budget_label">Timp pe zi pentru aplicațiile alese: %1$d min</string>
+    <string name="onboarding_budget_text">Pornești de aici și îl schimbi când vrei.</string>
+
+    <string name="onboarding_permissions_title">Permisiuni</string>
+    <string name="onboarding_permissions_text">Fiecare are un motiv. Le poți da acum sau mai târziu.</string>
+    <string name="onboarding_permission_allow">Permite</string>
+    <string name="onboarding_permission_granted">Permis</string>
+    <string name="onboarding_permission_skipped">Mai târziu</string>
+    <string name="onboarding_permission_cannot_enable">Nu pot activa</string>
+    <string name="permission_usage_title">Acces la utilizare</string>
+    <string name="permission_usage_why">Ca să vedem când deschizi aplicațiile alese. Datele rămân pe telefon.</string>
+    <string name="permission_notifications_title">Notificări</string>
+    <string name="permission_notifications_why">Ca să vezi că aplicația lucrează și să primești o atenționare înainte de orele grele.</string>
+    <string name="permission_overlay_title">Afișare peste alte aplicații</string>
+    <string name="permission_overlay_why">Ca ecranul de pauză să apară când deschizi o aplicație aleasă.</string>
+    <string name="permission_dnd_title">Acces Nu deranja</string>
+    <string name="permission_dnd_why">Ca seara liniștită să poată face ecranul gri.</string>
+    <string name="permission_location_title">Locație în timpul folosirii</string>
+    <string name="permission_location_why">Doar ca să confirmi „Sunt aici” la o activitate. Nu părăsește telefonul.</string>
+    <string name="permission_battery_title">Fără optimizarea bateriei</string>
+    <string name="permission_battery_why">Ca telefonul să nu oprească aplicația în fundal.</string>
+    <string name="restricted_help_text">Dacă butonul e gri: deschide Info aplicație, apasă ⋮ (sus, dreapta), alege „Permite setări restricționate”, apoi încearcă din nou.</string>
+    <string name="restricted_help_button">Deschide Info aplicație</string>
+
+    <string name="onboarding_finish_title">Gata de pornire</string>
+    <string name="onboarding_finish_text">Pornim monitorizarea. Vei vedea o notificare permanentă cât timp lucrează.</string>
+    <string name="onboarding_finish_no_usage">Accesul la utilizare nu e încă permis, așa că monitorizarea nu pornește acum. Îl poți permite mai târziu.</string>
+    <string name="onboarding_finish_button">Începe</string>
 </resources>
