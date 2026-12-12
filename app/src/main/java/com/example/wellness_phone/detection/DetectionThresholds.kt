@@ -22,4 +22,11 @@ object DetectionThresholds {
 
     // "Pauză 6 minute" on the nudge screen: no nudges for this long.
     val NUDGE_BREAK: Duration = Duration.ofMinutes(6)
+
+    // Issue #9: the pause screen shows on every open of a tagged app after at least this long away from it.
+    val AWAY_BEFORE_NEW_OPEN: Duration = Duration.ofMinutes(1)
+
+    // Issue #1: "Deschide oricum" becomes active after this countdown, longer when a risk reason is active.
+    val OPEN_ANYWAY_COUNTDOWN: Duration = Duration.ofSeconds(5)
+    val OPEN_ANYWAY_RISK_COUNTDOWN: Duration = Duration.ofSeconds(15)
 }

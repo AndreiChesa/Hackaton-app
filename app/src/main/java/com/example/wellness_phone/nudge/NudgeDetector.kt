@@ -16,6 +16,7 @@ import com.example.wellness_phone.detection.buildRiskGrid
 import com.example.wellness_phone.detection.buildTaggedSessions
 import com.example.wellness_phone.detection.clippedTo
 import com.example.wellness_phone.detection.evaluateRisk
+import com.example.wellness_phone.detection.longSessionFlag
 import com.example.wellness_phone.detection.topRiskyWindows
 import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.monitor.toUsageEvent
@@ -24,30 +25,41 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-data class Nudge(val id: Long, val packageName: String, val reasonText: String)
+data class Nudge(val id: Long, val packageName: String, val reason: FlagReason, val reasonText: String)
 
 // Flags from the previous usage day still count: a long session or risky window can straddle 04:00.
 private val FLAG_LOOKBACK: Duration = Duration.ofDays(1)
 
-/** Runs detection for the app in the foreground and logs the flag it raises, so dedup survives restarts. */
+/** Issue #9: a pause on every open of a tagged app after a minute away, and once when a session passes 20 minutes. */
 class NudgeDetector(
     private val usage: UsageRepository,
     private val nudges: NudgeRepository,
     private val settingsSource: NudgeSettingsSource,
     private val snooze: NudgeSnooze,
+    private val opens: AppOpenTracker,
     private val zone: ZoneId,
     private val appName: (packageName: String) -> String,
 ) {
     private var cachedWindows: Pair<WindowsKey, List<RiskyWindow>>? = null
 
     suspend fun check(foregroundPackage: String?, now: Instant): Nudge? {
-        if (foregroundPackage == null || snooze.isActive(now)) return null
+        if (foregroundPackage == null) return null
+        // Tracked before the break check, so staying in the app through a break is not a new open when it ends.
+        val isNewOpen = opens.isNewOpen(foregroundPackage, now)
+        if (snooze.isActive(now)) return null
         val settings = settingsSource.current()
         if (!settings.enabled || foregroundPackage !in settings.taggedApps) return null
         val input = detectionInput(settings, now)
-        val flag = evaluateRisk(input, now, zone) ?: return null
+        val flag = if (isNewOpen) openFlag(input, foregroundPackage, now) else longSessionFlag(input, now)
+        if (flag == null) return null
         val id = nudges.record(flag)
-        return Nudge(id, flag.packageName, reasonText(flag, input))
+        return Nudge(id, flag.packageName, flag.reason, reasonText(flag, input))
+    }
+
+    // Logged events can lag the poll by a moment, so a plain open is flagged even before the interval shows up.
+    private fun openFlag(input: DetectionInput, packageName: String, now: Instant): RiskFlag {
+        val reason = evaluateRisk(input, now, zone)?.reason ?: FlagReason.OPENED
+        return RiskFlag(packageName, now, reason)
     }
 
     private suspend fun detectionInput(settings: NudgeSettings, now: Instant): DetectionInput {
@@ -86,6 +98,7 @@ class NudgeDetector(
         FlagReason.OVER_BUDGET -> overBudgetText(taggedMinutesToday(input, flag.at), input.dailyBudget.toMinutes())
         FlagReason.RISKY_HOUR -> riskyHourText(activeWindowStartHour(input, flag.at))
         FlagReason.LONG_SESSION -> longSessionText(appName(flag.packageName), liveSessionMinutes(input))
+        FlagReason.OPENED -> openedText(appName(flag.packageName))
     }
 
     private fun taggedMinutesToday(input: DetectionInput, now: Instant): Long {

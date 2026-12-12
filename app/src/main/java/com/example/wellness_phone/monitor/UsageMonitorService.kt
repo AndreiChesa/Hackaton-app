@@ -55,7 +55,10 @@ class UsageMonitorService : Service() {
         container = appContainer
         val usageStats = getSystemService(UsageStatsManager::class.java)
         recorder = UsageRecorder(container.usageRepository, container.clock.zone, usageStats::readTrackedEvents)
-        headsUp = HeadsUpScheduler(this, container.usageRepository, container.notificationBudget, container.clock)
+        headsUp = HeadsUpScheduler(
+            this, container.usageRepository, container.notificationBudget, container.clock,
+            settings = container.headsUpSettings,
+        )
         screenInteractive.value = getSystemService(PowerManager::class.java).isInteractive
         registerScreenReceiver()
         scope.launch { pollWhileScreenIsOn() }

@@ -21,17 +21,25 @@ class EvaluateRiskTest {
         budget: Duration = Duration.ofHours(3),
         riskyWindows: List<RiskyWindow> = emptyList(),
         existingFlags: List<RiskFlag> = emptyList(),
-    ): RiskFlag? {
-        val input = DetectionInput(
-            intervals = intervals.toList(),
-            tagged = setOf(APP_A, APP_B),
-            windDown = windDown,
-            dailyBudget = budget,
-            riskyWindows = riskyWindows,
-            existingFlags = existingFlags,
-        )
-        return evaluateRisk(input, now, ZONE)
-    }
+    ): RiskFlag? = evaluateRisk(input(intervals, windDown, budget, riskyWindows, existingFlags), now, ZONE)
+
+    private fun longSession(now: Instant, vararg intervals: ForegroundInterval, existingFlags: List<RiskFlag> = emptyList()) =
+        longSessionFlag(input(intervals, LocalTime.of(22, 0), Duration.ofHours(3), emptyList(), existingFlags), now)
+
+    private fun input(
+        intervals: Array<out ForegroundInterval>,
+        windDown: LocalTime,
+        budget: Duration,
+        riskyWindows: List<RiskyWindow>,
+        existingFlags: List<RiskFlag>,
+    ) = DetectionInput(
+        intervals = intervals.toList(),
+        tagged = setOf(APP_A, APP_B),
+        windDown = windDown,
+        dailyBudget = budget,
+        riskyWindows = riskyWindows,
+        existingFlags = existingFlags,
+    )
 
     @Test
     fun untaggedForegroundAppIsNeverFlagged() {
@@ -51,16 +59,10 @@ class EvaluateRiskTest {
     }
 
     @Test
-    fun useAfterMidnightIsTheSameWindDownWindow() {
-        val earlierFlag = RiskFlag(APP_A, at("22:01"), AFTER_WIND_DOWN)
+    fun windDownStaysActiveAfterMidnight() {
+        val flag = evaluate(at("00:30", day = 15), interval(APP_A, "00:25", "00:30", day = 15))
 
-        val flag = evaluate(
-            at("00:30", day = 15),
-            interval(APP_A, "00:25", "00:30", day = 15),
-            existingFlags = listOf(earlierFlag),
-        )
-
-        assertNull(flag)
+        assertEquals(AFTER_WIND_DOWN, flag?.reason)
     }
 
     @Test
@@ -98,19 +100,11 @@ class EvaluateRiskTest {
         val intervals = arrayOf(interval(APP_A, "09:00", "09:20"), interval(APP_B, "12:00", "12:15"))
         val budget = Duration.ofMinutes(30)
 
+        val beforeCrossing = evaluate(at("12:09"), *intervals, budget = budget)
         val flag = evaluate(at("12:15"), *intervals, budget = budget)
-        val flaggedBeforeCrossing = evaluate(
-            at("12:15"), *intervals, budget = budget,
-            existingFlags = listOf(RiskFlag(APP_B, at("12:09:59"), OVER_BUDGET)),
-        )
-        val flaggedAtCrossing = evaluate(
-            at("12:15"), *intervals, budget = budget,
-            existingFlags = listOf(RiskFlag(APP_B, at("12:10"), OVER_BUDGET)),
-        )
 
+        assertNull(beforeCrossing)
         assertEquals(RiskFlag(APP_B, at("12:15"), OVER_BUDGET), flag)
-        assertEquals(OVER_BUDGET, flaggedBeforeCrossing?.reason)
-        assertNull(flaggedAtCrossing)
     }
 
     @Test
@@ -177,14 +171,31 @@ class EvaluateRiskTest {
     }
 
     @Test
-    fun dismissedFlagIsNotRepeatedInSameWindow() {
-        val flag = evaluate(
-            at("10:40"),
-            interval(APP_A, "10:00", "10:40"),
-            existingFlags = listOf(RiskFlag(APP_A, at("10:20"), LONG_SESSION)),
+    fun longSessionFlagsOnceInsideASession() {
+        val first = longSession(at("10:20"), interval(APP_A, "10:00", "10:20"))
+        val later = longSession(at("10:40"), interval(APP_A, "10:00", "10:40"), existingFlags = listOfNotNull(first))
+
+        assertEquals(RiskFlag(APP_A, at("10:20"), LONG_SESSION), first)
+        assertNull(later)
+    }
+
+    @Test
+    fun longSessionFlagsAgainInANewSession() {
+        val earlier = RiskFlag(APP_A, at("10:20"), LONG_SESSION)
+
+        val flag = longSession(
+            at("11:25"),
+            interval(APP_A, "10:00", "10:30"),
+            interval(APP_A, "11:00", "11:25"),
+            existingFlags = listOf(earlier),
         )
 
-        assertNull(flag)
+        assertEquals(RiskFlag(APP_A, at("11:25"), LONG_SESSION), flag)
+    }
+
+    @Test
+    fun shortSessionHasNoLongSessionFlag() {
+        assertNull(longSession(at("10:19"), interval(APP_A, "10:00", "10:19")))
     }
 
     @Test
@@ -203,7 +214,7 @@ class EvaluateRiskTest {
     }
 
     @Test
-    fun sameReasonIsNotFlaggedTwiceInItsWindow() {
+    fun activeReasonIsReportedEvenAfterAnEarlierFlag() {
         val budgetFlag = RiskFlag(APP_A, at("15:00"), OVER_BUDGET)
 
         val flag = evaluate(
@@ -214,18 +225,6 @@ class EvaluateRiskTest {
             existingFlags = listOf(budgetFlag),
         )
 
-        assertNull(flag)
-    }
-
-    @Test
-    fun lowerReasonDoesNotFlagAgainWhileHigherReasonWasFlagged() {
-        val flag = evaluate(
-            at("22:16"),
-            interval(APP_A, "22:00", "22:16"),
-            budget = Duration.ofMinutes(10),
-            existingFlags = listOf(RiskFlag(APP_A, at("22:15"), AFTER_WIND_DOWN)),
-        )
-
-        assertNull(flag)
+        assertEquals(RiskFlag(APP_A, at("18:00"), OVER_BUDGET), flag)
     }
 }
