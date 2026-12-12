@@ -4,9 +4,9 @@ import androidx.compose.ui.graphics.toArgb
 import com.example.wellness_phone.data.remote.AzureMapsConfig
 import com.example.wellness_phone.ui.theme.MapCanvas
 import com.example.wellness_phone.ui.theme.MapPinSelected
-import com.example.wellness_phone.ui.theme.OnGraphiteDarkVariant
-import com.example.wellness_phone.ui.theme.OnTealDark
-import com.example.wellness_phone.ui.theme.TealDark
+import com.example.wellness_phone.ui.theme.OnCocoaVariant
+import com.example.wellness_phone.ui.theme.OnSageDark
+import com.example.wellness_phone.ui.theme.SageDark
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.PropertyFactory.rasterBrightnessMax
 import org.maplibre.android.style.layers.PropertyFactory.rasterContrast
@@ -15,7 +15,7 @@ import org.maplibre.android.style.layers.PropertyFactory.rasterSaturation
 import org.maplibre.android.style.layers.RasterLayer
 
 /**
- * The map recipe from docs/design.md in one place: muted grayscale tiles over a graphite canvas and calm pins.
+ * The map recipe from docs/design.md in one place: muted grayscale tiles over a warm cocoa canvas and calm sage pins.
  * The map stays dark in both app themes because the tiles are dark; only the sheet and chips follow the theme.
  */
 internal object MapLook {
@@ -35,10 +35,10 @@ internal object MapLook {
     const val USER_HALO_RADIUS = 16f
     const val USER_HALO_OPACITY = 0.2f
 
-    val pin = TealDark.toArgb()
-    val pinHalo = OnTealDark.toArgb()
+    val pin = SageDark.toArgb()
+    val pinHalo = OnSageDark.toArgb()
     val selectedPin = MapPinSelected.toArgb()
-    val attributionTint = OnGraphiteDarkVariant.toArgb()
+    val attributionTint = OnCocoaVariant.toArgb()
 
     // The style JSON takes the canvas as a CSS hex colour.
     val canvasHex: String = "#%06X".format(MapCanvas.toArgb() and 0xFFFFFF)

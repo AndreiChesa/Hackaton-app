@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- The app is dark-only: a graphite window background so launch has no white flash in either system mode. -->
-    <style name="Theme.Wellnessphone" parent="android:Theme.Material.NoActionBar">
+    <!-- Follows the system light or dark setting, with the app's own surface so launch has no flash. -->
+    <style name="Theme.Wellnessphone" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/app_background</item>
     </style>
 </resources>

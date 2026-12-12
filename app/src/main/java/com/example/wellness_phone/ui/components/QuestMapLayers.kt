@@ -61,7 +61,7 @@ internal object QuestMapLayers {
         )
     }
 
-    // Filled teal = to do, hollow teal ring = done, larger off-white = selected: the shape tells them apart in gray too.
+    // Filled sage = to do, hollow sage ring = done, larger off-white = selected: the shape tells them apart in gray too.
     private fun addPinLayer(style: Style) {
         val selected = toBool(get(PROP_SELECTED))
         val completedOnly = all(toBool(get(PROP_COMPLETED)), not(selected))

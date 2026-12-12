@@ -42,7 +42,7 @@ fun PreferenceChip(
     modifier: Modifier = Modifier,
 ) {
     val selected = item.isEnabled
-    // Chosen interests are filled teal with a check; the others are outlined, so the state survives gray.
+    // Chosen interests are filled sage with a check; the others are outlined, so the state survives gray.
     val look = if (selected) {
         Modifier.background(MaterialTheme.colorScheme.primaryContainer)
     } else {

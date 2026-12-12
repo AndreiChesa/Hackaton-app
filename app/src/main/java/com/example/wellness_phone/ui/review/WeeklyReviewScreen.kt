@@ -172,7 +172,7 @@ private fun QuestionCard(question: CheckInQuestion, selected: Int?, onSelect: (I
     }
 }
 
-// The chosen answer is filled teal and the others are outlined, so the choice still shows on a gray screen.
+// The chosen answer is filled sage and the others are outlined, so the choice still shows on a gray screen.
 @Composable
 private fun answerColors() = SegmentedButtonDefaults.colors(
     activeContainerColor = MaterialTheme.colorScheme.primary,

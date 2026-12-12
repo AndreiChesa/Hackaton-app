@@ -98,7 +98,7 @@ private fun HeatCell(level: Int, risky: Boolean, modifier: Modifier = Modifier) 
     Box(modifier.then(outline).padding(gap).background(heatColor(level)))
 }
 
-// One neutral-to-teal ramp: each step is also lighter, so the shades still order themselves in grayscale.
+// One warm-neutral-to-sage ramp: each step is also lighter, so the shades still order themselves in grayscale.
 @Composable
 private fun heatColor(level: Int): Color =
     lerp(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.primary, level.toFloat() / MAX_HEAT_LEVEL)

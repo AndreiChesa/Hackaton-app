@@ -27,7 +27,12 @@ fun StreakCard(summary: StreakSummary, modifier: Modifier = Modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(streakHeadline(summary), style = MaterialTheme.typography.titleMedium)
             Text(thisWeekText(summary), style = MaterialTheme.typography.bodyLarge)
-            LinearProgressIndicator(progress = { weekProgress }, modifier = Modifier.fillMaxWidth())
+            // The default track is too close to the card colour in the light theme.
+            LinearProgressIndicator(
+                progress = { weekProgress },
+                trackColor = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.fillMaxWidth(),
+            )
             repairText(summary)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             progressSoFarText(summary)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }

@@ -1,34 +1,33 @@
 package com.example.wellness_phone.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import com.example.wellness_phone.R
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
+private val defaults = Typography()
+
+// Nunito (SIL OFL, licence in docs/fonts) is a soft rounded face, used for headings only; body text stays the system font.
+// It is a variable font, so the weight is set as a variation; without it Android draws the file's default weight.
+@OptIn(ExperimentalTextApi::class)
+private val HeadingFamily = FontFamily(
+    Font(
+        R.font.nunito,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.SemiBold.weight)),
     ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+)
+
+private fun TextStyle.asHeading(): TextStyle = copy(fontFamily = HeadingFamily, fontWeight = FontWeight.SemiBold)
+
+val Typography = Typography(
+    displaySmall = defaults.displaySmall.asHeading(),
+    headlineLarge = defaults.headlineLarge.asHeading(),
+    headlineMedium = defaults.headlineMedium.asHeading(),
+    headlineSmall = defaults.headlineSmall.asHeading(),
+    titleLarge = defaults.titleLarge.asHeading(),
 )
