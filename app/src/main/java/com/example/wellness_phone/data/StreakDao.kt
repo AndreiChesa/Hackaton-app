@@ -22,4 +22,10 @@ interface StreakDao {
 
     @Query("SELECT * FROM weekly_checkins ORDER BY week_start")
     fun observeCheckIns(): Flow<List<WeeklyCheckInEntity>>
+
+    @Query(
+        "SELECT if_then_plan FROM weekly_checkins WHERE TRIM(COALESCE(if_then_plan, '')) != '' " +
+            "ORDER BY week_start DESC LIMIT 1",
+    )
+    suspend fun latestIfThenPlan(): String?
 }
