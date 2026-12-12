@@ -65,6 +65,7 @@ fun AddPreferenceDialog(
                 colors = OutlinedTextFieldDefaults.colors(
                     errorBorderColor = MaterialTheme.colorScheme.onSurface,
                     errorSupportingTextColor = MaterialTheme.colorScheme.onSurface,
+                    errorLabelColor = MaterialTheme.colorScheme.onSurface,
                     errorCursorColor = MaterialTheme.colorScheme.primary,
                     errorTrailingIconColor = MaterialTheme.colorScheme.onSurface,
                 ),

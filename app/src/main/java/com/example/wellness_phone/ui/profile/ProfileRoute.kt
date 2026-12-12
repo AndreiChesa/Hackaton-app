@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.wellness_phone.AppContainer
 import com.example.wellness_phone.BuildConfig
+import com.example.wellness_phone.MainActivity
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.backend.weekStartOf
@@ -207,6 +208,6 @@ private fun deleteEverythingAndRestart(context: Context) {
 
 // A new task drops the old screen and its onboarding state, so onboarding starts from the first step.
 private fun restartApp(context: Context) {
-    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    val launch = Intent(context, MainActivity::class.java)
     context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
 }
