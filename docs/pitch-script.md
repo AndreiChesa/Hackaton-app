@@ -1,7 +1,7 @@
 # Scenariul prezentării
 
-Pentru prezentator. Șapte minute: cam cinci pe slide-uri, două pe demo-ul live.
-Deck-ul urmează trainingul juriului: problemă, dovadă, pentru cine, soluție, cum funcționează, valoare, alternative, echipă, unde suntem, o propoziție de ținut minte, apoi demo-ul.
+Pentru prezentator. Șapte minute: cam patru și jumătate pe slide-uri, două și jumătate pe demo-ul live. Nu există slide cu echipa.
+Deck-ul urmează trainingul juriului: problemă, dovadă, pentru cine, soluție, cum funcționează, valoare, alternative, unde suntem, o propoziție de ținut minte, apoi demo-ul.
 Demo-ul pas cu pas, cu soluții de rezervă, este în [demo-script.md](demo-script.md). Fișierul acesta spune ce zici și cum folosești emulatorul în timp ce vorbești.
 Aplicația și slide-urile sunt în engleză, așa că numele butoanelor și textele de pe ecran rămân în engleză mai jos.
 
@@ -24,12 +24,11 @@ Reguli pentru toată prezentarea:
 | 6 | How it works | 0:35 | „Trei pași, toți pe telefon. Numără minutele pe oră din aplicațiile alese de tine. Din patru săptămâni învață orele tale obișnuite. În acele ore primești pauza cu propria ta activitate, iar ecranul devine gri.” |
 | 7 | Why it matters | 0:30 | Alege două rânduri, nu patru. „Pauza îți dă o cale de ieșire: asta e partea despre care studiul a arătat că funcționează, iar la noi apare în una-două secunde. Ecranul gri atrage mai puțin: cam 38 de minute mai puțin pe zi într-un studiu, iar la noi devine gri în mai puțin de un minut.” |
 | 8 | What people do today | 0:35 | „Oamenii încearcă deja să rezolve asta. Notificările sunt date la o parte. Un cronometru zilnic e la fel toată ziua, apoi te blochează sau apeși pe «ignoră». Un blocker e totul sau nimic. Foreground îți știe orele, așteaptă câteva secunde și nu blochează niciodată.” |
-| 9 | The team | 0:40 | Fiecare, câte o propoziție: „Eu am construit ...”. |
-| 10 | Where we are | 0:25 | „Fluxul complet este construit și funcționează. Nu l-am testat încă pe utilizatori reali: acesta e nivelul următor. Cifrele pe care le-am arătat vin din studii publicate, nu din Foreground.” |
-| 11 | To remember | 0:10 | „Momentul potrivit, planul tău, alegerea ta. Haideți să vă arătăm.” |
-| 12 | Demo | 2:00 | Vezi mai jos. |
+| 9 | Where we are | 0:30 | „Fluxul complet este construit și funcționează. Nu l-am testat încă pe utilizatori reali: acesta e nivelul următor. Cifrele pe care le-am arătat vin din studii publicate, nu din Foreground.” |
+| 10 | To remember | 0:10 | „Momentul potrivit, planul tău, alegerea ta. Haideți să vă arătăm.” |
+| 11 | Demo | 2:30 | Vezi mai jos. |
 
-Slide-urile 13-15 (studii, confidențialitate, limite) sunt doar pentru întrebări.
+Slide-urile 12-14 (studii, confidențialitate, limite) sunt doar pentru întrebări.
 
 ## Demo-ul: ce spui
 
@@ -113,7 +112,7 @@ Dacă ceva nu merge:
 | De ce această abordare? | O pauză în momentul deschiderii este ideea cu cele mai bune dovezi pe care am găsit-o (Grüning et al. 2023). Am adăugat ce nu avea acel studiu: orele în care ai nevoie de ea și propria ta activitate. |
 | Cum ați testat? | Aproximativ 700 de teste automate și rulări cap-coadă ale fiecărei funcții pe emulatoare Android, inclusiv învățarea unei ore din folosire reală. Încă nu cu utilizatori reali. |
 | Ce nu funcționează încă? | Nu avem test cu utilizatori. Ecranul gri are nevoie, pe acest build, de o permisiune de dezvoltator acordată o singură dată. Nu observăm când timpul se mută într-o altă aplicație. |
-| Ce a făcut fiecare? | Slide-ul 9, câte o propoziție de persoană. |
+| Ce a făcut fiecare? | Nu avem slide cu echipa. Fiecare răspunde cu o propoziție: „Eu am construit ...”. Stabiliți propozițiile înainte. |
 | Ce urmează? | Un test de două săptămâni cu utilizatori reali, în care măsurăm minutele din aplicațiile alese și cât de în control se simt oamenii. |
 | Dar confidențialitatea? | Datele de folosire și locația rămân pe telefon. Se trimit doar interesele, totalurile săptămânale pe oră, răspunsurile de la check-in, titlurile activităților și planul, iar pe server nu se păstrează nimic. Fără cont. |
 | Este un blocker? | Nu. Poți deschide oricând aplicația după câteva secunde. |
