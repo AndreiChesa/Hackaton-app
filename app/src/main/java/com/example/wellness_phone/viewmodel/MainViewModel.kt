@@ -1,0 +1,33 @@
+package com.example.wellness_phone.viewmodel
+
+import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Bottom bar tabs in display order. */
+enum class MainTab { TASKS, MAP, PROFILE }
+
+class MainViewModel(initialTab: MainTab = MainTab.TASKS) : ViewModel() {
+
+    private val _selectedTab = MutableStateFlow(initialTab)
+    val selectedTab: StateFlow<MainTab> = _selectedTab.asStateFlow()
+
+    /** Back is intercepted on secondary tabs to return to Tasks (home). */
+    val handlesBack: Boolean get() = _selectedTab.value != MainTab.TASKS
+
+    fun onTabSelected(tab: MainTab) {
+        _selectedTab.value = tab
+    }
+
+    fun onTaskOpened() {
+        _selectedTab.value = MainTab.MAP
+    }
+
+    /** Returns `true` if Back was consumed by returning to Tasks. */
+    fun onBackPressed(): Boolean {
+        if (!handlesBack) return false
+        _selectedTab.value = MainTab.TASKS
+        return true
+    }
+}

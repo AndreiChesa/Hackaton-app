@@ -38,4 +38,6 @@ class SettingsRepository(
     suspend fun addInterest(name: String): Long = dao.addInterest(name)
 
     suspend fun setInterestEnabled(id: Long, enabled: Boolean) = dao.setInterestEnabled(id, enabled)
+
+    suspend fun deleteInterest(id: Long) = dao.deleteInterest(id)
 }

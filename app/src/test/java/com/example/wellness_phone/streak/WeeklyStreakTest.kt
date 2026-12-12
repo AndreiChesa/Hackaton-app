@@ -1,9 +1,9 @@
 package com.example.wellness_phone.streak
 
+import com.example.wellness_phone.data.StreakWeekStatus.COUNTED
+import com.example.wellness_phone.data.StreakWeekStatus.REPAIRED
+import com.example.wellness_phone.data.StreakWeekStatus.SHORT
 import com.example.wellness_phone.detection.ZONE
-import com.example.wellness_phone.streak.WeekStatus.COUNTED
-import com.example.wellness_phone.streak.WeekStatus.REPAIRED
-import com.example.wellness_phone.streak.WeekStatus.SHORT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

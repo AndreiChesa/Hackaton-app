@@ -1,0 +1,226 @@
+{
+  "summary": {
+    "query": "18 gym",
+    "queryType": "NON_NEAR",
+    "numResults": 9,
+    "totalResults": 9
+  },
+  "results": [
+    {
+      "type": "POI",
+      "id": "oyieBVX0P0DCxibWDLJt4Q",
+      "score": 0.997,
+      "dist": 1072.5,
+      "poi": {
+        "name": "18 Gym",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "25",
+        "streetName": "Strada Aurel Vlaicu",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Strada Aurel Vlaicu no. 25, Cluj-Napoca, Jud. Cluj, 400581"
+      },
+      "position": {
+        "lat": 46.780767,
+        "lon": 23.625387
+      }
+    },
+    {
+      "type": "POI",
+      "id": "D_croZZqyplj6vXzc6oR_g",
+      "score": 0.9969,
+      "dist": 1592.0,
+      "poi": {
+        "name": "18 Gym",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "13",
+        "streetName": "Strada Fabricii",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Strada Fabricii no. 13, Cluj-Napoca, Jud. Cluj, 400620"
+      },
+      "position": {
+        "lat": 46.7835,
+        "lon": 23.6129
+      }
+    },
+    {
+      "type": "POI",
+      "id": "AO23H0gToBuR6gMkokCXSg",
+      "score": 0.9961,
+      "dist": 471.9,
+      "poi": {
+        "name": "18 Gym-Gheorgheni",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "1",
+        "streetName": "Aleea Detunata",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Aleea Detunata no. 1, Cluj-Napoca, Jud. Cluj, 400434"
+      },
+      "position": {
+        "lat": 46.7671,
+        "lon": 23.6252
+      }
+    },
+    {
+      "type": "POI",
+      "id": "NlMwb9MW7jImexwked6IdA",
+      "score": 0.9958,
+      "dist": 3785.2,
+      "poi": {
+        "name": "18 Gym",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "178",
+        "streetName": "Calea Turzii",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Calea Turzii no. 178, Cluj-Napoca, Jud. Cluj, 400491"
+      },
+      "position": {
+        "lat": 46.745412,
+        "lon": 23.591164
+      }
+    },
+    {
+      "type": "POI",
+      "id": "5Qg-7xv0-pV-6oEoXqPOaw",
+      "score": 0.9952,
+      "dist": 1056.4,
+      "poi": {
+        "name": "18 Gym Dorobanti",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "105",
+        "streetName": "Calea Dorobanților",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Calea Dorobanților no. 105, Cluj-Napoca, Jud. Cluj, 400609"
+      },
+      "position": {
+        "lat": 46.776506,
+        "lon": 23.612094
+      }
+    },
+    {
+      "type": "POI",
+      "id": "PYUbWEhKS9r1unb52MJw_A",
+      "score": 0.9951,
+      "dist": 5437.1,
+      "poi": {
+        "name": "18 Gym",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "4",
+        "streetName": "Strada Taberei",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Strada Taberei no. 4, Cluj-Napoca, Jud. Cluj, 400512"
+      },
+      "position": {
+        "lat": 46.761414,
+        "lon": 23.553659
+      }
+    },
+    {
+      "type": "POI",
+      "id": "egDn2Bf83_iC2u5qdMJ9Kg",
+      "score": 0.9813,
+      "dist": 3154.5,
+      "poi": {
+        "name": "18 Gym Buna Ziua Cluj Napoca",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "2",
+        "streetName": "Strada Erkel Ferenc",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Strada Erkel Ferenc no. 2, Cluj-Napoca, Jud. Cluj, 400494"
+      },
+      "position": {
+        "lat": 46.748607,
+        "lon": 23.598555
+      }
+    },
+    {
+      "type": "POI",
+      "id": "fX-kDyQTF5U-vt1_UXQrkA",
+      "score": 0.9615,
+      "dist": 1856.6,
+      "poi": {
+        "name": "Club Kangoo Jumps",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "18",
+        "streetName": "Strada Milton Lehrer",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Strada Milton Lehrer no. 18, Cluj-Napoca, Jud. Cluj, 400071"
+      },
+      "position": {
+        "lat": 46.767343,
+        "lon": 23.599882
+      }
+    },
+    {
+      "type": "POI",
+      "id": "HNnX7yCpoLT2PlECR9GDNA",
+      "score": 0.9462,
+      "dist": 2907.7,
+      "poi": {
+        "name": "Playtopia Cluj",
+        "categories": [
+          "fitness club center",
+          "sports center"
+        ]
+      },
+      "address": {
+        "streetNumber": "18",
+        "streetName": "Bulevardul Muncii",
+        "municipality": "Cluj-Napoca",
+        "countryCode": "RO",
+        "freeformAddress": "Bulevardul Muncii no. 18, Cluj-Napoca, Jud. Cluj, 400641"
+      },
+      "position": {
+        "lat": 46.795809,
+        "lon": 23.636512
+      }
+    }
+  ]
+}
