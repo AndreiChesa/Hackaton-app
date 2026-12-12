@@ -24,5 +24,5 @@ fun headsUpText(window: RiskyWindow): String {
     val minutes = maxOf(ROUND_TO_MINUTES, Math.round(window.peakMinutes / ROUND_TO_MINUTES).toInt() * ROUND_TO_MINUTES)
     val from = java.time.LocalTime.of(window.startHour, 0).format(hourFormat)
     val to = java.time.LocalTime.of(window.endHourExclusive % 24, 0).format(hourFormat)
-    return "De obicei petreci ~$minutes min pe aplicațiile tale între $from și $to."
+    return "You usually spend ~$minutes min on your apps between $from and $to."
 }

@@ -16,6 +16,10 @@
     <!-- Only while the app is in use, for the one-off "I'm here" check; never background location. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Grayscale fallback (#10): granted once over adb for the demo, skipped quietly otherwise. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Onboarding lists launcher apps to tag; no QUERY_ALL_PACKAGES. -->
     <queries>
@@ -46,6 +50,10 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Configuration activity of the wind-down Do Not Disturb rules (#10). -->
+            <intent-filter>
+                <action android:name="android.app.action.AUTOMATIC_ZEN_RULE" />
+            </intent-filter>
         </activity>
 
         <activity
@@ -68,6 +76,10 @@
 
         <receiver
             android:name=".headsup.NotNowReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".winddown.WindDownEndReceiver"
             android:exported="false" />
 
         <receiver

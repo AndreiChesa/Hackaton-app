@@ -24,6 +24,10 @@ import com.example.wellness_phone.nudge.PlaceholderTaskSource
 import com.example.wellness_phone.nudge.StoredNudgeSettings
 import com.example.wellness_phone.nudge.appDisplayName
 import com.example.wellness_phone.time.MovableClock
+import com.example.wellness_phone.winddown.DefaultWindDownSettings
+import com.example.wellness_phone.winddown.WindDownController
+import com.example.wellness_phone.winddown.WindDownSettingsSource
+import com.example.wellness_phone.winddown.createWindDownController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,6 +75,8 @@ class AppContainer(private val context: Context) {
     val nudgeSnooze = NudgeSnooze()
     val appOpens = AppOpenTracker()
     val headsUpSettings: HeadsUpSettingsSource = DefaultHeadsUpSettings
+    val windDownSettings: WindDownSettingsSource = DefaultWindDownSettings
+    val windDown: WindDownController by lazy { createWindDownController(context, this) }
     val nudgeDetector: NudgeDetector by lazy {
         NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, appOpens, clock.zone) {
             appDisplayName(context.packageManager, it)
