@@ -66,6 +66,13 @@
     <string name="quest_completed_label">Completed</string>
     <string name="quest_im_here_button">I\'m here</string>
     <string name="quest_add_as_task_button">Add as task</string>
+    <!-- Places on the map (#38) -->
+    <string name="place_category_cafe">Café</string>
+    <string name="place_category_park">Park</string>
+    <string name="place_category_library">Library</string>
+    <string name="place_category_museum">Museum</string>
+    <string name="place_category_cinema">Cinema</string>
+    <string name="place_category_sport">Sport</string>
     <string name="quest_checking_location">Checking location…</string>
     <string name="quest_im_here_hint">Get within %1$d m and tap \"I\'m here\" to verify your visit.</string>
     <string name="dwell_banner_header">Stay here to finish</string>

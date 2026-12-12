@@ -72,7 +72,7 @@ fun QuestBottomSheet(
                 .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (isUserTask) YourTaskBadge()
+            KindBadge(quest, isUserTask)
             Text(quest.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             if (quest.address.isNotBlank()) {
                 Text(quest.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -92,10 +92,12 @@ fun QuestBottomSheet(
     }
 }
 
+// "Your task" for the user's own tasks, the kind of place (Café, Park, ...) for places from the map search.
 @Composable
-private fun YourTaskBadge() {
+private fun KindBadge(quest: Quest, isUserTask: Boolean) {
+    val labelRes = if (isUserTask) R.string.quest_badge_my_task else quest.category?.labelRes() ?: return
     Text(
-        text = stringResource(R.string.quest_badge_my_task),
+        text = stringResource(labelRes),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier

@@ -31,6 +31,7 @@ internal object MapLook {
     const val SELECTED_PIN_RADIUS = PIN_RADIUS * 1.3f
     const val PIN_HALO_WIDTH = 2.5f
     const val COMPLETED_RING_WIDTH = 3f
+    const val PLACE_PIN_RADIUS = 7f
     const val USER_DOT_RADIUS = 6f
     const val USER_HALO_RADIUS = 16f
     const val USER_HALO_OPACITY = 0.2f
@@ -38,6 +39,7 @@ internal object MapLook {
     val pin = ClayDark.toArgb()
     val pinHalo = OnClayDark.toArgb()
     val selectedPin = MapPinSelected.toArgb()
+    val placeFill = MapCanvas.toArgb()
     val attributionTint = OnCocoaVariant.toArgb()
 
     // The style JSON takes the canvas as a CSS hex colour.

@@ -119,6 +119,7 @@ fun QuestMap(
     mapState: QuestMapState,
     onQuestClick: (String) -> Unit,
     onMapLongPress: (GeoPoint) -> Unit,
+    onCameraIdle: (center: GeoPoint) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val mapView = rememberMapViewWithLifecycle(subscriptionKey)
@@ -126,6 +127,7 @@ fun QuestMap(
     val safeInsets = WindowInsets.safeDrawing
     val currentOnQuestClick by rememberUpdatedState(onQuestClick)
     val currentOnMapLongPress by rememberUpdatedState(onMapLongPress)
+    val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
     var style by remember(mapView) { mutableStateOf<Style?>(null) }
 
     DisposableEffect(mapView) {
@@ -158,6 +160,9 @@ fun QuestMap(
                     ?.getStringProperty(QuestMapLayers.PROP_ID)
                 questId?.let(currentOnQuestClick)
                 questId != null
+            }
+            map.addOnCameraIdleListener {
+                map.cameraPosition.target?.let { currentOnCameraIdle(GeoPoint(it.latitude, it.longitude)) }
             }
             map.addOnMapLongClickListener { latLng ->
                 currentOnMapLongPress(GeoPoint(latLng.latitude, latLng.longitude))

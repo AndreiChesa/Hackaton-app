@@ -34,6 +34,7 @@ internal object QuestMapLayers {
     private const val USER_DOT_LAYER = "user-dot"
     private const val PROP_COMPLETED = "completed"
     private const val PROP_SELECTED = "selected"
+    private const val PROP_PLACE = "place"
 
     fun install(style: Style) {
         style.addSource(GeoJsonSource(QUEST_SOURCE))
@@ -61,32 +62,43 @@ internal object QuestMapLayers {
         )
     }
 
-    // Filled sage = to do, hollow sage ring = done, larger off-white = selected: the shape tells them apart in gray too.
+    // Filled clay = to do, hollow clay ring = done, small dark dot = a place from the map search (#38),
+    // larger off-white = selected: size and fill tell them apart in gray too.
     private fun addPinLayer(style: Style) {
         val selected = toBool(get(PROP_SELECTED))
         val completedOnly = all(toBool(get(PROP_COMPLETED)), not(selected))
+        val placeOnly = all(toBool(get(PROP_PLACE)), not(selected))
         style.addLayer(
             CircleLayer(QUEST_PIN_LAYER, QUEST_SOURCE).withProperties(
-                circleRadius(switchCase(selected, literal(MapLook.SELECTED_PIN_RADIUS), literal(MapLook.PIN_RADIUS))),
-                circleColor(pinFill(selected, completedOnly)),
+                circleRadius(
+                    switchCase(
+                        selected, literal(MapLook.SELECTED_PIN_RADIUS),
+                        placeOnly, literal(MapLook.PLACE_PIN_RADIUS),
+                        literal(MapLook.PIN_RADIUS),
+                    ),
+                ),
+                circleColor(pinFill(selected, completedOnly, placeOnly)),
                 circleStrokeWidth(switchCase(completedOnly, literal(MapLook.COMPLETED_RING_WIDTH), literal(MapLook.PIN_HALO_WIDTH))),
                 circleStrokeColor(switchCase(completedOnly, color(MapLook.pin), color(MapLook.pinHalo))),
             ),
         )
     }
 
-    private fun pinFill(selected: Expression, completedOnly: Expression): Expression = switchCase(
+    private fun pinFill(selected: Expression, completedOnly: Expression, placeOnly: Expression): Expression = switchCase(
         selected, color(MapLook.selectedPin),
         completedOnly, color(MapLook.pinHalo),
+        placeOnly, color(MapLook.placeFill),
         color(MapLook.pin),
     )
 
     fun updateQuests(style: Style, quests: List<Quest>, selectedQuestId: String?) {
-        val features = quests.map { quest ->
+        // Later features draw on top, so places go first and never hide the user's own tasks.
+        val features = quests.sortedBy { it.category == null }.map { quest ->
             Feature.fromGeometry(Point.fromLngLat(quest.longitude, quest.latitude)).apply {
                 addStringProperty(PROP_ID, quest.id)
                 addBooleanProperty(PROP_COMPLETED, quest.isCompleted)
                 addBooleanProperty(PROP_SELECTED, quest.id == selectedQuestId)
+                addBooleanProperty(PROP_PLACE, quest.category != null)
             }
         }
         style.getSourceAs<GeoJsonSource>(QUEST_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(features))

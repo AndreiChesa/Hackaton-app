@@ -4,6 +4,7 @@ import com.example.wellness_phone.data.CompletionVerification
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
+import com.example.wellness_phone.data.model.PlaceCategory
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.model.QuestSource
@@ -53,6 +54,7 @@ class MapViewModelTest {
         location: FakeLocationProvider = FakeLocationProvider(),
         clock: Clock = SchedulerClock(testScheduler),
         demoActive: Boolean = false,
+        findPlaces: suspend (GeoPoint) -> List<Quest> = { emptyList() },
     ): MapViewModel {
         taskDao = FakeTaskDao()
         locationProvider = location
@@ -65,9 +67,110 @@ class MapViewModelTest {
             clock,
             demoActive = flowOf(demoActive),
             usageDayTicks = usageDay,
+            findPlaces = findPlaces,
         )
         runCurrent()
         return vm
+    }
+
+    private val bianco = Quest("cafe-1", "Bianco Milano", "Piața Unirii 16, Cluj-Napoca", 46.770019, 23.588536, category = PlaceCategory.CAFE)
+    private val centralPark = Quest("park-1", "Central Park", "Parcul Central, Cluj-Napoca", 46.771683, 23.583306, category = PlaceCategory.PARK)
+
+    /** Counts the place searches and remembers the centres they were asked for. */
+    private class FakePlaceSearch(private val places: List<Quest>) {
+        val centers = mutableListOf<GeoPoint>()
+        suspend fun find(center: GeoPoint): List<Quest> {
+            centers += center
+            return places
+        }
+    }
+
+    @Test
+    fun `places are searched only while the Map is on screen`() = runTest {
+        val search = FakePlaceSearch(listOf(bianco, centralPark))
+        val vm = createViewModel(findPlaces = search::find)
+
+        vm.onMapCenterChanged(awayFromGyms)
+        runCurrent()
+        assertTrue(search.centers.isEmpty())
+
+        vm.onMapVisibilityChanged(true)
+        runCurrent()
+        assertEquals(listOf(awayFromGyms), search.centers)
+        assertTrue(vm.uiState.value.quests.any { it.id == bianco.id && it.category == PlaceCategory.CAFE })
+        assertEquals(0, locationProvider.requestCount)
+    }
+
+    @Test
+    fun `the same area is not searched twice, a new area is`() = runTest {
+        val search = FakePlaceSearch(listOf(bianco))
+        val vm = createViewModel(findPlaces = search::find)
+        vm.onMapVisibilityChanged(true)
+
+        vm.onMapCenterChanged(GeoPoint(46.7712, 23.5899))
+        vm.onMapCenterChanged(GeoPoint(46.7698, 23.5874)) // rounds to the same 46.77, 23.59 area
+        runCurrent()
+        assertEquals(1, search.centers.size)
+
+        vm.onMapCenterChanged(atGheorgheni)
+        runCurrent()
+        assertEquals(2, search.centers.size)
+    }
+
+    @Test
+    fun `coming back to the Map searches again, so edited interests show`() = runTest {
+        val search = FakePlaceSearch(listOf(bianco))
+        val vm = createViewModel(findPlaces = search::find)
+        vm.onMapCenterChanged(awayFromGyms)
+
+        vm.onMapVisibilityChanged(true)
+        runCurrent()
+        vm.onMapVisibilityChanged(false)
+        vm.onMapVisibilityChanged(true)
+        runCurrent()
+
+        assertEquals(2, search.centers.size)
+    }
+
+    @Test
+    fun `a chip hides its kind of place and keeps the user's own tasks`() = runTest {
+        val vm = createViewModel(findPlaces = FakePlaceSearch(listOf(bianco, centralPark))::find)
+        vm.onMapVisibilityChanged(true)
+        vm.onMapCenterChanged(awayFromGyms)
+        vm.addTaskAtPoint("Sketch the square", 30, awayFromGyms)
+        runCurrent()
+        assertEquals(listOf(PlaceCategory.CAFE, PlaceCategory.PARK, PlaceCategory.SPORT), vm.uiState.value.placeCategories)
+
+        vm.onPlaceCategoryToggled(PlaceCategory.CAFE)
+        vm.onPlaceCategoryToggled(PlaceCategory.SPORT)
+        runCurrent()
+
+        val pins = vm.uiState.value.quests
+        assertEquals(setOf(PlaceCategory.CAFE, PlaceCategory.SPORT), vm.uiState.value.hiddenCategories)
+        assertTrue(pins.none { it.category == PlaceCategory.CAFE || it.category == PlaceCategory.SPORT })
+        assertTrue(pins.any { it.id == centralPark.id })
+        assertTrue(pins.any { it.title == "Sketch the square" && it.category == null })
+
+        vm.onPlaceCategoryToggled(PlaceCategory.CAFE)
+        runCurrent()
+        assertTrue(vm.uiState.value.quests.any { it.id == bianco.id })
+    }
+
+    @Test
+    fun `a nearby place becomes a task in one tap`() = runTest {
+        val vm = createViewModel(findPlaces = FakePlaceSearch(listOf(bianco))::find)
+        vm.onMapVisibilityChanged(true)
+        vm.onMapCenterChanged(awayFromGyms)
+        runCurrent()
+
+        vm.addPinAsTask(bianco.id)
+        runCurrent()
+
+        val task = vm.uiState.value.userTasks.single()
+        assertEquals("Bianco Milano", task.title)
+        assertEquals(bianco.latitude, task.place!!.latitude, 0.0)
+        assertTrue(vm.uiState.value.quests.none { it.id == bianco.id })
+        assertEquals("$USER_TASK_PIN_PREFIX${task.id}", vm.uiState.value.selectedQuestId)
     }
 
     @Test
