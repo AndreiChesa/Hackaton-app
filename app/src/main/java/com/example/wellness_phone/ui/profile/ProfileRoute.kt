@@ -196,6 +196,7 @@ private fun deleteEverythingAndRestart(context: Context) {
         MonitorStarter.stop(context)
         container.windDown.restore()
         deleteAllData(container.database, appPreferenceFiles(context), container.settingsRepository)
+        clearMapTileCache(context)
         withContext(Dispatchers.Main) { restartApp(context) }
     }
 }
