@@ -8,11 +8,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.wellness_phone.BuildConfig
 import com.example.wellness_phone.appContainer
-import com.example.wellness_phone.data.TaskCompletionEntity
+import com.example.wellness_phone.data.CompletionVerification
+import com.example.wellness_phone.data.TaskEntity
+import com.example.wellness_phone.data.TaskPlace
+import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.location.LocationFix
 import com.example.wellness_phone.data.location.LocationProvider
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
+import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.repository.QuestRepository
 import com.example.wellness_phone.util.DEFAULT_QUEST_RADIUS_METERS
@@ -31,20 +35,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Instant
 import kotlin.math.roundToInt
 
 /**
- * Shared state for the Map and Tasks tabs.
+ * Shared state for the Tasks and Map tabs.
  *
- * Location is read strictly on demand (single fix via "I'm here" or "My location") with no
- * background or continuous GPS tracking. Fix age comes from the monotonic sensor clock
- * ([LocationFix.ageMillis]) so demo time travel never invalidates fresh GPS readings.
+ * Tasks and completions live in Room via [TasksRepository]. Place pins from [QuestRepository]
+ * appear on the map and can be turned into a user task with one tap.
+ * Location is read strictly on demand (single fix) using monotonic sensor age ([LocationFix.ageMillis]).
  */
 class MapViewModel(
+    private val tasksRepository: TasksRepository,
     private val questRepository: QuestRepository,
     private val locationProvider: LocationProvider,
     private val clock: Clock,
@@ -53,6 +60,8 @@ class MapViewModel(
 
     private val _uiState = MutableStateFlow(MapUiState(isDebugBuild = isDebugBuild))
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
+
+    private val catalogPlaces = MutableStateFlow<List<Quest>>(emptyList())
 
     private var isMapVisible = false
     private var focusToken = 0L
@@ -63,7 +72,59 @@ class MapViewModel(
     private val completingIds = mutableSetOf<String>()
 
     init {
+        observeTasksAndPins()
         loadQuests()
+    }
+
+    private fun observeTasksAndPins() {
+        viewModelScope.launch {
+            combine(
+                tasksRepository.observeActiveTasks(),
+                tasksRepository.observeCompletionsSince(Instant.EPOCH),
+                catalogPlaces,
+            ) { tasks, completions, places ->
+                val completedTaskIds = completions.map { it.taskId }.toSet()
+                val userTasks = tasks.map { task ->
+                    UserTaskItem(
+                        id = task.id,
+                        title = task.title,
+                        durationMinutes = task.durationMinutes,
+                        place = task.place,
+                        isCompleted = task.id in completedTaskIds,
+                    )
+                }
+                userTasks to mergeMapPins(tasks, completedTaskIds, places)
+            }.collect { (userTasks, mergedPins) ->
+                _uiState.update { state ->
+                    state.copy(
+                        userTasks = userTasks,
+                        quests = mergedPins,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun mergeMapPins(
+        tasks: List<TaskEntity>,
+        completedTaskIds: Set<Long>,
+        places: List<Quest>,
+    ): List<Quest> {
+        val taskPins = tasks.mapNotNull { task ->
+            val place = task.place ?: return@mapNotNull null
+            if (!isValidCoordinate(place.latitude, place.longitude)) return@mapNotNull null
+            Quest(
+                id = "$USER_TASK_PIN_PREFIX${task.id}",
+                title = task.title,
+                address = place.name,
+                latitude = place.latitude,
+                longitude = place.longitude,
+                isCompleted = task.id in completedTaskIds,
+            )
+        }
+        val taskTitles = taskPins.map { it.title.lowercase() }.toSet()
+        val remainingPlaces = places.filter { it.title.lowercase() !in taskTitles }
+        return taskPins + remainingPlaces
     }
 
     fun loadQuests() {
@@ -79,6 +140,54 @@ class MapViewModel(
         }
     }
 
+    fun addUserTask(title: String, durationMinutes: Int) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return
+        val clampedDuration = durationMinutes.coerceIn(1, MAX_TASK_DURATION_MINUTES)
+        viewModelScope.launch {
+            tasksRepository.addTask(title = cleanTitle, durationMinutes = clampedDuration)
+            _uiState.update { it.copy(message = "Added \"$cleanTitle\" to Tasks.") }
+        }
+    }
+
+    fun completeUserTaskManually(taskId: Long) {
+        val task = _uiState.value.userTasks.firstOrNull { it.id == taskId } ?: return
+        if (task.isCompleted) return
+        viewModelScope.launch {
+            tasksRepository.completeTask(taskId, CompletionVerification.MANUAL)
+            _uiState.update { it.copy(message = "\"${task.title}\" completed!") }
+        }
+    }
+
+    fun archiveUserTask(taskId: Long) {
+        viewModelScope.launch {
+            tasksRepository.archiveTask(taskId)
+        }
+    }
+
+    /** One-tap turns a map pin into a user task in Room. */
+    fun addPinAsTask(questId: String) {
+        val quest = _uiState.value.quests.firstOrNull { it.id == questId } ?: return
+        if (questId.startsWith(USER_TASK_PIN_PREFIX)) return
+        viewModelScope.launch {
+            val newId = tasksRepository.addTask(
+                title = quest.title,
+                durationMinutes = DEFAULT_PLACE_TASK_MINUTES,
+                place = TaskPlace(
+                    name = quest.address.ifBlank { quest.title },
+                    latitude = quest.latitude,
+                    longitude = quest.longitude,
+                ),
+            )
+            _uiState.update {
+                it.copy(
+                    selectedQuestId = "$USER_TASK_PIN_PREFIX$newId",
+                    message = "Added \"${quest.title}\" to Tasks.",
+                )
+            }
+        }
+    }
+
     fun onQuestSelected(questId: String) {
         if (_uiState.value.quests.none { it.id == questId }) {
             _uiState.update { it.copy(selectedQuestId = null, message = "That place is no longer in the list.") }
@@ -89,6 +198,18 @@ class MapViewModel(
 
     fun onQuestDismissed() {
         _uiState.update { it.copy(selectedQuestId = null) }
+    }
+
+    fun focusOnTask(taskId: Long) {
+        val task = _uiState.value.userTasks.firstOrNull { it.id == taskId }
+        val place = task?.place ?: return
+        focusToken++
+        _uiState.update {
+            it.copy(
+                selectedQuestId = "$USER_TASK_PIN_PREFIX${task.id}",
+                cameraFocus = CameraFocus(GeoPoint(place.latitude, place.longitude), focusToken),
+            )
+        }
     }
 
     fun focusOnQuest(questId: String) {
@@ -220,9 +341,8 @@ class MapViewModel(
         _uiState.update { it.copy(userLocation = fix.point) }
 
         if (distance <= DEFAULT_QUEST_RADIUS_METERS) {
-            completeQuest(
-                questId = questId,
-                verification = TaskCompletionEntity.VERIFICATION_IM_HERE,
+            completePinInRoom(
+                quest = quest,
                 successMessage = { title -> "\"$title\" completed!" },
             )
         } else {
@@ -254,9 +374,9 @@ class MapViewModel(
     private fun applyCatalog(catalog: QuestCatalog) {
         val valid = catalog.quests.filter { isValidCoordinate(it.latitude, it.longitude) }
         val skipped = catalog.quests.size - valid.size
+        catalogPlaces.value = valid
         _uiState.update {
             it.copy(
-                quests = valid,
                 questSource = catalog.source,
                 isLoading = false,
                 message = catalog.fallbackReason?.let(::fallbackMessage)
@@ -285,9 +405,6 @@ class MapViewModel(
         _uiState.update { it.copy(dwell = null) }
     }
 
-    /**
-     * Debug-only dwell evaluation. Never runs in release builds or when the Map tab is hidden.
-     */
     private fun evaluateDebugDwell() {
         if (!isDebugBuild || !isMapVisible) {
             clearDwell()
@@ -307,10 +424,10 @@ class MapViewModel(
             session == null -> clearDwell()
             session.isComplete(now, state.dwellMode) -> {
                 clearDwell()
+                val quest = state.quests.firstOrNull { it.id == session.questId } ?: return
                 val duration = formatDurationWords(state.dwellMode.requiredMillis)
-                completeQuest(
-                    questId = session.questId,
-                    verification = TaskCompletionEntity.VERIFICATION_DWELL_DEBUG,
+                completePinInRoom(
+                    quest = quest,
                     successMessage = { title -> "\"$title\" completed after $duration (debug)." },
                 )
             }
@@ -333,36 +450,49 @@ class MapViewModel(
         }
     }
 
-    private fun completeQuest(
-        questId: String,
-        verification: String,
+    private fun completePinInRoom(
+        quest: Quest,
         successMessage: (title: String) -> String,
     ) {
-        completingIds += questId
+        completingIds += quest.id
         viewModelScope.launch {
-            questRepository.completeQuest(questId, verification)
-                .onSuccess { completed ->
-                    _uiState.update { state ->
-                        state.copy(
-                            quests = state.quests.map { if (it.id == completed.id) completed else it },
-                            message = successMessage(completed.title),
-                        )
-                    }
+            try {
+                val taskId = quest.id.removePrefix(USER_TASK_PIN_PREFIX).toLongOrNull()
+                    ?.takeIf { quest.id.startsWith(USER_TASK_PIN_PREFIX) }
+                    ?: tasksRepository.addTask(
+                        title = quest.title,
+                        durationMinutes = DEFAULT_PLACE_TASK_MINUTES,
+                        place = TaskPlace(
+                            name = quest.address.ifBlank { quest.title },
+                            latitude = quest.latitude,
+                            longitude = quest.longitude,
+                        ),
+                    )
+                tasksRepository.completeTask(taskId, CompletionVerification.IM_HERE)
+                _uiState.update { state ->
+                    state.copy(
+                        selectedQuestId = if (state.selectedQuestId == quest.id) "$USER_TASK_PIN_PREFIX$taskId" else state.selectedQuestId,
+                        message = successMessage(quest.title),
+                    )
                 }
-                .onFailure {
-                    _uiState.update { it.copy(message = "Could not save completion. Please try again.") }
-                }
-            completingIds -= questId
+            } catch (_: Exception) {
+                _uiState.update { it.copy(message = "Could not save completion. Please try again.") }
+            } finally {
+                completingIds -= quest.id
+            }
         }
     }
 
     companion object {
         private const val DWELL_TICK_MS = 1_000L
+        private const val DEFAULT_PLACE_TASK_MINUTES = 45
+        private const val MAX_TASK_DURATION_MINUTES = 240
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = checkNotNull(this[APPLICATION_KEY]).appContainer
                 MapViewModel(
+                    tasksRepository = container.tasksRepository,
                     questRepository = container.questRepository,
                     locationProvider = container.locationProvider,
                     clock = container.clock,

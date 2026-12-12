@@ -19,6 +19,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -50,10 +51,12 @@ private val StatusShape = RoundedCornerShape(14.dp)
 @Composable
 fun QuestBottomSheet(
     quest: Quest,
+    isUserTask: Boolean,
     distanceMeters: Double?,
     isUserAtQuest: Boolean,
     isCheckingLocation: Boolean,
     dwell: DwellProgress?,
+    onAddAsTask: () -> Unit,
     onImHere: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -81,13 +84,13 @@ fun QuestBottomSheet(
             )
 
             Text(
-                text = stringResource(R.string.quest_badge_18gym),
-                color = NeonMagenta,
+                text = stringResource(if (isUserTask) R.string.quest_badge_my_task else R.string.quest_badge_18gym),
+                color = if (isUserTask) NeonCyan else NeonMagenta,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.sp,
                 modifier = Modifier
-                    .border(1.dp, NeonMagenta, RoundedCornerShape(50))
+                    .border(1.dp, if (isUserTask) NeonCyan else NeonMagenta, RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             )
 
@@ -99,8 +102,10 @@ fun QuestBottomSheet(
             DistanceInfo(distanceMeters, isUserAtQuest)
             QuestVerificationStatus(
                 isCompleted = quest.isCompleted,
+                isUserTask = isUserTask,
                 isCheckingLocation = isCheckingLocation,
                 dwell = dwell,
+                onAddAsTask = onAddAsTask,
                 onImHere = onImHere,
             )
             Spacer(Modifier.height(8.dp))
@@ -125,8 +130,10 @@ private fun DistanceInfo(distanceMeters: Double?, isUserAtQuest: Boolean) {
 @Composable
 private fun QuestVerificationStatus(
     isCompleted: Boolean,
+    isUserTask: Boolean,
     isCheckingLocation: Boolean,
     dwell: DwellProgress?,
+    onAddAsTask: () -> Unit,
     onImHere: () -> Unit,
 ) {
     val borderColor = when {
@@ -175,6 +182,23 @@ private fun QuestVerificationStatus(
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                     )
+                }
+
+                if (!isUserTask) {
+                    OutlinedButton(
+                        onClick = onAddAsTask,
+                        border = BorderStroke(1.dp, NeonMagenta),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.quest_add_as_task_button),
+                            color = NeonMagenta,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
 
                 Button(

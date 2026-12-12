@@ -1,7 +1,5 @@
 package com.example.wellness_phone.data.repository
 
-import com.example.wellness_phone.data.TaskCompletionDao
-import com.example.wellness_phone.data.TaskCompletionEntity
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
@@ -10,9 +8,6 @@ import com.example.wellness_phone.data.model.QuestSource
 import com.example.wellness_phone.data.remote.AzureMapsSearchClient
 import com.example.wellness_phone.data.remote.MissingApiKeyException
 import com.example.wellness_phone.data.remote.toGymQuests
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import java.time.Clock
 
 /** Search parameters for 18 GYM locations around Cluj-Napoca (15 km radius). */
 object GymSearch {
@@ -23,19 +18,11 @@ object GymSearch {
     const val COUNTRY_SET = "RO"
 }
 
-/**
- * Loads 18 GYM pins from Azure Maps (falling back to [fallbackGyms]) and persists completions
- * in Room's `task_completions` table so they survive restarts.
- */
+/** Loads 18 GYM map pins from Azure Maps, falling back to [fallbackGyms] when offline. */
 class GymQuestRepository(
     private val searchClient: AzureMapsSearchClient,
-    private val completionDao: TaskCompletionDao,
-    private val clock: Clock,
     private val fallbackGyms: List<Quest> = ClujGymsFallback.gyms,
 ) : QuestRepository {
-
-    private val mutex = Mutex()
-    private var quests: List<Quest> = emptyList()
 
     override suspend fun getQuests(): Result<QuestCatalog> {
         val catalog = searchClient
@@ -49,30 +36,7 @@ class GymQuestRepository(
                     fallback(if (error is MissingApiKeyException) FallbackReason.MISSING_API_KEY else FallbackReason.REQUEST_FAILED)
                 },
             )
-
-        val completedIds = completionDao.getCompletedTaskIds().toSet()
-        return mutex.withLock {
-            quests = catalog.quests.map { it.copy(isCompleted = it.id in completedIds) }
-            Result.success(catalog.copy(quests = quests))
-        }
-    }
-
-    override suspend fun completeQuest(questId: String, verification: String): Result<Quest> = mutex.withLock {
-        val quest = quests.firstOrNull { it.id == questId }
-            ?: return@withLock Result.failure(NoSuchElementException("Unknown quest: $questId"))
-
-        if (!quest.isCompleted) {
-            completionDao.insert(
-                TaskCompletionEntity(
-                    taskId = questId,
-                    completedAtMillis = clock.millis(),
-                    verification = verification,
-                ),
-            )
-        }
-        val completed = quest.copy(isCompleted = true)
-        quests = quests.map { if (it.id == questId) completed else it }
-        Result.success(completed)
+        return Result.success(catalog)
     }
 
     private fun fallback(reason: FallbackReason) =

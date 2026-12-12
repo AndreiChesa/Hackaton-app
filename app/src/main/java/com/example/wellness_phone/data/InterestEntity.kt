@@ -1,22 +1,12 @@
 package com.example.wellness_phone.data
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "interests")
+@Entity(tableName = "interests", indices = [Index("name", unique = true)])
 data class InterestEntity(
-    @PrimaryKey val id: String,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
-    val enabled: Boolean,
-    val sortOrder: Int,
+    val enabled: Boolean = true,
 )
-
-@Entity(tableName = "onboarding_state")
-data class OnboardingStateEntity(
-    @PrimaryKey val id: Int = SINGLETON_ID,
-    val completed: Boolean,
-) {
-    companion object {
-        const val SINGLETON_ID = 0
-    }
-}

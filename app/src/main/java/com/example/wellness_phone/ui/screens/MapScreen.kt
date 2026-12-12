@@ -176,7 +176,7 @@ fun MapScreen(
                     .fillMaxWidth(),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
-                    QuestProgressBadge(completed = state.completedCount, total = state.quests.size)
+                    QuestProgressBadge(completed = state.completedPlaceTaskCount, total = state.totalPlaceTaskCount)
                     Spacer(Modifier.weight(1f))
                     if (state.isDebugBuild) {
                         DwellModeChip(mode = state.dwellMode, onToggle = viewModel::onDwellModeToggled)
@@ -227,10 +227,12 @@ fun MapScreen(
     state.selectedQuest?.takeIf { isActive }?.let { quest ->
         QuestBottomSheet(
             quest = quest,
+            isUserTask = state.isSelectedUserTask,
             distanceMeters = state.distanceToSelectedMeters,
             isUserAtQuest = state.isUserAtSelectedQuest,
             isCheckingLocation = state.isCheckingLocation,
             dwell = state.selectedDwell.takeIf { state.isDebugBuild },
+            onAddAsTask = { viewModel.addPinAsTask(quest.id) },
             onImHere = { requestWithPermission(PendingLocationAction.ImHere(quest.id)) },
             onDismiss = viewModel::onQuestDismissed,
         )

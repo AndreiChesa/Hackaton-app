@@ -89,11 +89,13 @@ fun MainScreen(
                 when (MainTab.entries[page]) {
                     MainTab.TASKS -> TasksScreen(
                         state = mapState,
-                        onTaskClick = { questId ->
-                            mapViewModel.focusOnQuest(questId)
+                        onAddTask = mapViewModel::addUserTask,
+                        onMarkDone = mapViewModel::completeUserTaskManually,
+                        onArchiveTask = mapViewModel::archiveUserTask,
+                        onOpenOnMap = { taskId ->
+                            mapViewModel.focusOnTask(taskId)
                             mainViewModel.onTaskOpened()
                         },
-                        onRetry = mapViewModel::loadQuests,
                     )
                     MainTab.MAP -> MapScreen(
                         viewModel = mapViewModel,

@@ -1,6 +1,10 @@
 package com.example.wellness_phone.viewmodel
 
+import com.example.wellness_phone.data.CompletionVerification
 import com.example.wellness_phone.data.TaskCompletionEntity
+import com.example.wellness_phone.data.TaskDao
+import com.example.wellness_phone.data.TaskEntity
+import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
@@ -11,6 +15,9 @@ import com.example.wellness_phone.time.MovableClock
 import com.example.wellness_phone.util.DwellMode
 import com.example.wellness_phone.util.EARTH_RADIUS_METERS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -38,18 +45,19 @@ class MapViewModelTest {
     private val atGheorgheni = GeoPoint(gheorgheni.latitude, gheorgheni.longitude)
     private val awayFromGyms = GeoPoint(46.7694, 23.5899) // Piata Unirii
 
-    private lateinit var repository: FakeQuestRepository
+    private lateinit var taskDao: FakeTaskDao
     private lateinit var locationProvider: FakeLocationProvider
 
     private fun TestScope.createViewModel(
-        repo: FakeQuestRepository = FakeQuestRepository(),
+        questRepo: FakeQuestRepository = FakeQuestRepository(),
         location: FakeLocationProvider = FakeLocationProvider(),
         clock: Clock = SchedulerClock(testScheduler),
         isDebugBuild: Boolean = false,
     ): MapViewModel {
-        repository = repo
+        taskDao = FakeTaskDao()
         locationProvider = location
-        val vm = MapViewModel(repo, location, clock, isDebugBuild = isDebugBuild)
+        val tasksRepo = TasksRepository(taskDao, clock)
+        val vm = MapViewModel(tasksRepo, questRepo, location, clock, isDebugBuild = isDebugBuild)
         runCurrent()
         return vm
     }
@@ -60,7 +68,43 @@ class MapViewModelTest {
 
         assertFalse(vm.uiState.value.isLoading)
         assertEquals(ClujGymsFallback.gyms.size, vm.uiState.value.quests.size)
+        assertTrue(vm.uiState.value.userTasks.isEmpty())
         assertEquals(0, locationProvider.requestCount)
+    }
+
+    @Test
+    fun `user can add, complete manually, and archive own tasks in Room`() = runTest {
+        val vm = createViewModel()
+
+        vm.addUserTask("Read 10 pages", 15)
+        runCurrent()
+        assertEquals(1, vm.uiState.value.userTasks.size)
+        val taskId = vm.uiState.value.userTasks.first().id
+        assertFalse(vm.uiState.value.userTasks.first().isCompleted)
+
+        vm.completeUserTaskManually(taskId)
+        runCurrent()
+        assertTrue(vm.uiState.value.userTasks.first().isCompleted)
+        assertEquals(CompletionVerification.MANUAL, taskDao.completions.value.first().verification)
+
+        vm.archiveUserTask(taskId)
+        runCurrent()
+        assertTrue(vm.uiState.value.userTasks.isEmpty())
+    }
+
+    @Test
+    fun `addPinAsTask turns a gym pin into a Room task with one tap`() = runTest {
+        val vm = createViewModel()
+
+        vm.addPinAsTask(gheorgheni.id)
+        runCurrent()
+
+        assertEquals(1, vm.uiState.value.userTasks.size)
+        val added = vm.uiState.value.userTasks.first()
+        assertEquals(gheorgheni.title, added.title)
+        assertNotNull(added.place)
+        assertEquals("$USER_TASK_PIN_PREFIX${added.id}", vm.uiState.value.selectedQuestId)
+        assertTrue(vm.uiState.value.isSelectedUserTask)
     }
 
     @Test
@@ -76,7 +120,7 @@ class MapViewModelTest {
     @Test
     fun `load failure sets loadFailed and message`() = runTest {
         val repo = FakeQuestRepository().apply { getQuestsFailure = IOException("boom") }
-        val vm = createViewModel(repo = repo)
+        val vm = createViewModel(questRepo = repo)
 
         assertTrue(vm.uiState.value.loadFailed)
         assertNotNull(vm.uiState.value.message)
@@ -87,7 +131,7 @@ class MapViewModelTest {
         val repo = FakeQuestRepository(
             QuestCatalog(ClujGymsFallback.gyms, QuestSource.LOCAL_FALLBACK, FallbackReason.REQUEST_FAILED),
         )
-        val vm = createViewModel(repo = repo)
+        val vm = createViewModel(questRepo = repo)
 
         assertEquals(QuestSource.LOCAL_FALLBACK, vm.uiState.value.questSource)
         assertNotNull(vm.uiState.value.message)
@@ -97,24 +141,28 @@ class MapViewModelTest {
     fun `invalid coordinates from repository are filtered out`() = runTest {
         val bad = Quest("bad", "Bad", "", 99.0, 23.0)
         val repo = FakeQuestRepository(QuestCatalog(listOf(gheorgheni, bad), QuestSource.AZURE_MAPS))
-        val vm = createViewModel(repo = repo)
+        val vm = createViewModel(questRepo = repo)
 
         assertEquals(listOf(gheorgheni), vm.uiState.value.quests)
     }
 
     @Test
-    fun `Im here completes quest when fix is fresh, accurate, and within 150 m`() = runTest {
+    fun `Im here completes place task in Room with IM_HERE verification when within 150 m`() = runTest {
         val vm = createViewModel()
+        vm.addPinAsTask(gheorgheni.id)
+        runCurrent()
+        val pinId = vm.uiState.value.selectedQuestId!!
+
         vm.onLocationPermissionResult(true)
         val near = GeoPoint(gheorgheni.latitude + 120.0 * degreesPerMeter, gheorgheni.longitude)
         locationProvider.setFix(point = near, accuracyMeters = 25f, ageMillis = 2_000L)
 
-        vm.onImHereClicked(gheorgheni.id)
+        vm.onImHereClicked(pinId)
         advanceUntilIdle()
 
         assertEquals(1, locationProvider.requestCount)
-        assertTrue(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
-        assertEquals(TaskCompletionEntity.VERIFICATION_IM_HERE, repository.completedVerifications[gheorgheni.id])
+        assertTrue(vm.uiState.value.userTasks.first().isCompleted)
+        assertEquals(CompletionVerification.IM_HERE, taskDao.completions.value.first().verification)
         assertTrue(vm.uiState.value.message!!.contains("completed"))
     }
 
@@ -129,7 +177,8 @@ class MapViewModelTest {
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
 
-        assertTrue(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
+        assertTrue(vm.uiState.value.userTasks.first().isCompleted)
+        assertEquals(CompletionVerification.IM_HERE, taskDao.completions.value.first().verification)
     }
 
     @Test
@@ -141,7 +190,7 @@ class MapViewModelTest {
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
 
-        assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
+        assertTrue(taskDao.completions.value.isEmpty())
         assertTrue(vm.uiState.value.message!!.contains("150 m"))
     }
 
@@ -154,7 +203,7 @@ class MapViewModelTest {
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
 
-        assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
+        assertTrue(taskDao.completions.value.isEmpty())
         assertTrue(vm.uiState.value.message!!.contains("too old"))
     }
 
@@ -167,7 +216,7 @@ class MapViewModelTest {
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
 
-        assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
+        assertTrue(taskDao.completions.value.isEmpty())
         assertTrue(vm.uiState.value.message!!.contains("120 m"))
     }
 
@@ -180,7 +229,7 @@ class MapViewModelTest {
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
 
-        assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
+        assertTrue(taskDao.completions.value.isEmpty())
         assertFalse(vm.uiState.value.message!!.contains("2147483647"))
     }
 
@@ -231,7 +280,6 @@ class MapViewModelTest {
         runCurrent()
         assertNotNull(vm.uiState.value.dwell)
 
-        // Advance 5 seconds, then hide map -> dwell must clear and NEVER complete after 10s
         advanceTimeBy(5_000)
         runCurrent()
         vm.onMapVisibilityChanged(false)
@@ -239,7 +287,7 @@ class MapViewModelTest {
 
         advanceTimeBy(20_000)
         runCurrent()
-        assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
+        assertTrue(taskDao.completions.value.isEmpty())
     }
 
     @Test
@@ -255,20 +303,52 @@ class MapViewModelTest {
         advanceTimeBy(10_000)
         advanceUntilIdle()
 
-        assertTrue(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
-        assertEquals(TaskCompletionEntity.VERIFICATION_DWELL_DEBUG, repository.completedVerifications[gheorgheni.id])
+        assertEquals(1, taskDao.completions.value.size)
+        assertTrue(vm.uiState.value.userTasks.first().isCompleted)
     }
 
     @Test
-    fun `focusOnQuest selects quest and sets cameraFocus`() = runTest {
+    fun `focusOnTask selects place task pin and sets cameraFocus`() = runTest {
         val vm = createViewModel()
+        vm.addPinAsTask(gheorgheni.id)
+        runCurrent()
+        val taskId = vm.uiState.value.userTasks.first().id
 
-        vm.focusOnQuest(gheorgheni.id)
+        vm.focusOnTask(taskId)
 
-        assertEquals(gheorgheni.id, vm.uiState.value.selectedQuestId)
+        assertEquals("$USER_TASK_PIN_PREFIX$taskId", vm.uiState.value.selectedQuestId)
         assertEquals(atGheorgheni, vm.uiState.value.cameraFocus?.target)
 
         vm.onCameraFocusHandled()
         assertNull(vm.uiState.value.cameraFocus)
+    }
+
+    private class FakeTaskDao : TaskDao {
+        private var nextTaskId = 1L
+        private var nextCompletionId = 1L
+        private val tasks = MutableStateFlow<List<TaskEntity>>(emptyList())
+        val completions = MutableStateFlow<List<TaskCompletionEntity>>(emptyList())
+
+        override suspend fun insertTask(task: TaskEntity): Long {
+            val id = nextTaskId++
+            tasks.value = tasks.value + task.copy(id = id)
+            return id
+        }
+
+        override fun observeActiveTasks(): Flow<List<TaskEntity>> =
+            tasks.map { list -> list.filter { !it.archived } }
+
+        override suspend fun archiveTask(taskId: Long) {
+            tasks.value = tasks.value.map { if (it.id == taskId) it.copy(archived = true) else it }
+        }
+
+        override suspend fun insertCompletion(completion: TaskCompletionEntity): Long {
+            val id = nextCompletionId++
+            completions.value = completions.value + completion.copy(id = id)
+            return id
+        }
+
+        override fun observeCompletionsSince(fromMillis: Long): Flow<List<TaskCompletionEntity>> =
+            completions.map { list -> list.filter { it.completedAtMillis >= fromMillis } }
     }
 }

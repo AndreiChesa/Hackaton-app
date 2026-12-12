@@ -1,5 +1,6 @@
 package com.example.wellness_phone.viewmodel
 
+import com.example.wellness_phone.data.TaskPlace
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestSource
@@ -13,11 +14,13 @@ enum class LocationPermissionStatus { NOT_REQUESTED, GRANTED, DENIED }
 
 enum class QuestStatus { ACTIVE, IN_PROGRESS, COMPLETED }
 
-data class TaskItem(
-    val quest: Quest,
-    val status: QuestStatus,
-    val distanceMeters: Double?,
-    val dwellElapsedMillis: Long? = null,
+/** A user task from Room (`tasks` + `task_completions`), displayed in the Tasks tab. */
+data class UserTaskItem(
+    val id: Long,
+    val title: String,
+    val durationMinutes: Int,
+    val place: TaskPlace?,
+    val isCompleted: Boolean,
 )
 
 /** One-shot camera target request. [token] increments per request so identical targets still trigger. */
@@ -36,7 +39,10 @@ data class DwellProgress(
     val requiredLabel: String get() = formatElapsed(requiredMillis)
 }
 
+const val USER_TASK_PIN_PREFIX = "task-"
+
 data class MapUiState(
+    val userTasks: List<UserTaskItem> = emptyList(),
     val quests: List<Quest> = emptyList(),
     val questSource: QuestSource? = null,
     val selectedQuestId: String? = null,
@@ -55,6 +61,9 @@ data class MapUiState(
     val selectedQuest: Quest?
         get() = selectedQuestId?.let(::questById)
 
+    val isSelectedUserTask: Boolean
+        get() = selectedQuestId?.startsWith(USER_TASK_PIN_PREFIX) == true
+
     val dwellQuest: Quest?
         get() = dwell?.questId?.let(::questById)
 
@@ -67,22 +76,17 @@ data class MapUiState(
     val selectedDwell: DwellProgress?
         get() = dwell?.takeIf { it.questId == selectedQuestId }
 
-    val completedCount: Int
-        get() = quests.count { it.isCompleted }
+    val completedPlaceTaskCount: Int
+        get() = userTasks.count { it.place != null && it.isCompleted }
 
-    /** Sorted for the Tasks tab: in-progress first, then active (nearest first), then completed. */
-    val tasks: List<TaskItem>
-        get() = quests
-            .map { quest ->
-                val status = statusOf(quest)
-                TaskItem(
-                    quest = quest,
-                    status = status,
-                    distanceMeters = distanceTo(quest),
-                    dwellElapsedMillis = dwell?.elapsedMillis?.takeIf { status == QuestStatus.IN_PROGRESS },
-                )
-            }
-            .sortedWith(compareBy<TaskItem> { it.status.sortOrder }.thenBy { it.distanceMeters ?: Double.MAX_VALUE })
+    val totalPlaceTaskCount: Int
+        get() = userTasks.count { it.place != null }
+
+    val activeTaskCount: Int
+        get() = userTasks.count { !it.isCompleted }
+
+    val completedTaskCount: Int
+        get() = userTasks.count { it.isCompleted }
 
     fun statusOf(quest: Quest): QuestStatus = when {
         quest.isCompleted -> QuestStatus.COMPLETED
@@ -101,11 +105,4 @@ data class MapUiState(
         val user = userLocation ?: return false
         return isWithinQuestRadius(user.latitude, user.longitude, quest.latitude, quest.longitude)
     }
-
-    private val QuestStatus.sortOrder: Int
-        get() = when (this) {
-            QuestStatus.IN_PROGRESS -> 0
-            QuestStatus.ACTIVE -> 1
-            QuestStatus.COMPLETED -> 2
-        }
 }

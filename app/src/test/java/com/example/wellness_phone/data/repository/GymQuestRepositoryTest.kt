@@ -1,7 +1,5 @@
 package com.example.wellness_phone.data.repository
 
-import com.example.wellness_phone.data.TaskCompletionDao
-import com.example.wellness_phone.data.TaskCompletionEntity
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.QuestSource
 import com.example.wellness_phone.data.remote.AzureFixtures
@@ -9,9 +7,6 @@ import com.example.wellness_phone.data.remote.AzureMapsSearchClient
 import com.example.wellness_phone.util.distanceInMeters
 import com.example.wellness_phone.util.isValidCoordinate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -23,20 +18,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 
 class GymQuestRepositoryTest {
 
     private lateinit var server: MockWebServer
-    private lateinit var completionDao: FakeTaskCompletionDao
-    private val fixedClock = Clock.fixed(Instant.ofEpochMilli(1_700_000_000_000L), ZoneOffset.UTC)
 
     @Before
     fun setUp() {
         server = MockWebServer().apply { start() }
-        completionDao = FakeTaskCompletionDao()
     }
 
     @After
@@ -52,12 +41,10 @@ class GymQuestRepositoryTest {
                 baseUrl = server.url("/"),
                 ioDispatcher = Dispatchers.Unconfined,
             ),
-            completionDao = completionDao,
-            clock = fixedClock,
         )
 
     @Test
-    fun `gyms found by Azure Maps are returned as quests`() = runTest {
+    fun `gyms found by Azure Maps are returned as place pins`() = runTest {
         server.enqueue(MockResponse().setBody(AzureFixtures.searchJson))
 
         val catalog = newRepository().getQuests().getOrThrow()
@@ -129,52 +116,6 @@ class GymQuestRepositoryTest {
     }
 
     @Test
-    fun `completing a gym persists in Room and survives repository restart`() = runTest {
-        server.enqueue(MockResponse().setBody(AzureFixtures.searchJson))
-        val firstRepo = newRepository()
-        val gymId = firstRepo.getQuests().getOrThrow().quests.first().id
-
-        val completed = firstRepo.completeQuest(gymId, TaskCompletionEntity.VERIFICATION_IM_HERE).getOrThrow()
-        assertTrue(completed.isCompleted)
-        assertEquals(1, completionDao.inserted.size)
-        assertEquals(TaskCompletionEntity.VERIFICATION_IM_HERE, completionDao.inserted.first().verification)
-        assertEquals(fixedClock.millis(), completionDao.inserted.first().completedAtMillis)
-
-        // Simulate app restart with a fresh repository reading the same Room DAO
-        server.enqueue(MockResponse().setBody(AzureFixtures.searchJson))
-        val restartedRepo = newRepository()
-        val questsAfterRestart = restartedRepo.getQuests().getOrThrow().quests
-        assertTrue(questsAfterRestart.first { it.id == gymId }.isCompleted)
-        assertEquals(1, questsAfterRestart.count { it.isCompleted })
-    }
-
-    @Test
-    fun `a gym completed offline stays completed when Azure Maps comes back`() = runTest {
-        server.enqueue(MockResponse().setResponseCode(503))
-        val repo = newRepository()
-        val gymId = ClujGymsFallback.gyms.first().id
-        repo.getQuests()
-        repo.completeQuest(gymId)
-
-        server.enqueue(MockResponse().setBody(AzureFixtures.searchJson))
-        val quests = repo.getQuests().getOrThrow().quests
-
-        assertTrue(quests.first { it.id == gymId }.isCompleted)
-        assertEquals(1, quests.count { it.isCompleted })
-    }
-
-    @Test
-    fun `completing an unknown id returns a failure`() = runTest {
-        server.enqueue(MockResponse().setBody(AzureFixtures.searchJson))
-        val repo = newRepository()
-        repo.getQuests()
-
-        val result = repo.completeQuest("unknown-id")
-
-        assertTrue(result.exceptionOrNull() is NoSuchElementException)
-    }
-
-    @Test
     fun `local fallback has 3 to 4 real Cluj gyms with valid, unique data`() {
         val gyms = ClujGymsFallback.gyms
 
@@ -186,22 +127,6 @@ class GymQuestRepositoryTest {
             assertTrue(isValidCoordinate(gym.latitude, gym.longitude))
             val km = distanceInMeters(GymSearch.CENTER.latitude, GymSearch.CENTER.longitude, gym.latitude, gym.longitude) / 1000
             assertTrue("${gym.title} is $km km from center", km < 15)
-        }
-    }
-
-    private class FakeTaskCompletionDao : TaskCompletionDao {
-        val inserted = mutableListOf<TaskCompletionEntity>()
-        private val flow = MutableStateFlow<List<TaskCompletionEntity>>(emptyList())
-
-        override suspend fun getCompletedTaskIds(): List<String> = inserted.map { it.taskId }.distinct()
-
-        override fun observeCompletedTaskIds(): Flow<List<String>> =
-            flow.map { list -> list.map { it.taskId }.distinct() }
-
-        override suspend fun insert(completion: TaskCompletionEntity): Long {
-            inserted += completion
-            flow.value = inserted.toList()
-            return inserted.size.toLong()
         }
     }
 }

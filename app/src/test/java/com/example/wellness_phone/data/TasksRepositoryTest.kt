@@ -1,0 +1,83 @@
+package com.example.wellness_phone.data
+
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class TasksRepositoryTest {
+
+    private lateinit var database: AppDatabase
+    private lateinit var repository: TasksRepository
+
+    @Before
+    fun setUp() {
+        database = inMemoryDatabase()
+        repository = TasksRepository(database.taskDao(), TEST_CLOCK)
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun addTaskStoresPlaceDurationSourceAndClockTime() = runBlocking {
+        val place = TaskPlace("Parc", 44.43, 26.10)
+        repository.addTask("Plimbare scurtă", durationMinutes = 20, place = place, source = TaskSource.SUGGESTED)
+
+        val task = repository.observeActiveTasks().first().single()
+
+        assertEquals(place, task.place)
+        assertEquals(20, task.durationMinutes)
+        assertEquals(TaskSource.SUGGESTED, task.source)
+        assertEquals(TEST_NOW.toEpochMilli(), task.createdAtMillis)
+    }
+
+    @Test
+    fun taskWithoutPlaceIsOwnAndReadsBackNullPlace() = runBlocking {
+        repository.addTask("Citește zece pagini", durationMinutes = 15)
+
+        val task = repository.observeActiveTasks().first().single()
+
+        assertNull(task.place)
+        assertEquals(TaskSource.OWN, task.source)
+    }
+
+    @Test
+    fun archivedTasksLeaveTheActiveList() = runBlocking {
+        val kept = repository.addTask("Sună un prieten", durationMinutes = 10)
+        val archived = repository.addTask("Udă florile", durationMinutes = 5)
+
+        repository.archiveTask(archived)
+
+        assertEquals(listOf(kept), repository.observeActiveTasks().first().map { it.id })
+    }
+
+    @Test
+    fun completionStoresVerificationAndClockTime() = runBlocking {
+        val taskId = repository.addTask("Sală", durationMinutes = 60)
+
+        val completionId = repository.completeTask(taskId, CompletionVerification.IM_HERE)
+
+        val completion = repository.observeCompletionsSince(TEST_NOW).first().single()
+        assertEquals(completionId, completion.id)
+        assertEquals(CompletionVerification.IM_HERE, completion.verification)
+        assertEquals(TEST_NOW.toEpochMilli(), completion.completedAtMillis)
+    }
+
+    @Test
+    fun completionsSinceFiltersByTime() = runBlocking {
+        val taskId = repository.addTask("Întinderi", durationMinutes = 10)
+        repository.completeTask(taskId, CompletionVerification.MANUAL)
+
+        assertEquals(1, repository.observeCompletionsSince(TEST_NOW).first().size)
+        assertEquals(0, repository.observeCompletionsSince(TEST_NOW.plusSeconds(1)).first().size)
+    }
+}

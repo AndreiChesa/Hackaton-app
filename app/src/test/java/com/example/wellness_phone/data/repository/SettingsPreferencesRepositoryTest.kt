@@ -2,6 +2,7 @@ package com.example.wellness_phone.data.repository
 
 import androidx.room.Room
 import com.example.wellness_phone.data.AppDatabase
+import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.model.PreferenceItem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -16,10 +17,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
-class RoomPreferencesRepositoryTest {
+class SettingsPreferencesRepositoryTest {
 
     private lateinit var db: AppDatabase
-    private lateinit var repository: RoomPreferencesRepository
+    private lateinit var repository: SettingsPreferencesRepository
 
     @Before
     fun setUp() {
@@ -27,7 +28,7 @@ class RoomPreferencesRepositoryTest {
             RuntimeEnvironment.getApplication(),
             AppDatabase::class.java,
         ).allowMainThreadQueries().build()
-        repository = RoomPreferencesRepository(db.interestDao())
+        repository = SettingsPreferencesRepository(SettingsRepository(db.settingsDao()))
     }
 
     @After
@@ -36,21 +37,22 @@ class RoomPreferencesRepositoryTest {
     }
 
     @Test
-    fun `first launch emits null before onboarding is saved`() = runTest {
+    fun `first launch emits null before onboarding_done is set`() = runTest {
         assertNull(repository.observePreferences().first())
     }
 
     @Test
-    fun `saved interests preserve order and enabled state`() = runTest {
+    fun `saved interests persist in Room and set onboarding_done`() = runTest {
         val items = listOf(
-            PreferenceItem("sport", "Sports", isEnabled = true),
-            PreferenceItem("custom-1", "Boxing", isEnabled = true),
-            PreferenceItem("reading", "Reading", isEnabled = false),
+            PreferenceItem("1", "Boxing", isEnabled = true),
+            PreferenceItem("2", "Reading", isEnabled = false),
+            PreferenceItem("3", "Sports", isEnabled = true),
         )
 
         assertTrue(repository.savePreferences(items).isSuccess)
 
-        assertEquals(items, repository.observePreferences().first())
+        val stored = repository.observePreferences().first()!!
+        assertEquals(listOf("Boxing" to true, "Reading" to false, "Sports" to true), stored.map { it.name to it.isEnabled })
     }
 
     @Test
@@ -61,17 +63,17 @@ class RoomPreferencesRepositoryTest {
     }
 
     @Test
-    fun `saving replaces previously stored interests`() = runTest {
+    fun `saving removes deleted interests and updates enabled state`() = runTest {
         repository.savePreferences(
             listOf(
-                PreferenceItem("sport", "Sports", isEnabled = true),
-                PreferenceItem("nature", "Nature", isEnabled = false),
+                PreferenceItem("1", "Sports", isEnabled = true),
+                PreferenceItem("2", "Nature", isEnabled = false),
             ),
         )
 
-        val updated = listOf(PreferenceItem("custom-yoga", "Yoga", isEnabled = true))
-        repository.savePreferences(updated)
+        repository.savePreferences(listOf(PreferenceItem("3", "Yoga", isEnabled = true)))
 
-        assertEquals(updated, repository.observePreferences().first())
+        val stored = repository.observePreferences().first()!!
+        assertEquals(listOf("Yoga" to true), stored.map { it.name to it.isEnabled })
     }
 }
