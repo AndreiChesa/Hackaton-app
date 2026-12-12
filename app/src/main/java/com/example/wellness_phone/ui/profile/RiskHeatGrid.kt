@@ -52,6 +52,7 @@ fun RiskHeatGrid(grid: RiskGrid, windows: List<RiskyWindow>, modifier: Modifier 
         Text(
             pluralStringResource(R.plurals.profile_grid_text, DetectionThresholds.GRID_WEEKS, DetectionThresholds.GRID_WEEKS),
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // 168 cells cannot be read one by one, so the grid, legend and summary are one spoken sentence.
         Column(
