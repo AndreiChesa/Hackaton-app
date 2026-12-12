@@ -22,6 +22,7 @@ import com.example.wellness_phone.ui.screens.PreferencesScreen
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
 
 // Writes run in the app scope, like the pause screen's, so they finish even if the tab is left right after a tap.
 // isActive: the tab shell keeps hidden tabs composed, so Back is only taken while Profile is the shown tab.
@@ -47,6 +48,7 @@ fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true) {
     val settings by settingsFlow.collectAsState(initial = null)
     val checkInDone by checkInDoneFlow.collectAsState(initial = false)
     val grid by produceState<RiskGrid?>(null) { value = container.learnedRiskyWindows.grid() }
+    val windDownTime by produceState<LocalTime?>(null) { value = container.nudgeSettings.current().windDown }
     val loadedSettings = settings ?: return
     val loadedGrid = grid ?: return
     ProfileScreen(
@@ -54,6 +56,7 @@ fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true) {
         onSwitch = { feature, on -> container.appScope.launch { saveSwitch(container.settingsRepository, feature, on) } },
         grid = loadedGrid,
         windows = remember(loadedGrid) { topRiskyWindows(loadedGrid) },
+        windDownTime = windDownTime,
         weeklyCheckInDone = checkInDone,
         onOpenWeeklyReview = { showWeeklyReview = true },
         onOpenInterests = { showInterests = true },

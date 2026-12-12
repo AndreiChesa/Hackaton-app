@@ -15,6 +15,12 @@
     <string name="nudge_reason_over_budget">Over your plan for today</string>
     <string name="nudge_reason_wind_down">Quiet evening</string>
     <string name="nudge_reason_long_session">Long session</string>
+    <string name="usual_hours_none">Your usual hours show up here after a few days</string>
+    <string name="usual_hours_weekdays">Your phone time usually stretches around %1$s on weekdays</string>
+    <string name="usual_hours_weekends">Your phone time usually stretches around %1$s at the weekend</string>
+    <string name="usual_hours_most_days">Your phone time usually stretches around %1$s most days</string>
+    <string name="usual_hours_one_day">Your phone time usually stretches around %1$s on %2$s</string>
+    <string name="usual_hours_some_days">Your phone time usually stretches around %1$s on some days</string>
     <string name="dusk_hour_header">Your quiet evening starts at %1$s</string>
 
     <!-- Bottom navigation -->
@@ -56,8 +62,8 @@
     <string name="map_permission_not_now">Not now</string>
 
     <!-- Quest bottom sheet -->
-    <string name="quest_badge_18gym">18 GYM</string>
-    <string name="quest_badge_my_task">MY TASK</string>
+    <string name="quest_badge_18gym">18 Gym</string>
+    <string name="quest_badge_my_task">My task</string>
     <string name="quest_distance_unavailable">Tap \"I\'m here\" to check your distance</string>
     <string name="quest_distance_in_range">You are within range (%1$s)</string>
     <string name="quest_distance_away">%1$s away</string>
@@ -66,13 +72,12 @@
     <string name="quest_add_as_task_button">Add as task</string>
     <string name="quest_checking_location">Checking location…</string>
     <string name="quest_im_here_hint">Get within %1$d m and tap \"I\'m here\" to verify your visit.</string>
-    <string name="dwell_banner_header">IN PROGRESS · STAY AT THE GYM</string>
-    <string name="dwell_in_progress_sheet">In progress · stay at the gym</string>
+    <string name="dwell_banner_header">Stay at the gym to finish</string>
+    <string name="dwell_in_progress_sheet">In progress, stay at the gym</string>
     <string name="dwell_chip_cd_format">Debug timer: %1$s</string>
     <string name="dwell_chip_action_label">Toggle debug mode</string>
 
     <!-- Interests (Profile) -->
-    <string name="prefs_profile_eyebrow">PROFILE</string>
     <string name="prefs_profile_title">Your interests</string>
     <string name="prefs_profile_subtitle">Tap to toggle, add new ones, or remove what you no longer need.</string>
     <string name="prefs_profile_primary">Save changes</string>
@@ -92,8 +97,13 @@
     <string name="add_pref_error_too_long">Maximum %1$d characters.</string>
     <string name="add_pref_confirm">Add</string>
     <string name="add_pref_cancel">Cancel</string>
-    <string name="profile_features_title">Features</string>
-    <string name="profile_grid_title">When you use your chosen apps</string>
+    <string name="profile_grid_title">Your usual hours</string>
+    <string name="profile_grid_why">Knowing your usual hours lets the app step in before them, not after.</string>
+    <string name="profile_wind_down_title">Evening wind-down</string>
+    <string name="profile_wind_down_why">A gray screen is less pulling, which makes it easier to put the phone down.</string>
+    <string name="profile_wind_down_time">Starts at %1$s</string>
+    <string name="profile_pause_title">Pause screen</string>
+    <string name="profile_pause_why">A short pause before opening gives you a moment to choose.</string>
     <string name="profile_review_title">Weekly check-in</string>
     <string name="profile_review_text">Five quick questions about your week, then your weekly review and one plan for next week.</string>
     <string name="profile_review_open">Start weekly check-in</string>
@@ -105,9 +115,9 @@
     <string name="profile_interests_open">Edit your interests</string>
     <string name="profile_heads_up">Heads-up</string>
     <string name="profile_heads_up_text">A notification shortly before an hour when time on your chosen apps usually stretches out. At most one a day.</string>
-    <string name="profile_pause_screen">Pause screen</string>
-    <string name="profile_pause_screen_text">A short pause when you open a chosen app, with one of your tasks to do instead.</string>
-    <string name="profile_wind_down">Wind-down</string>
+    <string name="profile_pause_screen">Pause when you open a chosen app</string>
+    <string name="profile_pause_screen_text">Offers one of your own tasks to do instead.</string>
+    <string name="profile_wind_down">Gray, quiet evening</string>
     <string name="profile_wind_down_text">From your wind-down time through the night, the screen is gray and notifications are quiet. Calls still come through.</string>
     <string name="profile_risky_grayscale">Gray screen in your usual hours</string>
     <string name="profile_risky_grayscale_text">In the hours when phone time usually stretches out, the screen turns gray for a while. Notifications work as usual.</string>
@@ -144,7 +154,7 @@
     <string name="onboarding_tasks_text">Write down a few things you\'d like to do instead of a long session on your phone.</string>
     <string name="onboarding_task_hint">For example: a short walk</string>
     <string name="onboarding_task_duration">%1$d min</string>
-    <string name="onboarding_task_item">%1$s · %2$d min</string>
+    <string name="onboarding_task_item">%1$s (%2$d min)</string>
 
     <string name="onboarding_evening_title">Your evening</string>
     <string name="onboarding_bedtime_label">What time would you like to go to bed?</string>

@@ -138,11 +138,6 @@ private fun PreferencesContent(
 @Composable
 private fun PreferencesHeader() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text(
-            text = stringResource(R.string.prefs_profile_eyebrow),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium,
-        )
         Text(stringResource(R.string.prefs_profile_title), style = MaterialTheme.typography.headlineMedium)
         Text(
             stringResource(R.string.prefs_profile_subtitle),

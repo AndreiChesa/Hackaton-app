@@ -48,10 +48,16 @@ fun SettingsEntity.withFeature(feature: Feature, on: Boolean): SettingsEntity = 
     Feature.STREAK -> copy(streakEnabled = on)
 }
 
+// Profile shows the switches grouped by the feature they belong to, so each group gets its own list.
 @Composable
-fun FeatureSwitches(settings: SettingsEntity, onSwitch: (Feature, Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun FeatureSwitches(
+    settings: SettingsEntity,
+    features: List<Feature>,
+    onSwitch: (Feature, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier) {
-        Feature.entries.forEach { feature ->
+        features.forEach { feature ->
             FeatureSwitchRow(feature, settings.isOn(feature)) { on -> onSwitch(feature, on) }
         }
     }

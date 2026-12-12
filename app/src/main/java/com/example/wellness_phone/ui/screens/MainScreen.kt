@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wellness_phone.ui.components.MainTabBar
 import com.example.wellness_phone.ui.home.DuskHourHeader
+import com.example.wellness_phone.ui.home.UsualHoursLine
 import com.example.wellness_phone.ui.profile.ProfileRoute
 import com.example.wellness_phone.ui.streak.StreakRoute
 import com.example.wellness_phone.viewmodel.MainTab
@@ -90,6 +91,7 @@ fun MainScreen(
                         state = mapState,
                         header = {
                             DuskHourHeader()
+                            UsualHoursLine(onOpen = { mainViewModel.onTabSelected(MainTab.PROFILE) })
                             StreakRoute()
                         },
                         suggestions = tasksState.suggestions,

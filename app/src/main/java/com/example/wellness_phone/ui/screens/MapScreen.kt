@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -158,6 +161,13 @@ fun MapScreen(
             onQuestClick = viewModel::onQuestSelected,
             modifier = Modifier.fillMaxSize(),
         )
+        // The tiles stay dark in both themes; a strip in the theme's surface keeps the status bar icons readable.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(MaterialTheme.colorScheme.surface),
+        )
 
         Box(
             modifier = Modifier
@@ -183,7 +193,8 @@ fun MapScreen(
                 if (state.isDebugBuild && dwellQuest != null && dwell != null) {
                     DwellBanner(gymName = dwellQuest.title, progress = dwell)
                 }
-                if (mapsKey.isBlank()) {
+                // The snackbar already tells users about the built-in list; this note is for developers.
+                if (state.isDebugBuild && mapsKey.isBlank()) {
                     Text(
                         text = stringResource(R.string.map_missing_key),
                         color = MaterialTheme.colorScheme.onSurface,
