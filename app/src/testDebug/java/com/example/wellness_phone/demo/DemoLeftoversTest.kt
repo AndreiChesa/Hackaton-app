@@ -1,4 +1,4 @@
-package com.example.wellness_phone.spike
+package com.example.wellness_phone.demo
 
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.CompletionVerification
