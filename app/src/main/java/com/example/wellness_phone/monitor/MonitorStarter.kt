@@ -12,13 +12,13 @@ private const val MONITOR_MIN_SDK = Build.VERSION_CODES.P
 
 object MonitorStarter {
 
-    // A3 (onboarding, #5) adds "onboarding finished" to this check so the monitor never starts before setup.
-    fun canStart(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= MONITOR_MIN_SDK && hasUsageAccess(context)
+    // The monitor never starts before onboarding (#5) is finished.
+    fun canStart(context: Context, onboardingDone: Boolean): Boolean =
+        onboardingDone && Build.VERSION.SDK_INT >= MONITOR_MIN_SDK && hasUsageAccess(context)
 
     /** Starts the monitor if it can run; returns false otherwise. Call from a foreground activity or a boot broadcast. */
-    fun startIfReady(context: Context): Boolean {
-        if (!canStart(context)) return false
+    fun startIfReady(context: Context, onboardingDone: Boolean): Boolean {
+        if (!canStart(context, onboardingDone)) return false
         ContextCompat.startForegroundService(context, Intent(context, UsageMonitorService::class.java))
         return true
     }

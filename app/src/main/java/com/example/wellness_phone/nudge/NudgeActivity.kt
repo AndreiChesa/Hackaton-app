@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.MainActivity
+import com.example.wellness_phone.NotificationIds
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.NudgeChoice
@@ -79,7 +80,7 @@ class NudgeActivity : ComponentActivity() {
         val container = appContainer
         // The app scope outlives this activity, so the write finishes after finish().
         container.appScope.launch { container.nudgeRepository.setChoice(nudgeId, choice) }
-        getSystemService(NotificationManager::class.java).cancel(NUDGE_NOTIFICATION_ID)
+        getSystemService(NotificationManager::class.java).cancel(NotificationIds.PAUSE_SCREEN_FALLBACK)
         when (choice) {
             NudgeChoice.CLOSED_APP -> goHome()
             NudgeChoice.TASK -> startActivity(Intent(this, MainActivity::class.java))
