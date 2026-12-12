@@ -2,24 +2,19 @@ package com.example.wellness_phone.ui.profile
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.SettingsEntity
 
@@ -31,6 +26,9 @@ enum class Feature(@get:StringRes val title: Int, @get:StringRes val description
     RISKY_GRAYSCALE(R.string.profile_risky_grayscale, R.string.profile_risky_grayscale_text),
     STREAK(R.string.profile_streak, R.string.profile_streak_text),
 }
+
+// The switches the wind-down controller reads; changing one must reach the screen at once.
+val WIND_DOWN_FEATURES = listOf(Feature.WIND_DOWN, Feature.RISKY_GRAYSCALE)
 
 fun SettingsEntity.isOn(feature: Feature): Boolean = when (feature) {
     Feature.HEADS_UP -> headsUpEnabled
@@ -65,24 +63,16 @@ fun FeatureSwitches(
 
 @Composable
 private fun FeatureSwitchRow(feature: Feature, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(stringResource(feature.title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(feature.description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    ListItem(
+        headlineContent = { Text(stringResource(feature.title)) },
+        supportingContent = { Text(stringResource(feature.description)) },
         // The check in the thumb marks "on" without relying on the track colour.
-        Switch(checked = on, onCheckedChange = null, thumbContent = if (on) { { SwitchCheck() } } else null)
-    }
+        trailingContent = {
+            Switch(checked = on, onCheckedChange = null, thumbContent = if (on) { { SwitchCheck() } } else null)
+        },
+        colors = profileRowColors(),
+        modifier = Modifier.toggleable(value = on, role = Role.Switch, onValueChange = onChange),
+    )
 }
 
 @Composable
