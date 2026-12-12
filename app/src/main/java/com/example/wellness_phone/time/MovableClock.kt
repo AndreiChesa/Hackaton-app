@@ -30,6 +30,9 @@ class MovableClock private constructor(
 
     override fun instant(): Instant = base.instant().plus(offset)
 
+    // For system usage events, whose timestamps stay on real time while demo mode moves this clock.
+    fun realInstant(): Instant = base.instant()
+
     override fun equals(other: Any?): Boolean =
         other is MovableClock && base == other.base && sharedOffset === other.sharedOffset
 

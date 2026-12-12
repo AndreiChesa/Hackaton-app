@@ -34,6 +34,13 @@ class MovableClockTest {
     }
 
     @Test
+    fun realInstantIgnoresTheOffset() {
+        clock.offset = Duration.ofHours(5)
+
+        assertEquals(start, clock.realInstant())
+    }
+
+    @Test
     fun keepsBaseZone() {
         assertEquals(zone, clock.zone)
     }

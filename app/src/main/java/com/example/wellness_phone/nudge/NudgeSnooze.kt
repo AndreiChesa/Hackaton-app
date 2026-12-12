@@ -12,5 +12,9 @@ class NudgeSnooze {
         snoozedUntil = now.plus(DetectionThresholds.NUDGE_BREAK)
     }
 
-    fun isActive(now: Instant): Boolean = snoozedUntil?.let { now < it } ?: false
+    // A break that ends more than one break length ahead was started on a moved demo clock that has since gone back.
+    fun isActive(now: Instant): Boolean {
+        val until = snoozedUntil ?: return false
+        return now < until && until <= now.plus(DetectionThresholds.NUDGE_BREAK)
+    }
 }

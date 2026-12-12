@@ -29,7 +29,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 // Issue #6 asks for one to two seconds, so the nudge (A7) sees a newly opened app quickly.
 private const val POLL_INTERVAL_MS = 1_500L
@@ -40,7 +39,7 @@ class UsageMonitorService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val screenInteractive = MutableStateFlow(false)
     private lateinit var container: AppContainer
-    private lateinit var recorder: UsageRecorder
+    private lateinit var poller: MonitorPoller
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -51,8 +50,7 @@ class UsageMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         container = appContainer
-        val usageStats = getSystemService(UsageStatsManager::class.java)
-        recorder = UsageRecorder(container.usageRepository, container.clock.zone, usageStats::readTrackedEvents)
+        poller = createPoller()
         screenInteractive.value = getSystemService(PowerManager::class.java).isInteractive
         registerScreenReceiver()
         scope.launch { pollWhileScreenIsOn() }
@@ -75,40 +73,30 @@ class UsageMonitorService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    // On an empty database the first poll backfills the last 7 days; it runs on the scope's background dispatcher.
     private suspend fun pollWhileScreenIsOn() {
         while (true) {
             screenInteractive.first { it }
             while (screenInteractive.value) {
-                poll()
+                poller.poll()
                 delay(POLL_INTERVAL_MS)
             }
-            poll()
-            closeOpenApp()
+            poller.poll()
+            poller.screenOff()
         }
     }
 
-    // On an empty database the first poll backfills the last 7 days; it runs on the scope's background dispatcher.
-    private suspend fun poll() {
-        val now = container.clock.instant()
-        if (isTimeTravelling()) return
-        recorder.catchUpTo(now)
-        container.reportForegroundPackage(recorder.openPackage)
-        showNudgeIfRisky(recorder.openPackage, now)
-        recorder.deleteOldEventsOncePerDay(now)
-    }
-
-    private suspend fun showNudgeIfRisky(foregroundPackage: String?, now: Instant) {
-        val nudge = container.nudgeDetector.check(foregroundPackage, now) ?: return
-        NudgeLauncher.show(this, nudge)
-    }
-
-    // Demo time travel pauses live tracking; the first poll back on real time catches up from the last stored event.
-    private fun isTimeTravelling(): Boolean = container.demoMode.isTimeTravelling.value
-
-    private suspend fun closeOpenApp() {
-        if (isTimeTravelling()) return
-        recorder.closeOpenAppAt(container.clock.instant())
-        container.reportForegroundPackage(null)
+    private fun createPoller(): MonitorPoller {
+        val usageStats = getSystemService(UsageStatsManager::class.java)
+        return MonitorPoller(
+            recorder = UsageRecorder(container.usageRepository, container.clock.zone, usageStats::readTrackedEvents),
+            timeTravelForeground = TimeTravelForeground(usageStats::readTrackedEvents),
+            nudgeDetector = container.nudgeDetector,
+            clock = container.movableClock,
+            isTimeTravelling = { container.demoMode.isTimeTravelling.value },
+            reportForegroundPackage = container::reportForegroundPackage,
+            showNudge = { NudgeLauncher.show(this, it) },
+        )
     }
 
     private fun registerScreenReceiver() {
