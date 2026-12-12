@@ -5,6 +5,7 @@ import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.NotificationBudget
 import com.example.wellness_phone.data.UsageRepository
+import com.example.wellness_phone.nudge.AppOpenTracker
 import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.nudge.NudgeDetector
 import com.example.wellness_phone.nudge.NudgeSettingsSource
@@ -40,8 +41,9 @@ class AppContainer(private val context: Context) {
     val nudgeSettings: NudgeSettingsSource = DefaultNudgeSettings
     val nudgeTaskSource: NudgeTaskSource = PlaceholderTaskSource
     val nudgeSnooze = NudgeSnooze()
+    val appOpens = AppOpenTracker()
     val nudgeDetector: NudgeDetector by lazy {
-        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, clock.zone) {
+        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, appOpens, clock.zone) {
             appDisplayName(context.packageManager, it)
         }
     }

@@ -24,6 +24,6 @@ fun fireTestNudgeSoon(context: Context) {
         val flag = RiskFlag(packageName, container.clock.instant(), FlagReason.LONG_SESSION)
         val id = container.nudgeRepository.record(flag)
         val reason = longSessionText(appDisplayName(appContext.packageManager, packageName), TEST_SESSION_MINUTES)
-        NudgeLauncher.show(appContext, Nudge(id, packageName, reason))
+        NudgeLauncher.show(appContext, Nudge(id, packageName, flag.reason, reason))
     }
 }

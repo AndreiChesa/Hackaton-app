@@ -8,6 +8,8 @@ data class NudgeSettings(
     val taggedApps: Set<String>,
     val windDown: LocalTime,
     val dailyBudget: Duration,
+    // The if-then plan from the weekly review (#18), shown on the pause screen.
+    val ifThenPlan: String? = null,
 )
 
 // Replaced by the settings and tagged_apps tables (#4) and the setup and Profile screens (#5, #18).
