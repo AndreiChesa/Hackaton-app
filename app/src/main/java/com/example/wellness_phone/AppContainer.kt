@@ -1,9 +1,13 @@
 package com.example.wellness_phone
 
 import android.content.Context
+import com.example.wellness_phone.data.ApiCacheRepository
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.NotificationBudget
+import com.example.wellness_phone.data.SettingsRepository
+import com.example.wellness_phone.data.StreakRepository
+import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.nudge.NudgeDetector
@@ -32,6 +36,10 @@ class AppContainer(private val context: Context) {
     val database: AppDatabase by lazy { AppDatabase.create(context) }
     val usageRepository: UsageRepository by lazy { UsageRepository(database.usageDao()) }
     val nudgeRepository: NudgeRepository by lazy { NudgeRepository(database.nudgeDao()) }
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(database.settingsDao(), clock) }
+    val tasksRepository: TasksRepository by lazy { TasksRepository(database.taskDao(), clock) }
+    val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
+    val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
 
     // For writes that must finish after the screen that started them closes.
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
