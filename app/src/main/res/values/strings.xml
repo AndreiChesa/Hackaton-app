@@ -25,7 +25,7 @@
     <!-- Tasks screen -->
     <string name="tasks_eyebrow">YOUR TASKS</string>
     <string name="tasks_title">Tasks</string>
-    <string name="tasks_completed_count">%1$d active · %2$d completed</string>
+    <string name="tasks_completed_count">%1$d done today · %2$d to do</string>
     <string name="tasks_im_here_hint">Add your own tasks or tap any pin on the Map tab to turn a place into a task.</string>
     <string name="tasks_view_on_map">View on map →</string>
     <string name="tasks_status_active">Active</string>
@@ -37,6 +37,12 @@
     <string name="tasks_add_dialog_placeholder">e.g. 20-minute walk, Read 10 pages</string>
     <string name="tasks_add_dialog_duration">Duration (minutes)</string>
     <string name="tasks_mark_done">Mark done</string>
+    <string name="tasks_edit">Edit</string>
+    <string name="tasks_suggestions_title">SUGGESTED FOR YOU</string>
+    <string name="tasks_suggestion_details">%1$d min · %2$s</string>
+    <string name="tasks_suggestion_add_cd">Add %1$s to your tasks</string>
+    <string name="tasks_edit_dialog_title">Edit task</string>
+    <string name="tasks_save">Save</string>
     <string name="tasks_delete_cd">Delete %1$s</string>
     <string name="tasks_duration_min">%1$d min</string>
 

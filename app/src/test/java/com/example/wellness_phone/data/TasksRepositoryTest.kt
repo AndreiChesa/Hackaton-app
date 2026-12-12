@@ -9,6 +9,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class TasksRepositoryTest {
@@ -38,6 +39,21 @@ class TasksRepositoryTest {
         assertEquals(20, task.durationMinutes)
         assertEquals(TaskSource.SUGGESTED, task.source)
         assertEquals(TEST_NOW.toEpochMilli(), task.createdAtMillis)
+    }
+
+    @Test
+    fun updateTaskChangesTitleAndDurationButKeepsPlaceAndCompletions() = runBlocking {
+        val place = TaskPlace("Parc", 44.43, 26.10)
+        val id = repository.addTask("Short walk", durationMinutes = 20, place = place)
+        repository.completeTask(id, CompletionVerification.MANUAL)
+
+        repository.updateTask(id, "Long walk", 45)
+
+        val task = repository.observeActiveTasks().first().single()
+        assertEquals("Long walk", task.title)
+        assertEquals(45, task.durationMinutes)
+        assertEquals(place, task.place)
+        assertEquals(id, repository.observeCompletionsSince(Instant.EPOCH).first().single().taskId)
     }
 
     @Test
