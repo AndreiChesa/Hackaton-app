@@ -99,6 +99,17 @@ class LearnedRiskyWindowsTest {
         assertTrue(windows.current().isEmpty())
     }
 
+    @Test
+    fun gridIsTheOneTheWindowsComeFrom() = runBlocking {
+        settings.setTaggedApps(listOf(TaggedAppEntity(APP_A, "A"), TaggedAppEntity(APP_B, "B")))
+
+        val grid = windows.grid()
+
+        assertEquals(windows.current(), topRiskyWindows(grid))
+        assertTrue(grid.minutesAt(DayOfWeek.MONDAY, 21) > 0.0)
+        assertEquals(0.0, grid.minutesAt(DayOfWeek.WEDNESDAY, 13), 0.0)
+    }
+
     private companion object {
         const val GRID_DAYS = DetectionThresholds.GRID_WEEKS * 7L
     }
