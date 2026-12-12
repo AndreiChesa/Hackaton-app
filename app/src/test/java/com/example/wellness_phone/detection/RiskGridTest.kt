@@ -1,6 +1,8 @@
 package com.example.wellness_phone.detection
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -139,5 +141,11 @@ class RiskGridTest {
         assertEquals(mapOf(2 to 30.0, 4 to 60.0, 5 to 30.0), minutesByHour(buckets))
         assertEquals(0.0, grid.minutesAt(DayOfWeek.SUNDAY, 3), 1e-9)
         assertEquals(60.0, grid.minutesAt(DayOfWeek.SUNDAY, 4), 1e-9)
+    }
+
+    @Test
+    fun aGridWithoutHistoryHasNoMinutes() {
+        assertFalse(buildRiskGrid(emptyList(), today, today).hasMinutes)
+        assertTrue(buildRiskGrid(listOf(bucket(14, 21, 3.0)), fourWeeksAgo, today).hasMinutes)
     }
 }

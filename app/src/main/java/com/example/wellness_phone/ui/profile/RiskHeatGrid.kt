@@ -46,6 +46,10 @@ fun riskyCells(windows: List<RiskyWindow>): Set<Pair<DayOfWeek, Int>> =
 
 @Composable
 fun RiskHeatGrid(grid: RiskGrid, windows: List<RiskyWindow>, modifier: Modifier = Modifier) {
+    if (!grid.hasMinutes) {
+        Text(stringResource(R.string.profile_grid_no_windows), modifier, style = MaterialTheme.typography.bodyMedium)
+        return
+    }
     val risky = riskyCells(windows)
     val windowsLine = windowsSummaryText(windows)
     val spokenSummary = stringResource(R.string.profile_grid_spoken, windowsLine)
