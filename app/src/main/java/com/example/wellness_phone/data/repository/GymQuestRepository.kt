@@ -18,10 +18,11 @@ object GymSearch {
     const val COUNTRY_SET = "RO"
 }
 
-/** Loads 18 GYM map pins from Azure Maps, falling back to [fallbackGyms] when offline. */
+/** Loads 18 GYM map pins from Azure Maps, falling back to [fallbackGyms] when offline. [otherPlaces] are always added. */
 class GymQuestRepository(
     private val searchClient: AzureMapsSearchClient,
     private val fallbackGyms: List<Quest> = ClujGymsFallback.gyms,
+    private val otherPlaces: List<Quest> = builtInPlaces(),
 ) : QuestRepository {
 
     override suspend fun getQuests(): Result<QuestCatalog> {
@@ -36,7 +37,7 @@ class GymQuestRepository(
                     fallback(if (error is MissingApiKeyException) FallbackReason.MISSING_API_KEY else FallbackReason.REQUEST_FAILED)
                 },
             )
-        return Result.success(catalog)
+        return Result.success(catalog.copy(quests = catalog.quests + otherPlaces))
     }
 
     private fun fallback(reason: FallbackReason) =

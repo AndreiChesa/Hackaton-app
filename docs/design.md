@@ -100,5 +100,8 @@ colour, so the map reads as oat in the light theme and cocoa in the dark one, an
 - Pin about 22 dp inside a 48 dp touch target; selected pin 1.3× larger.
 - Completed pin: a hollow ring, so done and to-do differ by shape, not only colour.
 - A strip in the theme's surface colour sits behind the status bar so its icons stay readable.
+- Pictogram: a 14 dp monochrome glyph inside each pin for its kind of place (gym, park, library, café, own pin,
+  hackathon, plain dot otherwise), tinted to contrast with the pin fill; a done place shows a check instead. The same
+  glyph sits next to the title in the place sheet.
 - The values live in `ui/components/MapLook.kt`.
 - No pulsing or other endless animation.

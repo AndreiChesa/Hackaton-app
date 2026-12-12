@@ -17,6 +17,7 @@ import com.example.wellness_phone.data.location.LocationFix
 import com.example.wellness_phone.data.location.LocationProvider
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
+import com.example.wellness_phone.data.model.placeCategoryOf
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.repository.QuestRepository
@@ -138,10 +139,13 @@ class MapViewModel(
                 latitude = place.latitude,
                 longitude = place.longitude,
                 isCompleted = task.id in completedTaskIds,
+                category = placeCategoryOf(task.title, isOwnTask = true),
             )
         }
         val taskTitles = taskPins.map { it.title.lowercase() }.toSet()
-        val remainingPlaces = places.filter { it.title.lowercase() !in taskTitles }
+        val remainingPlaces = places
+            .filter { it.title.lowercase() !in taskTitles }
+            .map { it.copy(category = placeCategoryOf(it.title, it.category)) }
         return taskPins + remainingPlaces
     }
 

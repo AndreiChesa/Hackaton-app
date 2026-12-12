@@ -55,9 +55,17 @@ private const val TAG = "Profile"
 // Writes run in the app scope, like the pause screen's, so they finish even if the tab is left right after a tap.
 // isActive: the tab shell keeps hidden tabs composed, so Back is only taken while Profile is the shown tab.
 // reselects: bumped when the shown Profile tab is tapped again; it closes any sub-screen and scrolls to the top.
+// onSubScreenChanged: the tab shell turns swiping off while a sub-screen is open, so unsaved edits are not left behind.
 @Composable
-fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true, reselects: Int = 0) {
+fun ProfileRoute(
+    modifier: Modifier = Modifier,
+    isActive: Boolean = true,
+    reselects: Int = 0,
+    onSubScreenChanged: (Boolean) -> Unit = {},
+) {
     var page by rememberSaveable { mutableStateOf<ProfilePage?>(null) }
+    val subScreenOpen = page != null
+    LaunchedEffect(subScreenOpen) { onSubScreenChanged(subScreenOpen) }
     // Hoisted above the sub-screens, with everything Profile loads, so closing one returns to the same place.
     val scrollState = rememberScrollState()
     val state = rememberProfileState()
