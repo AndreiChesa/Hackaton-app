@@ -1,6 +1,8 @@
 package com.example.wellness_phone
 
 import android.content.Context
+import com.example.wellness_phone.backend.BackendClient
+import com.example.wellness_phone.backend.BackendRequests
 import com.example.wellness_phone.data.ApiCacheRepository
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.DataRetention
@@ -72,6 +74,18 @@ class AppContainer(private val context: Context) {
             appDisplayName(context.packageManager, it)
         }
     }
+
+    // Called ahead of time by Tasks (#12) and Profile (#18), never when a pause screen appears.
+    val backendClient: BackendClient by lazy {
+        BackendClient(BuildConfig.API_BASE_URL, BuildConfig.API_KEY, apiCacheRepository, seedBody = ::sampleResponse)
+    }
+    val backendRequests: BackendRequests by lazy {
+        BackendRequests(usageRepository, settingsRepository, tasksRepository, streakRepository, nudgeSettings, clock)
+    }
+
+    // The reviewed sample answers from the backend repo, shown until the first successful call.
+    private fun sampleResponse(endpoint: String): String? =
+        runCatching { context.assets.open("backend$endpoint.json").bufferedReader().use { it.readText() } }.getOrNull()
 
     // Every app notification goes through this budget (max 3 per usage day, issue #1).
     val notificationBudget: NotificationBudget by lazy { NotificationBudget(database.notificationLogDao(), clock) }
