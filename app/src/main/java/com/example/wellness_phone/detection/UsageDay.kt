@@ -17,9 +17,13 @@ fun isAfterWindDown(now: Instant, windDown: LocalTime, zone: ZoneId): Boolean =
 
 /** The wind-down instant of the current usage day if it has passed, else null. */
 fun windDownSince(now: Instant, windDown: LocalTime, zone: ZoneId): Instant? {
+    if (isMorning(windDown)) return null
     val dayStartDate = usageDayStart(now, zone).atZone(zone).toLocalDate()
     // A wind-down such as 00:30 falls on the calendar day after the usage day began.
     val windDownDate = if (windDown < usageDayStartTime) dayStartDate.plusDays(1) else dayStartDate
     val windDownStart = windDownDate.atTime(windDown).atZone(zone).toInstant()
     return if (now >= windDownStart) windDownStart else null
 }
+
+private fun isMorning(time: LocalTime): Boolean =
+    time >= usageDayStartTime && time.hour < DetectionThresholds.EARLIEST_WIND_DOWN_HOUR
