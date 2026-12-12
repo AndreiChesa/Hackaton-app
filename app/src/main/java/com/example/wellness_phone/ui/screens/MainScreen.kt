@@ -33,6 +33,7 @@ import com.example.wellness_phone.ui.theme.SheetBackground
 import com.example.wellness_phone.viewmodel.MainTab
 import com.example.wellness_phone.viewmodel.MainViewModel
 import com.example.wellness_phone.viewmodel.MapViewModel
+import com.example.wellness_phone.viewmodel.TasksViewModel
 
 private const val TAB_SLIDE_MS = 350
 
@@ -45,9 +46,11 @@ private const val TAB_SLIDE_MS = 350
 fun MainScreen(
     mainViewModel: MainViewModel = viewModel(),
     mapViewModel: MapViewModel = viewModel(factory = MapViewModel.Factory),
+    tasksViewModel: TasksViewModel = viewModel(factory = TasksViewModel.Factory),
 ) {
     val selectedTab by mainViewModel.selectedTab.collectAsStateWithLifecycle()
     val mapState by mapViewModel.uiState.collectAsStateWithLifecycle()
+    val tasksState by tasksViewModel.uiState.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = selectedTab.ordinal) { MainTab.entries.size }
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -92,6 +95,8 @@ fun MainScreen(
                     MainTab.TASKS -> TasksScreen(
                         state = mapState,
                         header = { StreakRoute() },
+                        suggestions = tasksState.suggestions,
+                        onAddSuggestion = tasksViewModel::addSuggestion,
                         onAddTask = mapViewModel::addUserTask,
                         onEditTask = mapViewModel::editUserTask,
                         onMarkDone = mapViewModel::completeUserTaskManually,

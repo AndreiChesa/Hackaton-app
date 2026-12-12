@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.wellness_phone.R
+import com.example.wellness_phone.backend.Suggestion
 import com.example.wellness_phone.ui.theme.MapBackground
 import com.example.wellness_phone.ui.theme.NeonCyan
 import com.example.wellness_phone.ui.theme.NeonGreen
@@ -62,6 +63,8 @@ private const val DEFAULT_TASK_MINUTES = 15
 @Composable
 fun TasksScreen(
     state: MapUiState,
+    suggestions: List<Suggestion>,
+    onAddSuggestion: (Suggestion) -> Unit,
     onAddTask: (title: String, durationMinutes: Int) -> Unit,
     onEditTask: (taskId: Long, title: String, durationMinutes: Int) -> Unit,
     onMarkDone: (taskId: Long) -> Unit,
@@ -86,12 +89,13 @@ fun TasksScreen(
         ) {
             // One item, so a switched-off streak (renders nothing) leaves no extra list spacing.
             item {
+                // Tasks done first, then the streak (#12).
                 Column {
-                    header()
                     TasksHeader(
                         state = state,
                         onAddClick = { showAddDialog = true },
                     )
+                    header()
                 }
             }
 
@@ -107,6 +111,10 @@ fun TasksScreen(
                         onOpenOnMap = { onOpenOnMap(task.id) },
                     )
                 }
+            }
+
+            if (suggestions.isNotEmpty()) {
+                item { SuggestionsCard(suggestions, onAdd = onAddSuggestion) }
             }
         }
     }
@@ -169,7 +177,7 @@ private fun TasksHeader(
             }
         }
         Text(
-            text = stringResource(R.string.tasks_completed_count, state.activeTaskCount, state.completedTaskCount),
+            text = stringResource(R.string.tasks_completed_count, state.completedTaskCount, state.activeTaskCount),
             color = TextSecondary,
             fontSize = 15.sp,
         )
@@ -265,6 +273,57 @@ private fun UserTaskCard(
                     modifier = Modifier.clickable(onClick = onOpenOnMap),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SuggestionsCard(
+    suggestions: List<Suggestion>,
+    onAdd: (Suggestion) -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .border(1.dp, NeonMagenta.copy(alpha = 0.35f), CardShape)
+            .padding(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.tasks_suggestions_title),
+            color = NeonMagenta,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 3.sp,
+        )
+        suggestions.forEach { suggestion ->
+            SuggestionRow(suggestion, onAdd = { onAdd(suggestion) })
+        }
+    }
+}
+
+@Composable
+private fun SuggestionRow(
+    suggestion: Suggestion,
+    onAdd: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+            Text(suggestion.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = stringResource(R.string.tasks_suggestion_details, suggestion.durationMinutes, suggestion.description),
+                color = TextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+        }
+        IconButton(onClick = onAdd) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.tasks_suggestion_add_cd, suggestion.title),
+                tint = NeonCyan,
+            )
         }
     }
 }
