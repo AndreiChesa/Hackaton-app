@@ -11,13 +11,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -55,7 +53,6 @@ import com.example.wellness_phone.ui.components.RecenterButton
 import com.example.wellness_phone.ui.components.RetryCard
 import com.example.wellness_phone.ui.components.TaskDialog
 import com.example.wellness_phone.ui.components.rememberQuestMapState
-import com.example.wellness_phone.ui.theme.MapCanvas
 import com.example.wellness_phone.viewmodel.MapViewModel
 
 private val LocationPermissions = arrayOf(
@@ -174,7 +171,7 @@ fun MapScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MapCanvas),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         QuestMap(
             quests = state.quests,
@@ -186,12 +183,13 @@ fun MapScreen(
             onMapLongPress = { longPressPoint = it },
             modifier = Modifier.fillMaxSize(),
         )
-        // The tiles stay dark in both themes; a strip in the theme's surface keeps the status bar icons readable.
+        // A strip in the theme's surface keeps the status bar icons readable over the tiles. Padding, not a fixed
+        // height, so it stays empty when the demo badge above already took the status bar.
         Box(
             Modifier
                 .fillMaxWidth()
-                .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(MaterialTheme.colorScheme.surface),
+                .background(MaterialTheme.colorScheme.surface)
+                .statusBarsPadding(),
         )
 
         Box(
