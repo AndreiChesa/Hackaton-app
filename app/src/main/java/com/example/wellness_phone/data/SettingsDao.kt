@@ -85,4 +85,11 @@ interface SettingsDao {
 
     @Query("DELETE FROM interests WHERE id = :id")
     suspend fun deleteInterest(id: Long)
+
+    // Returns -1 if the name is already there.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertInterest(interest: InterestEntity): Long
+
+    @Query("DELETE FROM interests WHERE id IN (:ids)")
+    suspend fun deleteInterests(ids: List<Long>)
 }

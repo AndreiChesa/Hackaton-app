@@ -350,5 +350,18 @@ class MapViewModelTest {
 
         override fun observeCompletionsSince(fromMillis: Long): Flow<List<TaskCompletionEntity>> =
             completions.map { list -> list.filter { it.completedAtMillis >= fromMillis } }
+
+        override suspend fun deleteCompletions(ids: List<Long>) {
+            completions.value = completions.value.filterNot { it.id in ids }
+        }
+
+        override suspend fun archiveTasks(ids: List<Long>) {
+            tasks.value = tasks.value.map { if (it.id in ids) it.copy(archived = true) else it }
+        }
+
+        override suspend fun deleteTasksWithoutCompletions(ids: List<Long>) {
+            val withCompletions = completions.value.map { it.taskId }.toSet()
+            tasks.value = tasks.value.filterNot { it.id in ids && it.id !in withCompletions }
+        }
     }
 }

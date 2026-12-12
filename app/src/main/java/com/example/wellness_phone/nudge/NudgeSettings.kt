@@ -12,7 +12,7 @@ data class NudgeSettings(
     val ifThenPlan: String? = null,
 )
 
-// Replaced by the settings and tagged_apps tables (#4) and the setup and Profile screens (#5, #18).
+// StoredNudgeSettings reads the database; DefaultNudgeSettings holds the fallbacks for values not set yet.
 interface NudgeSettingsSource {
     suspend fun current(): NudgeSettings
 }
