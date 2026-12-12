@@ -108,7 +108,7 @@ install_app() {
     fi
     # Gradle installs on the device named by ANDROID_SERIAL.
     required "Built and installed the debug app (./gradlew installDebug)" \
-        env ANDROID_SERIAL="$serial" "$REPO_ROOT/gradlew" -p "$REPO_ROOT" installDebug
+        env ANDROID_SERIAL="$serial" bash "$REPO_ROOT/gradlew" -p "$REPO_ROOT" installDebug
 }
 
 # The app has no screen for this one and the gray screen needs it on this build, so it is always granted here.
