@@ -1,8 +1,6 @@
 package com.example.wellness_phone.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,16 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.ui.theme.Spacing
-import com.example.wellness_phone.util.DwellMode
 import com.example.wellness_phone.viewmodel.DwellProgress
 
 private val BannerShape = RoundedCornerShape(16.dp)
@@ -96,36 +90,5 @@ private fun DwellTimer(progress: DwellProgress) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
         fontFamily = FontFamily.Monospace,
-    )
-}
-
-/** Debug-only chip switching dwell duration. Labels are derived from [DwellMode]; demo mode is the filled chip. */
-@Composable
-fun DwellModeChip(
-    mode: DwellMode,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isDemo = mode == DwellMode.DEMO
-    val shape = RoundedCornerShape(50)
-    val cd = stringResource(R.string.dwell_chip_cd_format, mode.chipLabel)
-    val actionLabel = stringResource(R.string.dwell_chip_action_label)
-    val look = if (isDemo) {
-        Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
-    } else {
-        Modifier
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-    }
-    Text(
-        text = mode.chipLabel,
-        color = if (isDemo) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.labelLarge,
-        modifier = modifier
-            .clip(shape)
-            .then(look)
-            .clickable(role = Role.Switch, onClickLabel = actionLabel) { onToggle() }
-            .semantics { contentDescription = cd }
-            .padding(horizontal = Spacing.m, vertical = Spacing.s),
     )
 }

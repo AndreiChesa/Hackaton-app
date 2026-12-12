@@ -67,8 +67,6 @@
     <string name="quest_im_here_hint">Be within %1$d m, then tap \"I\'m here\"</string>
     <string name="dwell_banner_header">Stay here to finish</string>
     <string name="dwell_in_progress_sheet">In progress: stay here to finish</string>
-    <string name="dwell_chip_cd_format">Debug timer: %1$s</string>
-    <string name="dwell_chip_action_label">Toggle debug mode</string>
 
     <!-- Interests (Profile) -->
     <string name="prefs_profile_title">Your interests</string>

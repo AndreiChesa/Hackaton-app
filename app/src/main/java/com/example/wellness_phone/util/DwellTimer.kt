@@ -4,16 +4,10 @@ import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
 import java.util.Locale
 
-/** Debug-only dwell modes. [REAL] disables auto-dwell; [DEMO] enables a 10s debug dwell timer. */
+/** Dwell modes. [REAL] disables auto-dwell; [DEMO] is the 10 s dwell timer switched on from the debug demo controls. */
 enum class DwellMode(val requiredMillis: Long) {
     REAL(15 * 60 * 1_000L),
-    DEMO(10 * 1_000L);
-
-    val chipLabel: String
-        get() = when (this) {
-            REAL -> "Debug: off"
-            DEMO -> "Demo: ${requiredMillis / 1_000}s"
-        }
+    DEMO(10 * 1_000L),
 }
 
 /** Active debug dwell session for a single quest. */

@@ -45,7 +45,6 @@ import com.example.wellness_phone.BuildConfig
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.ui.components.DwellBanner
-import com.example.wellness_phone.ui.components.DwellModeChip
 import com.example.wellness_phone.ui.components.QuestBottomSheet
 import com.example.wellness_phone.ui.components.QuestMap
 import com.example.wellness_phone.ui.components.RecenterButton
@@ -206,13 +205,6 @@ fun MapScreen(
                     .align(Alignment.TopStart)
                     .fillMaxWidth(),
             ) {
-                if (state.showDwellTools) {
-                    DwellModeChip(
-                        mode = state.dwellMode,
-                        onToggle = viewModel::onDwellModeToggled,
-                        modifier = Modifier.align(Alignment.End),
-                    )
-                }
                 val dwellQuest = state.dwellQuest
                 val dwell = state.dwell
                 if (state.showDwellTools && dwellQuest != null && dwell != null) {

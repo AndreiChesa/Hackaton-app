@@ -61,7 +61,7 @@ class MapViewModel(
     private val locationProvider: LocationProvider,
     private val clock: Clock,
     // The dwell timer chip is a stage-demo tool: it shows only while demo mode is on.
-    private val demoActive: Flow<Boolean> = flowOf(false),
+    private val quickDwellOn: Flow<Boolean> = flowOf(false),
     private val usageDayTicks: Flow<Instant> = usageDayStarts(clock),
 ) : ViewModel() {
 
@@ -157,8 +157,8 @@ class MapViewModel(
 
     private fun observeDemoMode() {
         viewModelScope.launch {
-            demoActive.distinctUntilChanged().collect { active ->
-                _uiState.update { it.copy(showDwellTools = active, dwellMode = DwellMode.REAL) }
+            quickDwellOn.distinctUntilChanged().collect { on ->
+                _uiState.update { it.copy(showDwellTools = on, dwellMode = if (on) DwellMode.DEMO else DwellMode.REAL) }
                 evaluateDebugDwell()
             }
         }
@@ -310,14 +310,6 @@ class MapViewModel(
 
     fun onCameraFocusHandled() {
         _uiState.update { it.copy(cameraFocus = null) }
-    }
-
-    /** Demo-only toggle between off ([DwellMode.REAL]) and 10s demo dwell ([DwellMode.DEMO]). */
-    fun onDwellModeToggled() {
-        if (!_uiState.value.showDwellTools) return
-        val next = if (_uiState.value.dwellMode == DwellMode.REAL) DwellMode.DEMO else DwellMode.REAL
-        _uiState.update { it.copy(dwellMode = next) }
-        evaluateDebugDwell()
     }
 
     // blocked: Android will not ask again (refused for good), so only the app's settings can turn location on.
@@ -581,7 +573,7 @@ class MapViewModel(
                     questRepository = container.questRepository,
                     locationProvider = container.locationProvider,
                     clock = container.clock,
-                    demoActive = container.demoMode.isDemoDataLoaded,
+                    quickDwellOn = container.demoMode.isQuickMapDwellOn,
                 )
             }
         }

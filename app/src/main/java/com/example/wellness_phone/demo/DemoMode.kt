@@ -38,12 +38,20 @@ class DemoMode(
 ) {
     private val demoDataLoaded = MutableStateFlow(prefs.contains(KEY_SEEDED_FOR))
     private val timeTravelling = MutableStateFlow(false)
+    private val quickMapDwell = MutableStateFlow(false)
 
     val isDemoDataLoaded: StateFlow<Boolean> = demoDataLoaded.asStateFlow()
 
     // While true the monitor records nothing (system event times are real, mixing them with a moved clock drifts, #20)
     // but still shows the pause screen, judged on the moved clock.
     val isTimeTravelling: StateFlow<Boolean> = timeTravelling.asStateFlow()
+
+    // Switched only from the debug "Demo controls": the map counts 10 s near a place as a visit.
+    val isQuickMapDwellOn: StateFlow<Boolean> = quickMapDwell.asStateFlow()
+
+    fun setQuickMapDwell(on: Boolean) {
+        quickMapDwell.value = on
+    }
 
     suspend fun loadDemoData() {
         if (prefs.contains(KEY_SEEDED_FOR)) return
@@ -95,6 +103,7 @@ class DemoMode(
     fun forgetAfterDataDeleted() {
         backToRealTime()
         demoDataLoaded.value = false
+        quickMapDwell.value = false
     }
 
     private suspend fun jumpTo(fromWindowStart: (Instant) -> Instant): Boolean {

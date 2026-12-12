@@ -41,6 +41,7 @@ fun DemoControlsScreen(refreshCount: Int, onRefresh: () -> Unit) {
     var lastResult by remember { mutableStateOf("") }
     val dataLoaded by demo.isDemoDataLoaded.collectAsState()
     val travelling by demo.isTimeTravelling.collectAsState()
+    val quickDwell by demo.isQuickMapDwellOn.collectAsState()
     val now = remember(refreshCount, travelling) { LocalDateTime.now(container.clock).truncatedTo(ChronoUnit.MINUTES) }
     fun runAndRefresh(action: suspend () -> String) {
         scope.launch {
@@ -87,6 +88,9 @@ fun DemoControlsScreen(refreshCount: Int, onRefresh: () -> Unit) {
             lastResult = "Pause screen in 10 s: open the app now"
         }
         PinHackathonButton(onResult = { lastResult = it })
+        DemoButton(if (quickDwell) "Map: 10 s visit timer is on (turn off)" else "Map: 10 s visit timer") {
+            demo.setQuickMapDwell(!quickDwell)
+        }
         DemoButton("Start monitor") {
             lastResult = if (MonitorStarter.startIfReady(context, onboardingDone = true)) "Monitor started" else "Usage access is off"
         }
