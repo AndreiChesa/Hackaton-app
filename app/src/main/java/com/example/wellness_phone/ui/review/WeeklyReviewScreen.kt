@@ -3,34 +3,45 @@ package com.example.wellness_phone.ui.review
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +49,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -69,24 +84,28 @@ private val QUESTION_TEXTS = mapOf(
         QuestionText(R.string.review_q_offline, R.string.review_q_offline_low, R.string.review_q_offline_high),
 )
 
-// Weekly check-in, review and if-then plan (#18). onDone is called once the plan is saved or skipped.
+// Weekly check-in, review and if-then plan (#18). onDone is called once the plan is saved or skipped,
+// onClose when the user leaves early. isActive: hidden tabs stay composed, so Back is only taken while shown.
 @Composable
-fun WeeklyReviewScreen(onDone: () -> Unit) {
+fun WeeklyReviewScreen(onDone: () -> Unit, onClose: () -> Unit = onDone, isActive: Boolean = true) {
     val viewModel = rememberWeeklyReviewViewModel()
     val state by viewModel.state.collectAsState()
+    var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
+    val requestClose = { if (shouldConfirmDiscard(state)) confirmingDiscard = true else onClose() }
     if (state.step == ReviewStep.DONE) {
         LaunchedEffect(Unit) { onDone() }
     }
-    Surface(modifier = Modifier.fillMaxSize()) {
+    BackHandler(enabled = isActive) { requestClose() }
+    Scaffold(topBar = { ReviewTopBar(onBack = requestClose) }) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .safeDrawingPadding()
+                .padding(padding)
+                .consumeWindowInsets(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.review_title), style = MaterialTheme.typography.headlineMedium)
             when (state.step) {
                 ReviewStep.LOADING, ReviewStep.DONE -> LoadingRow()
                 ReviewStep.CHECK_IN -> CheckInStep(state, viewModel::answer, viewModel::submitCheckIn)
@@ -95,6 +114,39 @@ fun WeeklyReviewScreen(onDone: () -> Unit) {
             }
         }
     }
+    if (confirmingDiscard) {
+        DiscardDialog(
+            onDiscard = {
+                confirmingDiscard = false
+                onClose()
+            },
+            onKeep = { confirmingDiscard = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReviewTopBar(onBack: () -> Unit) {
+    TopAppBar(
+        title = { Text(stringResource(R.string.review_title), modifier = Modifier.semantics { heading() }) },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.review_back_cd))
+            }
+        },
+    )
+}
+
+@Composable
+private fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text(stringResource(R.string.review_discard_title)) },
+        text = { Text(stringResource(R.string.review_discard_text)) },
+        confirmButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.review_discard_confirm)) } },
+        dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.review_discard_keep)) } },
+    )
 }
 
 // A fresh key per opening, so a finished review does not come back; rotation keeps the same one.
@@ -152,24 +204,47 @@ private fun QuestionCard(question: CheckInQuestion, selected: Int?, onSelect: (I
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(text.question), style = MaterialTheme.typography.titleMedium)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                val values = question.range.toList()
-                values.forEachIndexed { index, value ->
-                    SegmentedButton(
-                        selected = value == selected,
-                        onClick = { onSelect(value) },
-                        shape = SegmentedButtonDefaults.itemShape(index, values.size),
-                        colors = answerColors(),
-                        icon = {},
-                    ) { Text(value.toString()) }
-                }
+            scaleRows(question.range).forEach { row ->
+                ScaleRow(row, question, text, selected, onSelect)
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            // The end labels are read with the first and last buttons, so they are hidden from screen readers here.
+            Row(
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Text(stringResource(text.low), style = MaterialTheme.typography.labelMedium)
                 Text(stringResource(text.high), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
+}
+
+@Composable
+private fun ScaleRow(row: List<Int>, question: CheckInQuestion, text: QuestionText, selected: Int?, onSelect: (Int) -> Unit) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        row.forEachIndexed { index, value ->
+            val spoken = scaleValueDescription(value, question.range, text)
+            SegmentedButton(
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, row.size),
+                colors = answerColors(),
+                icon = {},
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken },
+            ) { Text(value.toString()) }
+        }
+    }
+}
+
+@Composable
+private fun scaleValueDescription(value: Int, range: IntRange, text: QuestionText): String {
+    val position = stringResource(R.string.review_scale_position, value, range.last)
+    val withEnd = when (scaleEnd(value, range)) {
+        ScaleEnd.LOW -> stringResource(R.string.review_scale_with_label, position, stringResource(text.low))
+        ScaleEnd.HIGH -> stringResource(R.string.review_scale_with_label, position, stringResource(text.high))
+        null -> position
+    }
+    return stringResource(R.string.review_scale_description, withEnd, stringResource(text.question))
 }
 
 // The chosen answer is filled sage and the others are outlined, so the choice still shows on a gray screen.
@@ -241,7 +316,7 @@ private fun ReviewCard(title: String, content: @Composable () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             content()
         }
     }
@@ -254,7 +329,11 @@ private fun PlanStep(
     onSave: (String) -> Unit,
     onSkip: () -> Unit,
 ) {
-    Text(stringResource(R.string.review_plan_title), style = MaterialTheme.typography.titleLarge)
+    Text(
+        stringResource(R.string.review_plan_title),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.semantics { heading() },
+    )
     Text(stringResource(R.string.review_plan_intro), style = MaterialTheme.typography.bodyLarge)
     val choices = state.suggestedPlans.ifEmpty { stringArrayResource(R.array.review_local_plans).toList() }
     choices.forEach { plan ->

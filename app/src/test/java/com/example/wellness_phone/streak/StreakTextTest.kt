@@ -7,73 +7,45 @@ import org.junit.Test
 class StreakTextTest {
 
     @Test
-    fun progressShowsActiveDaysAgainstTheTarget() {
-        assertEquals("3 of 5 days", weekProgressText(3, 5))
-        assertEquals("4 of 6 days", weekProgressText(4, 6))
-    }
-
-    @Test
-    fun freshStartNamesTheBestStreak() {
-        assertEquals("Week 1 of a new streak. Your best: 6 weeks", freshStartText(6))
-    }
-
-    @Test
-    fun oneWeekIsSingular() {
-        assertEquals("1 week", weeksText(1))
-        assertEquals("2 weeks", weeksText(2))
-    }
-
-    @Test
     fun headlineShowsTheRunningStreak() {
-        assertEquals("Streak: 4 weeks", streakHeadline(summary(currentWeeks = 4, bestWeeks = 4)))
+        assertEquals(StreakHeadline.Running(4), streakHeadline(summary(currentWeeks = 4, bestWeeks = 4)))
     }
 
     @Test
     fun headlineShowsAFreshStartWithTheBest() {
         val freshStart = summary(currentWeeks = 0, bestWeeks = 6, isFreshStart = true)
 
-        assertEquals("Week 1 of a new streak. Your best: 6 weeks", streakHeadline(freshStart))
+        assertEquals(StreakHeadline.FreshStart(6), streakHeadline(freshStart))
     }
 
     @Test
     fun headlineBeforeAnyStreakSaysHowOneStarts() {
-        assertEquals("A week with 5 active days starts your streak.", streakHeadline(summary()))
-    }
-
-    @Test
-    fun thisWeekShowsProgressAgainstItsTarget() {
-        assertEquals("This week: 3 of 5 days", thisWeekText(summary(thisWeekActiveDays = 3)))
+        assertEquals(StreakHeadline.NotStarted(5), streakHeadline(summary()))
     }
 
     @Test
     fun aRepairWeekSaysSixDaysKeepTheStreakGoing() {
         val repairWeek = summary(currentWeeks = 4, bestWeeks = 4, thisWeekActiveDays = 2, thisWeekTarget = 6)
 
-        assertEquals(
-            "Last week had fewer active days. With 6 this week, your streak of 4 weeks keeps going.",
-            repairText(repairWeek),
-        )
+        assertEquals(RepairNote(activeDaysNeeded = 6, currentWeeks = 4), repairNote(repairWeek))
     }
 
     @Test
-    fun noRepairTextOnceRepairedOrInANormalWeek() {
-        assertNull(repairText(summary(currentWeeks = 6, bestWeeks = 6, thisWeekActiveDays = 6, thisWeekTarget = 6)))
-        assertNull(repairText(summary(currentWeeks = 4, bestWeeks = 4, thisWeekActiveDays = 2)))
+    fun noRepairNoteOnceRepairedOrInANormalWeek() {
+        assertNull(repairNote(summary(currentWeeks = 6, bestWeeks = 6, thisWeekActiveDays = 6, thisWeekTarget = 6)))
+        assertNull(repairNote(summary(currentWeeks = 4, bestWeeks = 4, thisWeekActiveDays = 2)))
     }
 
     @Test
     fun progressSoFarShowsTheBestAndTotal() {
-        assertEquals(
-            "Best streak: 6 weeks. 42 active days so far",
-            progressSoFarText(summary(currentWeeks = 2, bestWeeks = 6, totalActiveDays = 42)),
-        )
-        assertEquals("Best streak: 1 week. 1 active day so far", progressSoFarText(summary(bestWeeks = 1, totalActiveDays = 1)))
+        assertEquals(ProgressSoFar(6, 42), progressSoFar(summary(currentWeeks = 2, bestWeeks = 6, totalActiveDays = 42)))
+        assertEquals(ProgressSoFar(1, 1), progressSoFar(summary(bestWeeks = 1, totalActiveDays = 1)))
     }
 
     @Test
-    fun progressSoFarBeforeAnyStreakShowsOnlyActiveDays() {
-        assertEquals("3 active days so far", progressSoFarText(summary(totalActiveDays = 3)))
-        assertNull(progressSoFarText(summary()))
+    fun progressSoFarBeforeAnyStreakHasNoBest() {
+        assertEquals(ProgressSoFar(0, 3), progressSoFar(summary(totalActiveDays = 3)))
+        assertNull(progressSoFar(summary()))
     }
 
     private fun summary(

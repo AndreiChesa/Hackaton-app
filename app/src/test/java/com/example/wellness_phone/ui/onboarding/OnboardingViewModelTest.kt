@@ -1,5 +1,7 @@
 package com.example.wellness_phone.ui.onboarding
 
+import android.os.Looper
+import androidx.lifecycle.SavedStateHandle
 import androidx.room.withTransaction
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.InstalledApp
@@ -8,6 +10,8 @@ import com.example.wellness_phone.data.TEST_CLOCK
 import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.inMemoryDatabase
+import com.example.wellness_phone.detection.DetectionThresholds
+import com.example.wellness_phone.detection.DetectionThresholds.TASK_DURATION_CHOICES_MINUTES
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -19,6 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import java.time.LocalTime
 
 @RunWith(RobolectricTestRunner::class)
@@ -37,14 +42,17 @@ class OnboardingViewModelTest {
         database = inMemoryDatabase()
         settings = SettingsRepository(database.settingsDao())
         tasks = TasksRepository(database.taskDao(), TEST_CLOCK)
-        viewModel = OnboardingViewModel(
-            settings,
-            tasks,
-            inTransaction = { writes -> database.withTransaction { writes(); failIfAsked() } },
-            loadInstalledApps = { INSTALLED },
-            startMonitor = { startMonitorOrFail() },
-        )
+        viewModel = viewModelWith(SavedStateHandle())
     }
+
+    private fun viewModelWith(savedState: SavedStateHandle) = OnboardingViewModel(
+        settings,
+        tasks,
+        inTransaction = { writes -> database.withTransaction { writes(); failIfAsked() } },
+        loadInstalledApps = { INSTALLED },
+        startMonitor = { startMonitorOrFail() },
+        savedState = savedState,
+    )
 
     @After
     fun tearDown() {
@@ -221,27 +229,53 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun windDownIsSavedAnHourBeforeBedtimeAndBudgetAsChosen() = runBlocking {
+    fun windDownIsSavedAnHourBeforeBedtimeAndTheBudgetKeepsItsDefault() = runBlocking {
         chooseRequired()
         viewModel.setBedtime(LocalTime.of(0, 30))
-        viewModel.setDailyBudget(90)
 
         viewModel.finish()
 
         val saved = settings.settings()
         assertEquals("23:30", saved.windDownTime)
-        assertEquals(90, saved.dailyBudgetMinutes)
+        assertEquals(DetectionThresholds.DEFAULT_DAILY_BUDGET_MINUTES, saved.dailyBudgetMinutes)
     }
 
     @Test
-    fun budgetDefaultsToTwoHoursAndIgnoresValuesOffTheSteps() = runBlocking {
-        chooseRequired()
-        viewModel.setDailyBudget(100)
-        viewModel.setDailyBudget(300)
+    fun choicesSurviveTheProcessBeingStopped() = runBlocking {
+        val savedState = SavedStateHandle()
+        val first = viewModelWith(savedState)
+        first.loadApps()
+        first.next()
+        first.toggleApp(VIDEO.packageName)
+        first.addInterest("reading")
+        first.addTask("Short walk", TASK_DURATION_CHOICES_MINUTES.first())
+        first.setBedtime(BEDTIME)
+        first.onPermissionRequested(PermissionKind.OVERLAY)
+        first.skipPermission(PermissionKind.LOCATION)
+        shadowOf(Looper.getMainLooper()).idle()
 
-        viewModel.finish()
+        val restored = viewModelWith(savedState).state.value
 
-        assertEquals(120, settings.settings().dailyBudgetMinutes)
+        assertEquals(OnboardingStep.APPS, restored.step)
+        assertEquals(setOf(VIDEO.packageName), restored.taggedPackages)
+        assertEquals(listOf("reading"), restored.interests)
+        assertEquals(listOf(DraftTask("Short walk", TASK_DURATION_CHOICES_MINUTES.first())), restored.tasks)
+        assertEquals(BEDTIME, restored.bedtime)
+        assertEquals(setOf(PermissionKind.OVERLAY), restored.requestedPermissions)
+        assertEquals(setOf(PermissionKind.LOCATION), restored.skippedPermissions)
+        assertTrue(restored.installedApps.isEmpty())
+    }
+
+    @Test
+    fun anEmptySavedStateStartsAtWelcome() {
+        assertEquals(OnboardingUiState(), restoreDraft(SavedStateHandle()))
+    }
+
+    @Test
+    fun stepProgressCountsTheStepsAfterWelcome() {
+        assertNull(stepProgress(OnboardingStep.WELCOME))
+        assertEquals(StepProgress(1, 6), stepProgress(OnboardingStep.APPS))
+        assertEquals(StepProgress(6, 6), stepProgress(OnboardingStep.FINISH))
     }
 
     @Test

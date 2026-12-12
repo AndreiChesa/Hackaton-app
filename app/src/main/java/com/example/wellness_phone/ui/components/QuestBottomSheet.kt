@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.outlined.Info
@@ -29,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,11 +68,12 @@ fun QuestBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            QuestKindBadge(isUserTask)
-            Text(quest.title, style = MaterialTheme.typography.headlineSmall)
+            if (isUserTask) YourTaskBadge()
+            Text(quest.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             if (quest.address.isNotBlank()) {
                 Text(quest.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -87,9 +93,9 @@ fun QuestBottomSheet(
 }
 
 @Composable
-private fun QuestKindBadge(isUserTask: Boolean) {
+private fun YourTaskBadge() {
     Text(
-        text = stringResource(if (isUserTask) R.string.quest_badge_my_task else R.string.quest_badge_18gym),
+        text = stringResource(R.string.quest_badge_my_task),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier
@@ -148,7 +154,7 @@ private fun QuestVerificationStatus(
         }
         if (dwell != null) DwellStatus(dwell) else ImHereHint()
         if (!isUserTask) {
-            OutlinedButton(onClick = onAddAsTask, modifier = Modifier.fillMaxWidth().height(44.dp)) {
+            OutlinedButton(onClick = onAddAsTask, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.quest_add_as_task_button))
             }
         }
@@ -191,7 +197,7 @@ private fun ImHereButton(isCheckingLocation: Boolean, onImHere: () -> Unit) {
         enabled = !isCheckingLocation,
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .heightIn(min = 48.dp),
     ) {
         if (isCheckingLocation) {
             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))

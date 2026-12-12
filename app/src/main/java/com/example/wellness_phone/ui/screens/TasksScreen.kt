@@ -1,10 +1,10 @@
 package com.example.wellness_phone.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,23 +26,25 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.backend.Suggestion
+import com.example.wellness_phone.ui.components.TaskDialog
 import com.example.wellness_phone.ui.theme.ExtendedTheme
 import com.example.wellness_phone.viewmodel.MapUiState
 import com.example.wellness_phone.viewmodel.UserTaskItem
@@ -53,7 +53,6 @@ private val GroupShape = RoundedCornerShape(24.dp)
 private val SCREEN_PADDING = 24.dp
 private val SECTION_GAP = 24.dp
 private val ROW_ICON_SLOT = 48.dp
-private const val DEFAULT_TASK_MINUTES = 15
 
 /** Tasks tab backed by Room's `tasks` and `task_completions` tables (#4, #12). */
 @Composable
@@ -69,11 +68,11 @@ fun TasksScreen(
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit = {},
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    var taskBeingEdited by remember { mutableStateOf<UserTaskItem?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var editingTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
     val actions = TaskRowActions(
         onMarkDone = onMarkDone,
-        onEdit = { taskBeingEdited = it },
+        onEdit = { editingTaskId = it.id },
         onArchive = onArchiveTask,
         onOpenOnMap = onOpenOnMap,
     )
@@ -111,17 +110,17 @@ fun TasksScreen(
         )
     }
 
-    taskBeingEdited?.let { task ->
+    state.userTasks.firstOrNull { it.id == editingTaskId }?.let { task ->
         TaskDialog(
             dialogTitle = stringResource(R.string.tasks_edit_dialog_title),
             confirmLabel = stringResource(R.string.tasks_save),
             initialTitle = task.title,
             initialDurationMinutes = task.durationMinutes,
             onConfirm = { title, duration ->
-                taskBeingEdited = null
+                editingTaskId = null
                 onEditTask(task.id, title, duration)
             },
-            onDismiss = { taskBeingEdited = null },
+            onDismiss = { editingTaskId = null },
         )
     }
 }
@@ -133,14 +132,19 @@ private class TaskRowActions(
     val onOpenOnMap: (Long) -> Unit,
 )
 
-// Add task is the tab's one filled action.
+// Add task is the tab's one filled action. At large font the button wraps under the title.
 @Composable
 private fun TasksHeading(onAddClick: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Text(
             text = stringResource(R.string.tasks_title),
             style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.semantics { heading() },
         )
         Button(onClick = onAddClick) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -176,7 +180,6 @@ private fun TaskRow(task: UserTaskItem, actions: TaskRowActions) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (task.place != null) Modifier.clickable { actions.onOpenOnMap(task.id) } else Modifier)
             .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
     ) {
         TaskStateIcon(task, onMarkDone = { actions.onMarkDone(task.id) })
@@ -187,6 +190,11 @@ private fun TaskRow(task: UserTaskItem, actions: TaskRowActions) {
                 color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
             TaskMeta(task)
+            if (task.place != null) {
+                TextButton(onClick = { actions.onOpenOnMap(task.id) }) {
+                    Text(stringResource(R.string.tasks_view_on_map))
+                }
+            }
         }
         TaskMenu(task, actions)
     }
@@ -214,14 +222,13 @@ private fun TaskStateIcon(task: UserTaskItem, onMarkDone: () -> Unit) {
 private fun TaskMeta(task: UserTaskItem) {
     val duration = stringResource(R.string.tasks_duration_min, task.durationMinutes)
     val details = task.place?.let { stringResource(R.string.tasks_meta_place, duration, it.name) } ?: duration
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         if (task.isCompleted) {
             Text(
                 stringResource(R.string.tasks_status_completed),
                 style = MaterialTheme.typography.labelMedium,
                 color = ExtendedTheme.colors.success,
             )
-            Spacer(Modifier.width(8.dp))
         }
         Text(details, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -244,12 +251,6 @@ private fun TaskMenu(task: UserTaskItem, actions: TaskRowActions) {
                 open = false
                 actions.onEdit(task)
             })
-            if (task.place != null) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.tasks_view_on_map)) }, onClick = {
-                    open = false
-                    actions.onOpenOnMap(task.id)
-                })
-            }
             DropdownMenuItem(text = { Text(stringResource(R.string.tasks_delete)) }, onClick = {
                 open = false
                 actions.onArchive(task.id)
@@ -277,7 +278,11 @@ private fun SuggestionsSection(
     onAdd: (Suggestion) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.tasks_suggestions_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.tasks_suggestions_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         suggestions.forEach { suggestion ->
             SuggestionRow(suggestion, onAdd = { onAdd(suggestion) })
         }
@@ -306,53 +311,4 @@ private fun SuggestionRow(
             )
         }
     }
-}
-
-@Composable
-private fun TaskDialog(
-    dialogTitle: String,
-    confirmLabel: String,
-    onConfirm: (title: String, durationMinutes: Int) -> Unit,
-    onDismiss: () -> Unit,
-    initialTitle: String = "",
-    initialDurationMinutes: Int = DEFAULT_TASK_MINUTES,
-) {
-    var title by remember { mutableStateOf(initialTitle) }
-    var durationText by remember { mutableStateOf(initialDurationMinutes.toString()) }
-    val duration = durationText.toIntOrNull()
-    val canConfirm = title.trim().isNotEmpty() && duration != null && duration > 0
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(dialogTitle) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it.take(60) },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.tasks_add_dialog_placeholder)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = durationText,
-                    onValueChange = { durationText = it.filter(Char::isDigit).take(3) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.tasks_add_dialog_duration)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(title, duration ?: DEFAULT_TASK_MINUTES) }, enabled = canConfirm) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.add_pref_cancel))
-            }
-        },
-    )
 }

@@ -31,7 +31,7 @@
     <string name="tasks_view_on_map">View on map</string>
     <string name="tasks_status_completed">Completed</string>
     <string name="tasks_empty_title">No tasks yet</string>
-    <string name="tasks_empty_body">Add something you enjoy, or tap a place on the Map tab to turn it into a task.</string>
+    <string name="tasks_empty_body">Add something you enjoy, or tap a place on the Map tab (or long-press the map) to turn it into a task.</string>
     <string name="tasks_add_button">Add task</string>
     <string name="tasks_add_dialog_title">New task</string>
     <string name="tasks_add_dialog_placeholder">e.g. 20-minute walk, Read 10 pages</string>
@@ -49,19 +49,17 @@
     <string name="tasks_duration_min">%1$d min</string>
 
     <!-- Map screen & bottom sheet -->
-    <string name="map_gyms_completed">place tasks done</string>
+    <string name="map_long_press_dialog_title">New task here</string>
     <string name="map_recenter">My location</string>
     <string name="map_retry_title">Could not load places</string>
     <string name="map_retry_button">Retry</string>
-    <string name="map_missing_key">The map is not configured in this build.</string>
     <string name="map_permission_rationale_title">Location access</string>
-    <string name="map_permission_rationale_body">Location is read once when you tap \"I\'m here\" or \"My location\" to verify you are near a pin. It is never tracked in the background or sent to the server.</string>
+    <string name="map_permission_rationale_body">Location is read once, only when you tap \"I\'m here\" or \"My location\", to check that you are at the place of a task. It is never tracked in the background and never leaves your phone.</string>
     <string name="map_permission_allow">Allow</string>
     <string name="map_permission_not_now">Not now</string>
 
     <!-- Quest bottom sheet -->
-    <string name="quest_badge_18gym">18 Gym</string>
-    <string name="quest_badge_my_task">My task</string>
+    <string name="quest_badge_my_task">Your task</string>
     <string name="quest_distance_unavailable">Tap \"I\'m here\" to check your distance</string>
     <string name="quest_distance_in_range">You are within range (%1$s)</string>
     <string name="quest_distance_away">%1$s away</string>
@@ -70,8 +68,8 @@
     <string name="quest_add_as_task_button">Add as task</string>
     <string name="quest_checking_location">Checking location…</string>
     <string name="quest_im_here_hint">Get within %1$d m and tap \"I\'m here\" to verify your visit.</string>
-    <string name="dwell_banner_header">Stay at the gym to finish</string>
-    <string name="dwell_in_progress_sheet">In progress, stay at the gym</string>
+    <string name="dwell_banner_header">Stay here to finish</string>
+    <string name="dwell_in_progress_sheet">In progress: stay here to finish</string>
     <string name="dwell_chip_cd_format">Debug timer: %1$s</string>
     <string name="dwell_chip_action_label">Toggle debug mode</string>
 
@@ -159,8 +157,6 @@
     <string name="onboarding_bedtime_choose">Pick a time</string>
     <string name="onboarding_bedtime_suggested">%1$s (suggested)</string>
     <string name="onboarding_wind_down_line">Your quiet evening starts at %1$s</string>
-    <string name="onboarding_budget_label">Daily time for the apps you picked: %1$d min</string>
-    <string name="onboarding_budget_text">A starting point. You can change it any time.</string>
 
     <string name="onboarding_permissions_title">Permissions</string>
     <string name="onboarding_permissions_text">Each one has a reason. You can allow them now or later.</string>

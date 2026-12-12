@@ -51,12 +51,12 @@ data class MapUiState(
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
     val isCheckingLocation: Boolean = false,
-    val isDebugBuild: Boolean = false,
+    val showDwellTools: Boolean = false,
     val cameraFocus: CameraFocus? = null,
     val dwellMode: DwellMode = DwellMode.REAL,
     val dwell: DwellProgress? = null,
     /** One-shot snackbar message; cleared by UI via `onMessageShown()`. */
-    val message: String? = null,
+    val message: MapMessage? = null,
 ) {
     val selectedQuest: Quest?
         get() = selectedQuestId?.let(::questById)
@@ -75,18 +75,6 @@ data class MapUiState(
 
     val selectedDwell: DwellProgress?
         get() = dwell?.takeIf { it.questId == selectedQuestId }
-
-    val completedPlaceTaskCount: Int
-        get() = userTasks.count { it.place != null && it.isCompleted }
-
-    val totalPlaceTaskCount: Int
-        get() = userTasks.count { it.place != null }
-
-    val activeTaskCount: Int
-        get() = userTasks.count { !it.isCompleted }
-
-    val completedTaskCount: Int
-        get() = userTasks.count { it.isCompleted }
 
     fun statusOf(quest: Quest): QuestStatus = when {
         quest.isCompleted -> QuestStatus.COMPLETED

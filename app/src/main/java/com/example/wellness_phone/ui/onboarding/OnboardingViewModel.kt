@@ -2,7 +2,9 @@ package com.example.wellness_phone.ui.onboarding
 
 import android.content.Context
 import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -14,9 +16,9 @@ import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.installedLauncherApps
 import com.example.wellness_phone.detection.CLOCK_TIME_FORMAT
+import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.DetectionThresholds.TASK_DURATION_CHOICES_MINUTES
 import com.example.wellness_phone.detection.bedtimeChoices
-import com.example.wellness_phone.detection.budgetChoices
 import com.example.wellness_phone.detection.windDownFor
 import com.example.wellness_phone.monitor.MonitorStarter
 import kotlinx.coroutines.CancellationException
@@ -31,7 +33,7 @@ import java.time.LocalTime
 
 private const val TAG = "Onboarding"
 
-// Choices stay in memory and are written in one go on the last screen.
+// Choices stay in memory (and in the saved state) and are written in one go on the last screen.
 class OnboardingViewModel(
     private val settingsRepository: SettingsRepository,
     private val tasksRepository: TasksRepository,
@@ -39,10 +41,15 @@ class OnboardingViewModel(
     private val inTransaction: suspend (suspend () -> Unit) -> Unit,
     private val loadInstalledApps: suspend () -> List<InstalledApp>,
     private val startMonitor: () -> Unit,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
-    private val mutableState = MutableStateFlow(OnboardingUiState())
+    private val mutableState = MutableStateFlow(restoreDraft(savedState))
     val state: StateFlow<OnboardingUiState> = mutableState.asStateFlow()
+
+    init {
+        viewModelScope.launch { mutableState.collect { saveDraft(it, savedState) } }
+    }
 
     fun next() {
         val current = mutableState.value
@@ -91,11 +98,6 @@ class OnboardingViewModel(
     fun setBedtime(bedtime: LocalTime) {
         if (bedtime !in bedtimeChoices()) return
         mutableState.update { it.copy(bedtime = bedtime) }
-    }
-
-    fun setDailyBudget(minutes: Int) {
-        if (minutes !in budgetChoices()) return
-        mutableState.update { it.copy(dailyBudgetMinutes = minutes) }
     }
 
     fun onPermissionRequested(kind: PermissionKind) =
@@ -166,7 +168,8 @@ class OnboardingViewModel(
         settingsRepository.updateSettings {
             it.copy(
                 windDownTime = windDownFor(bedtime).format(CLOCK_TIME_FORMAT),
-                dailyBudgetMinutes = draft.dailyBudgetMinutes,
+                // The budget is no longer chosen in onboarding (the feature was cut); the stored default stays as before.
+                dailyBudgetMinutes = DetectionThresholds.DEFAULT_DAILY_BUDGET_MINUTES,
                 onboardingDone = true,
             )
         }
@@ -192,6 +195,7 @@ class OnboardingViewModel(
                     inTransaction = { writes -> container.inTransaction(writes) },
                     loadInstalledApps = { withContext(Dispatchers.IO) { installedLauncherApps(appContext) } },
                     startMonitor = { MonitorStarter.startIfReady(appContext, onboardingDone = true) },
+                    savedState = createSavedStateHandle(),
                 )
             }
         }

@@ -1,7 +1,9 @@
 package com.example.wellness_phone.ui.screens
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,8 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,13 +46,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.wellness_phone.BuildConfig
 import com.example.wellness_phone.R
+import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.ui.components.DwellBanner
 import com.example.wellness_phone.ui.components.DwellModeChip
 import com.example.wellness_phone.ui.components.QuestBottomSheet
 import com.example.wellness_phone.ui.components.QuestMap
-import com.example.wellness_phone.ui.components.QuestProgressBadge
 import com.example.wellness_phone.ui.components.RecenterButton
 import com.example.wellness_phone.ui.components.RetryCard
+import com.example.wellness_phone.ui.components.TaskDialog
 import com.example.wellness_phone.ui.components.rememberQuestMapState
 import com.example.wellness_phone.ui.theme.MapCanvas
 import com.example.wellness_phone.viewmodel.MapViewModel
@@ -66,6 +70,25 @@ private sealed interface PendingLocationAction {
     data class ImHere(val questId: String) : PendingLocationAction
 }
 
+// Kept as text, so a rotation while the location dialog is open still knows what to do after Allow.
+private const val RECENTER_KEY = "recenter"
+
+private fun PendingLocationAction.toKey(): String = when (this) {
+    PendingLocationAction.Recenter -> RECENTER_KEY
+    is PendingLocationAction.ImHere -> questId
+}
+
+private fun pendingActionOf(key: String?): PendingLocationAction? = when (key) {
+    null -> null
+    RECENTER_KEY -> PendingLocationAction.Recenter
+    else -> PendingLocationAction.ImHere(key)
+}
+
+private val GeoPointSaver = Saver<GeoPoint?, DoubleArray>(
+    save = { point -> point?.let { doubleArrayOf(it.latitude, it.longitude) } },
+    restore = { GeoPoint(it[0], it[1]) },
+)
+
 /** Map tab. Location is requested only when the user taps "I'm here" or "My location". */
 @Composable
 fun MapScreen(
@@ -79,8 +102,9 @@ fun MapScreen(
     val mapsKey = BuildConfig.AZURE_MAPS_KEY
 
     var isLifecycleStarted by remember { mutableStateOf(false) }
-    var pendingAction by remember { mutableStateOf<PendingLocationAction?>(null) }
-    var showPermissionRationale by remember { mutableStateOf(false) }
+    var pendingActionKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPermissionRationale by rememberSaveable { mutableStateOf(false) }
+    var longPressPoint by rememberSaveable(stateSaver = GeoPointSaver) { mutableStateOf(null) }
 
     fun runLocationAction(action: PendingLocationAction) {
         when (action) {
@@ -93,9 +117,9 @@ fun MapScreen(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { results ->
         val granted = results.values.any { it }
-        viewModel.onLocationPermissionResult(granted)
-        val action = pendingAction
-        pendingAction = null
+        viewModel.onLocationPermissionResult(granted, blocked = !granted && isLocationPromptBlocked(context))
+        val action = pendingActionOf(pendingActionKey)
+        pendingActionKey = null
         if (granted && action != null) {
             runLocationAction(action)
         }
@@ -106,7 +130,7 @@ fun MapScreen(
             viewModel.onLocationPermissionResult(true)
             runLocationAction(action)
         } else {
-            pendingAction = action
+            pendingActionKey = action.toKey()
             showPermissionRationale = true
         }
     }
@@ -159,6 +183,7 @@ fun MapScreen(
             subscriptionKey = mapsKey,
             mapState = mapState,
             onQuestClick = viewModel::onQuestSelected,
+            onMapLongPress = { longPressPoint = it },
             modifier = Modifier.fillMaxSize(),
         )
         // The tiles stay dark in both themes; a strip in the theme's surface keeps the status bar icons readable.
@@ -181,29 +206,17 @@ fun MapScreen(
                     .align(Alignment.TopStart)
                     .fillMaxWidth(),
             ) {
-                Row(verticalAlignment = Alignment.Top) {
-                    QuestProgressBadge(completed = state.completedPlaceTaskCount, total = state.totalPlaceTaskCount)
-                    Spacer(Modifier.weight(1f))
-                    if (state.isDebugBuild) {
-                        DwellModeChip(mode = state.dwellMode, onToggle = viewModel::onDwellModeToggled)
-                    }
+                if (state.showDwellTools) {
+                    DwellModeChip(
+                        mode = state.dwellMode,
+                        onToggle = viewModel::onDwellModeToggled,
+                        modifier = Modifier.align(Alignment.End),
+                    )
                 }
                 val dwellQuest = state.dwellQuest
                 val dwell = state.dwell
-                if (state.isDebugBuild && dwellQuest != null && dwell != null) {
+                if (state.showDwellTools && dwellQuest != null && dwell != null) {
                     DwellBanner(gymName = dwellQuest.title, progress = dwell)
-                }
-                // The snackbar already tells users about the built-in list; this note is for developers.
-                if (state.isDebugBuild && mapsKey.isBlank()) {
-                    Text(
-                        text = stringResource(R.string.map_missing_key),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
                 }
             }
 
@@ -219,6 +232,18 @@ fun MapScreen(
         }
     }
 
+    longPressPoint?.let { point ->
+        TaskDialog(
+            dialogTitle = stringResource(R.string.map_long_press_dialog_title),
+            confirmLabel = stringResource(R.string.add_pref_confirm),
+            onConfirm = { title, duration ->
+                longPressPoint = null
+                viewModel.addTaskAtPoint(title, duration, point)
+            },
+            onDismiss = { longPressPoint = null },
+        )
+    }
+
     if (showPermissionRationale) {
         LocationPermissionDialog(
             onAllow = {
@@ -227,7 +252,7 @@ fun MapScreen(
             },
             onDismiss = {
                 showPermissionRationale = false
-                pendingAction = null
+                pendingActionKey = null
             },
         )
     }
@@ -239,7 +264,7 @@ fun MapScreen(
             distanceMeters = state.distanceToSelectedMeters,
             isUserAtQuest = state.isUserAtSelectedQuest,
             isCheckingLocation = state.isCheckingLocation,
-            dwell = state.selectedDwell.takeIf { state.isDebugBuild },
+            dwell = state.selectedDwell.takeIf { state.showDwellTools },
             onAddAsTask = { viewModel.addPinAsTask(quest.id) },
             onImHere = { requestWithPermission(PendingLocationAction.ImHere(quest.id)) },
             onDismiss = viewModel::onQuestDismissed,
@@ -255,7 +280,12 @@ private fun LocationPermissionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.map_permission_rationale_title)) },
-        text = { Text(stringResource(R.string.map_permission_rationale_body)) },
+        text = {
+            Text(
+                stringResource(R.string.map_permission_rationale_body),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
         confirmButton = {
             TextButton(onClick = onAllow) {
                 Text(stringResource(R.string.map_permission_allow))
@@ -267,6 +297,18 @@ private fun LocationPermissionDialog(
             }
         },
     )
+}
+
+// Right after a refusal, no rationale means Android will not show its dialog again: only Settings can help.
+private fun isLocationPromptBlocked(context: Context): Boolean {
+    val activity = context.findActivity() ?: return false
+    return LocationPermissions.none { activity.shouldShowRequestPermissionRationale(it) }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 private fun hasLocationPermission(context: Context): Boolean =

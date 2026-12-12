@@ -1,14 +1,18 @@
 package com.example.wellness_phone.ui.onboarding
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -18,7 +22,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,16 +35,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.InstalledApp
 import com.example.wellness_phone.detection.CLOCK_TIME_FORMAT
 import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.DetectionThresholds.TASK_DURATION_CHOICES_MINUTES
 import com.example.wellness_phone.detection.bedtimeChoices
-import com.example.wellness_phone.detection.budgetChoices
 import com.example.wellness_phone.detection.windDownFor
 import java.time.LocalTime
-import kotlin.math.roundToInt
 
 @Composable
 fun StepColumn(title: String, text: String, content: @Composable () -> Unit) {
@@ -49,10 +54,15 @@ fun StepColumn(title: String, text: String, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
     ) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
+        StepTitle(title)
         Text(text, style = MaterialTheme.typography.bodyLarge)
         content()
     }
+}
+
+@Composable
+private fun StepTitle(title: String) {
+    Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
 }
 
 @Composable
@@ -65,26 +75,29 @@ fun WelcomeStep() {
 @Composable
 fun AppsStep(state: OnboardingUiState, onLoad: suspend () -> Unit, onToggle: (String) -> Unit) {
     LaunchedEffect(Unit) { onLoad() }
-    Column(verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
-        Text(stringResource(R.string.onboarding_apps_title), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.onboarding_apps_text), style = MaterialTheme.typography.bodyLarge)
-        if (!state.appsLoaded) Text(stringResource(R.string.onboarding_apps_loading))
-        LazyColumn {
-            items(state.installedApps, key = { it.packageName }) { app ->
-                AppRow(app, checked = app.packageName in state.taggedPackages, onToggle = onToggle)
-            }
+    // The title and text are list items, so they scroll away with the list and leave room at large font.
+    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+        item { StepTitle(stringResource(R.string.onboarding_apps_title)) }
+        item { Text(stringResource(R.string.onboarding_apps_text), style = MaterialTheme.typography.bodyLarge) }
+        if (!state.appsLoaded) item { Text(stringResource(R.string.onboarding_apps_loading)) }
+        items(state.installedApps, key = { it.packageName }) { app ->
+            AppRow(app, checked = app.packageName in state.taggedPackages, onToggle = onToggle)
         }
     }
 }
 
 @Composable
 private fun AppRow(app: InstalledApp, checked: Boolean, onToggle: (String) -> Unit) {
+    // One toggleable row, so a screen reader reads the label and the tick together as one checkbox.
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onToggle(app.packageName) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle(app.packageName) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked, onCheckedChange = { onToggle(app.packageName) })
-        Text(app.label)
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(app.label, modifier = Modifier.padding(start = ITEM_SPACING))
     }
 }
 
@@ -130,7 +143,7 @@ fun TasksStep(tasks: List<DraftTask>, onAdd: (String, Int) -> Unit, onRemove: (D
 
 @Composable
 private fun DurationChips(selected: Int, onSelect: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
         TASK_DURATION_CHOICES_MINUTES.forEach { minutes ->
             FilterChip(
                 selected = minutes == selected,
@@ -150,13 +163,12 @@ private fun RemovableRow(text: String, onRemove: () -> Unit) {
 }
 
 @Composable
-fun EveningStep(state: OnboardingUiState, onBedtime: (LocalTime) -> Unit, onBudget: (Int) -> Unit) {
+fun EveningStep(state: OnboardingUiState, onBedtime: (LocalTime) -> Unit) {
     StepColumn(stringResource(R.string.onboarding_evening_title), stringResource(R.string.onboarding_bedtime_label)) {
         BedtimePicker(state.bedtime, onBedtime)
         state.bedtime?.let { bedtime ->
             Text(stringResource(R.string.onboarding_wind_down_line, windDownFor(bedtime).format(CLOCK_TIME_FORMAT)))
         }
-        BudgetSlider(state.dailyBudgetMinutes, onBudget)
     }
 }
 
@@ -183,20 +195,6 @@ private fun bedtimeLabel(choice: LocalTime): String {
     val time = choice.format(CLOCK_TIME_FORMAT)
     if (choice != DetectionThresholds.DEFAULT_BEDTIME) return time
     return stringResource(R.string.onboarding_bedtime_suggested, time)
-}
-
-@Composable
-private fun BudgetSlider(minutes: Int, onBudget: (Int) -> Unit) {
-    val choices = remember { budgetChoices() }
-    Text(stringResource(R.string.onboarding_budget_label, minutes), style = MaterialTheme.typography.titleMedium)
-    Slider(
-        value = choices.indexOf(minutes).toFloat(),
-        onValueChange = { onBudget(choices[it.roundToInt()]) },
-        valueRange = 0f..choices.lastIndex.toFloat(),
-        // Slider steps are the stops between the two ends.
-        steps = choices.size - 2,
-    )
-    Text(stringResource(R.string.onboarding_budget_text), style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable

@@ -35,22 +35,6 @@ fun RecenterButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     )
 }
 
-@Composable
-fun QuestProgressBadge(completed: Int, total: Int, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainer, ControlShape)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        Text("$completed/$total", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-        Text(
-            stringResource(R.string.map_gyms_completed),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 // Loading the places failed: a real failure, so the error colour is right here, with an icon beside it.
 @Composable
 fun RetryCard(onRetry: () -> Unit, modifier: Modifier = Modifier) {
