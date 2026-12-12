@@ -15,6 +15,9 @@ class NotificationBudget(private val dao: NotificationLogDao, private val clock:
     suspend fun shownToday(): Int =
         dao.countShownSince(usageDayStart(clock.instant(), clock.zone).toEpochMilli(), NotificationKind.HEADS_UP_SILENCED.name)
 
+    suspend fun shownToday(kind: NotificationKind): Int =
+        dao.countOfKindSince(kind.name, usageDayStart(clock.instant(), clock.zone).toEpochMilli())
+
     suspend fun recordShown(kind: NotificationKind, windowStartMillis: Long? = null) =
         dao.insert(NotificationLogEntity(kind = kind.name, atMillis = clock.millis(), windowStartMillis = windowStartMillis))
 
