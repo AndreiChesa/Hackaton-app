@@ -13,7 +13,7 @@
     <string name="nudge_reason_risky_hour">One of your usual hours</string>
     <string name="nudge_reason_wind_down">Wind-down</string>
     <string name="nudge_reason_long_session">Long session</string>
-    <string name="usual_hours_none">Your usual hours show up here after a few days</string>
+    <string name="usual_hours_none">Your usual hours show up here after a few days.</string>
     <string name="usual_hours_weekdays">Your phone time usually stretches around %1$s on weekdays</string>
     <string name="usual_hours_weekends">Your phone time usually stretches around %1$s at the weekend</string>
     <string name="usual_hours_most_days">Your phone time usually stretches around %1$s most days</string>
