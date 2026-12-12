@@ -186,4 +186,46 @@ class EvaluateRiskTest {
 
         assertNull(flag)
     }
+
+    @Test
+    fun windDownFlagsAfterEarlierBudgetFlag() {
+        val budgetFlag = RiskFlag(APP_A, at("15:00"), OVER_BUDGET)
+
+        val flag = evaluate(
+            at("23:00"),
+            interval(APP_A, "14:00", "15:00"),
+            interval(APP_A, "22:59", "23:00"),
+            budget = Duration.ofMinutes(30),
+            existingFlags = listOf(budgetFlag),
+        )
+
+        assertEquals(RiskFlag(APP_A, at("23:00"), AFTER_WIND_DOWN), flag)
+    }
+
+    @Test
+    fun sameReasonIsNotFlaggedTwiceInItsWindow() {
+        val budgetFlag = RiskFlag(APP_A, at("15:00"), OVER_BUDGET)
+
+        val flag = evaluate(
+            at("18:00"),
+            interval(APP_A, "14:00", "15:00"),
+            interval(APP_A, "17:59", "18:00"),
+            budget = Duration.ofMinutes(30),
+            existingFlags = listOf(budgetFlag),
+        )
+
+        assertNull(flag)
+    }
+
+    @Test
+    fun lowerReasonDoesNotFlagAgainWhileHigherReasonWasFlagged() {
+        val flag = evaluate(
+            at("22:16"),
+            interval(APP_A, "22:00", "22:16"),
+            budget = Duration.ofMinutes(10),
+            existingFlags = listOf(RiskFlag(APP_A, at("22:15"), AFTER_WIND_DOWN)),
+        )
+
+        assertNull(flag)
+    }
 }

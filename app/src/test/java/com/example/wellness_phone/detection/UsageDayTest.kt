@@ -30,4 +30,18 @@ class UsageDayTest {
         assertFalse(isAfterWindDown(at("23:00"), windDown, ZONE))
         assertTrue(isAfterWindDown(at("00:30", day = 15), windDown, ZONE))
     }
+
+    @Test
+    fun morningWindDownIsIgnored() {
+        val windDown = LocalTime.of(5, 0)
+
+        assertFalse(isAfterWindDown(at("10:00"), windDown, ZONE))
+        assertFalse(isAfterWindDown(at("23:00"), windDown, ZONE))
+    }
+
+    @Test
+    fun windDownFromNoonIsValid() {
+        assertTrue(isAfterWindDown(at("12:00"), LocalTime.of(12, 0), ZONE))
+        assertTrue(isAfterWindDown(at("03:59", day = 15), LocalTime.of(3, 59), ZONE))
+    }
 }
