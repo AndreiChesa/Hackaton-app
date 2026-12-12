@@ -255,7 +255,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
     val dataLoaded by demo.isDemoDataLoaded.collectAsState()
     val travelling by demo.isTimeTravelling.collectAsState()
     val now = remember(refreshCount, travelling) { LocalDateTime.now(container.clock).truncatedTo(ChronoUnit.MINUTES) }
-    val status = "Demo data loaded: $dataLoaded\nTime travel: $travelling (recording paused, pause screen still on)\nClock: $now"
+    val status = "Demo data loaded: $dataLoaded\n${timeTravelStatus(travelling)}\nClock: $now"
     fun runAndRefresh(action: suspend () -> String) {
         scope.launch {
             lastResult = action()
@@ -343,3 +343,7 @@ private fun openSettings(context: Context, action: String, data: Uri? = null) {
     val intent = Intent(action).setData(data)
     context.startActivity(intent)
 }
+
+// The monitor stops recording only while time travel is on; the pause screen works either way.
+fun timeTravelStatus(travelling: Boolean): String =
+    if (travelling) "Time travel: on (recording paused, pause screen still on)" else "Time travel: off (recording usage)"
