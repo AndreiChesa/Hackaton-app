@@ -11,6 +11,7 @@
     <string name="nudge_open_anyway">Open anyway</string>
     <string name="nudge_open_anyway_countdown">Open anyway (%1$d s)</string>
     <string name="nudge_plan">Your plan: %1$s</string>
+    <string name="dusk_hour_header">Your quiet evening starts at %1$s</string>
 
     <string name="onboarding_next">Continue</string>
     <string name="onboarding_back">Back</string>
