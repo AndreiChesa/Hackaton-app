@@ -3,6 +3,7 @@ package com.example.wellness_phone.ui.components
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import com.example.wellness_phone.R
@@ -51,21 +52,24 @@ internal object QuestMapLayers {
     private const val PROP_SELECTED = "selected"
     private const val PROP_PICTOGRAM = "pictogram"
 
-    fun install(style: Style, context: Context) {
+    // The images live in the style, so they are added again whenever a style is installed (a theme change recreates the map).
+    fun install(style: Style, recipe: MapRecipe, context: Context) {
         style.addSource(GeoJsonSource(QUEST_SOURCE))
         style.addSource(GeoJsonSource(USER_SOURCE))
-        addPictogramImages(style, context)
+        addPictogramImages(style, recipe, context)
         // The user's position sits below the pins so it never hides the place they are at.
-        addUserLayers(style)
-        addPinLayer(style)
+        addUserLayers(style, recipe)
+        addPinLayer(style, recipe)
         addPictogramLayer(style)
     }
 
-    // Tinted once here for contrast on the pin fill: dark on the soft pin, light on the dark fill of a done ring.
-    private fun addPictogramImages(style: Style, context: Context) {
-        PlaceCategory.entries.forEach { style.addImage(pictogramImage(it), pictogramBitmap(context, it.pictogram(), MapLook.pinHalo)) }
-        style.addImage(DONE_ON_RING_IMAGE, pictogramBitmap(context, R.drawable.ic_place_done, MapLook.pin))
-        style.addImage(DONE_ON_SELECTED_IMAGE, pictogramBitmap(context, R.drawable.ic_place_done, MapLook.pinHalo))
+    // Tinted once per recipe for contrast on the pin fill. In both themes the halo colour contrasts with the to-do and
+    // selected fills, and the pin colour with the halo-coloured fill of a done ring.
+    private fun addPictogramImages(style: Style, recipe: MapRecipe, context: Context) {
+        val onFill = recipe.pinHalo.toArgb()
+        PlaceCategory.entries.forEach { style.addImage(pictogramImage(it), pictogramBitmap(context, it.pictogram(), onFill)) }
+        style.addImage(DONE_ON_RING_IMAGE, pictogramBitmap(context, R.drawable.ic_place_done, recipe.pin.toArgb()))
+        style.addImage(DONE_ON_SELECTED_IMAGE, pictogramBitmap(context, R.drawable.ic_place_done, onFill))
     }
 
     private fun pictogramBitmap(context: Context, @DrawableRes drawableRes: Int, tint: Int): Bitmap {
@@ -77,34 +81,34 @@ internal object QuestMapLayers {
 
     private fun pictogramImage(category: PlaceCategory) = "pictogram-${category.name.lowercase()}"
 
-    private fun addUserLayers(style: Style) {
+    private fun addUserLayers(style: Style, recipe: MapRecipe) {
         style.addLayer(
             CircleLayer(USER_HALO_LAYER, USER_SOURCE).withProperties(
                 circleRadius(MapLook.USER_HALO_RADIUS),
-                circleColor(MapLook.selectedPin),
+                circleColor(recipe.selectedPin.toArgb()),
                 circleOpacity(MapLook.USER_HALO_OPACITY),
             ),
         )
         style.addLayer(
             CircleLayer(USER_DOT_LAYER, USER_SOURCE).withProperties(
                 circleRadius(MapLook.USER_DOT_RADIUS),
-                circleColor(MapLook.selectedPin),
+                circleColor(recipe.selectedPin.toArgb()),
                 circleStrokeWidth(MapLook.PIN_HALO_WIDTH),
-                circleStrokeColor(MapLook.pinHalo),
+                circleStrokeColor(recipe.pinHalo.toArgb()),
             ),
         )
     }
 
-    // Filled sage = to do, hollow sage ring = done, larger off-white = selected: the shape tells them apart in gray too.
-    private fun addPinLayer(style: Style) {
+    // Filled brick = to do, hollow brick ring = done, larger and in the selected colour = selected: the shape tells them apart in gray too.
+    private fun addPinLayer(style: Style, recipe: MapRecipe) {
         val selected = toBool(get(PROP_SELECTED))
         val completedOnly = all(toBool(get(PROP_COMPLETED)), not(selected))
         style.addLayer(
             CircleLayer(QUEST_PIN_LAYER, QUEST_SOURCE).withProperties(
                 circleRadius(switchCase(selected, literal(MapLook.SELECTED_PIN_RADIUS), literal(MapLook.PIN_RADIUS))),
-                circleColor(pinFill(selected, completedOnly)),
+                circleColor(pinFill(selected, completedOnly, recipe)),
                 circleStrokeWidth(switchCase(completedOnly, literal(MapLook.COMPLETED_RING_WIDTH), literal(MapLook.PIN_HALO_WIDTH))),
-                circleStrokeColor(switchCase(completedOnly, color(MapLook.pin), color(MapLook.pinHalo))),
+                circleStrokeColor(switchCase(completedOnly, color(recipe.pin.toArgb()), color(recipe.pinHalo.toArgb()))),
             ),
         )
     }
@@ -122,10 +126,10 @@ internal object QuestMapLayers {
         )
     }
 
-    private fun pinFill(selected: Expression, completedOnly: Expression): Expression = switchCase(
-        selected, color(MapLook.selectedPin),
-        completedOnly, color(MapLook.pinHalo),
-        color(MapLook.pin),
+    private fun pinFill(selected: Expression, completedOnly: Expression, recipe: MapRecipe): Expression = switchCase(
+        selected, color(recipe.selectedPin.toArgb()),
+        completedOnly, color(recipe.pinHalo.toArgb()),
+        color(recipe.pin.toArgb()),
     )
 
     fun updateQuests(style: Style, quests: List<Quest>, selectedQuestId: String?) {

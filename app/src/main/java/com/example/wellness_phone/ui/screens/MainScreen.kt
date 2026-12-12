@@ -130,8 +130,8 @@ fun MainScreen(
                                 DuskHourHeader()
                                 UsualHoursLine(onOpen = { mainViewModel.onTabSelected(MainTab.PROFILE) })
                                 WeeklyCheckInPrompt(onOpen = openReview)
-                                StreakRoute()
                             },
+                            summary = { StreakRoute() },
                             suggestions = tasksState.suggestions,
                             onAddSuggestion = tasksViewModel::addSuggestion,
                             onAddTask = mapViewModel::addUserTask,

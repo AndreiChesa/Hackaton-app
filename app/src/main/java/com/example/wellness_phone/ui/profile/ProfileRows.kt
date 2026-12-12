@@ -1,6 +1,5 @@
 package com.example.wellness_phone.ui.profile
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,26 +13,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import com.example.wellness_phone.ui.theme.Spacing
 
-// List rows bring their own 16 dp inset, so headings and text blocks use the same inset to line up with them.
-val PROFILE_INSET = 16.dp
+// Headings and text blocks sit at the screen padding.
+val PROFILE_INSET = Spacing.screen
 
+// List rows bring their own 16 dp inset; this outer padding adds up to the screen padding, so rows line up with text.
+val ROW_OUTSET = Spacing.screen - Spacing.m
+
+/** A heading, at most one short sentence, then the section's rows. */
 @Composable
-fun ProfileSection(@StringRes title: Int, @StringRes why: Int? = null, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Column(Modifier.padding(horizontal = PROFILE_INSET), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            why?.let {
-                Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun ProfileSection(title: String, subtitle: String? = null, content: @Composable () -> Unit) {
+    Column {
+        Column(Modifier.padding(horizontal = PROFILE_INSET), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         content()
@@ -48,7 +46,7 @@ fun NavigationRow(headline: String, supporting: @Composable (() -> Unit)?, onCli
         supportingContent = supporting,
         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
         colors = profileRowColors(),
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.padding(horizontal = ROW_OUTSET).clickable(role = Role.Button, onClick = onClick),
     )
 }
 

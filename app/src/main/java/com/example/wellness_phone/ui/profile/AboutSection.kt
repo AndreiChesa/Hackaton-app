@@ -1,6 +1,11 @@
 package com.example.wellness_phone.ui.profile
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
@@ -14,20 +19,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.example.wellness_phone.R
+import com.example.wellness_phone.ui.components.Hairline
 
+// Opened from the last rows of Profile: what is kept, what is sent, the version, and deleting everything.
 @Composable
-fun AboutSection(versionName: String, onDeleteAll: () -> Unit) {
+fun AboutScreen(versionName: String, onDeleteAll: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var confirming by rememberSaveable { mutableStateOf(false) }
-    ProfileSection(R.string.profile_about_title) {
-        InfoRow(stringResource(R.string.profile_about_stored_title), stringResource(R.string.profile_about_stored_text))
-        InfoRow(stringResource(R.string.profile_about_sent_title), stringResource(R.string.profile_about_sent_text))
-        InfoRow(stringResource(R.string.profile_about_version), versionName)
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.profile_delete_title)) },
-            supportingContent = { Text(stringResource(R.string.profile_delete_text)) },
-            colors = profileRowColors(),
-            modifier = Modifier.clickable(role = Role.Button) { confirming = true },
-        )
+    ProfileSubScreen(stringResource(R.string.profile_about_title), onBack, modifier) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            InfoRow(stringResource(R.string.profile_about_stored_title), stringResource(R.string.profile_about_stored_text))
+            InfoRow(stringResource(R.string.profile_about_sent_title), stringResource(R.string.profile_about_sent_text))
+            InfoRow(stringResource(R.string.profile_about_version), versionName)
+            Hairline(Modifier.padding(horizontal = PROFILE_INSET))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.profile_delete_title)) },
+                supportingContent = { Text(stringResource(R.string.profile_delete_text)) },
+                colors = profileRowColors(),
+                modifier = Modifier.padding(horizontal = ROW_OUTSET).clickable(role = Role.Button) { confirming = true },
+            )
+        }
     }
     if (confirming) {
         DeleteAllDialog(onConfirm = { confirming = false; onDeleteAll() }, onDismiss = { confirming = false })
@@ -36,7 +46,12 @@ fun AboutSection(versionName: String, onDeleteAll: () -> Unit) {
 
 @Composable
 private fun InfoRow(headline: String, text: String) {
-    ListItem(headlineContent = { Text(headline) }, supportingContent = { Text(text) }, colors = profileRowColors())
+    ListItem(
+        headlineContent = { Text(headline) },
+        supportingContent = { Text(text) },
+        colors = profileRowColors(),
+        modifier = Modifier.padding(horizontal = ROW_OUTSET),
+    )
 }
 
 @Composable

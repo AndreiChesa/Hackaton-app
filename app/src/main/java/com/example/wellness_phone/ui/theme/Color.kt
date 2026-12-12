@@ -84,6 +84,7 @@ val DuskApricot = Color(0xFFE6B585)
 val DUSK_GRADIENT_STOPS = listOf(DuskPlum, DuskRose, DuskApricot)
 const val DUSK_GRADIENT_ALPHA = 0.35f
 
-// The map stays dark in both app themes because its tiles are dark. Recipe in docs/design.md.
+// The map follows the app theme: tiles are laid thinly over the page colour. Recipe in docs/design.md.
 val MapCanvas = Cocoa
+val MapCanvasLight = Sand
 val MapPinSelected = Color(0xFFF6F2EC)

@@ -12,30 +12,31 @@
     </plurals>
     <string name="profile_setup_apps_keep_one">Keep at least one app chosen, so the app knows what to look out for.</string>
     <string name="profile_setup_bedtime">Bedtime</string>
-    <string name="profile_setup_bedtime_summary">%1$s, so your quiet evening starts at %2$s</string>
+    <string name="profile_setup_bedtime_summary">%1$s, wind-down from %2$s</string>
 
-    <string name="profile_gray_unavailable">The screen can\'t turn gray on this phone yet. It needs Do Not Disturb access.</string>
+    <string name="profile_gray_unavailable">The screen can\'t turn gray yet: it needs Do Not Disturb access.</string>
     <string name="profile_gray_fix">Allow Do Not Disturb access</string>
 
     <string name="profile_permissions_title">Permissions</string>
-    <string name="profile_permissions_why">Each one powers a part of the app. You can change them here at any time.</string>
+    <string name="profile_permissions_summary">Allowed: %1$d of %2$d</string>
     <string name="profile_permission_change">Change</string>
     <string name="profile_permission_not_allowed">Not allowed</string>
-    <string name="profile_powers_usage">Powers your usual hours, the pause screen and the heads-up. Without it the app is paused and learns nothing.</string>
-    <string name="profile_powers_overlay">Powers the pause screen over the app you open.</string>
-    <string name="profile_powers_notifications">Powers the heads-up and the note that the app is running.</string>
-    <string name="profile_powers_dnd">Powers the gray, quiet evening and the gray screen in your usual hours.</string>
-    <string name="profile_powers_location">Powers \"I\'m here\" on the map. Read only when you tap it.</string>
-    <string name="profile_powers_battery">Keeps the app running in the background, so the pause screen and the evening come on time.</string>
+    <string name="profile_powers_usage">Your usual hours, the pause screen and the heads-up</string>
+    <string name="profile_powers_overlay">The pause screen over the app you open</string>
+    <string name="profile_powers_notifications">The heads-up and the note that the app is running</string>
+    <string name="profile_powers_dnd">The gray screen and the quiet evening</string>
+    <string name="profile_powers_location">\"I\'m here\" on the map, read only when you tap it</string>
+    <string name="profile_powers_battery">Keeps the pause screen and wind-down on time</string>
 
     <string name="profile_about_title">About and privacy</string>
+    <string name="profile_about_summary">What stays on this phone and what is sent</string>
     <string name="profile_about_stored_title">Kept on this phone</string>
-    <string name="profile_about_stored_text">Your time on the chosen apps, hour by hour, your tasks, interests, check-in answers and settings. Which apps you open and where you are never leave the phone.</string>
-    <string name="profile_about_sent_title">Sent to write suggestions and your weekly review</string>
-    <string name="profile_about_sent_text">Your interests, your weekly totals per hour, your check-in answers and your task titles. Nothing else, and no name or account.</string>
+    <string name="profile_about_stored_text">Your time on the chosen apps by hour, tasks, interests, check-ins and settings. Which apps you open and where you are never leave it.</string>
+    <string name="profile_about_sent_title">Sent for suggestions and your weekly review</string>
+    <string name="profile_about_sent_text">Interests, weekly totals per hour, check-in answers and task titles. No name and no account.</string>
     <string name="profile_about_version">Version</string>
     <string name="profile_delete_title">Delete all my data</string>
-    <string name="profile_delete_text">Removes everything the app keeps on this phone and starts again from the beginning.</string>
+    <string name="profile_delete_text">Removes everything and starts again</string>
     <string name="profile_delete_dialog_title">Delete all your data?</string>
     <string name="profile_delete_dialog_text">Your tasks, interests, usual hours, streak, check-ins and settings are removed from this phone, and the app opens at the first step again. This can\'t be undone.</string>
     <string name="profile_delete_confirm">Delete</string>

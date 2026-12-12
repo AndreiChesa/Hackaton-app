@@ -58,12 +58,12 @@
         <item quantity="other">A week with %1$d active days starts your streak.</item>
     </plurals>
     <plurals name="streak_this_week">
-        <item quantity="one">This week: %1$d of %2$d day</item>
-        <item quantity="other">This week: %1$d of %2$d days</item>
+        <item quantity="one">%1$d of %2$d day this week</item>
+        <item quantity="other">%1$d of %2$d days this week</item>
     </plurals>
     <plurals name="streak_repair">
-        <item quantity="one">Last week had fewer active days. With %1$d active day this week, your streak of %2$s keeps going.</item>
-        <item quantity="other">Last week had fewer active days. With %1$d active days this week, your streak of %2$s keeps going.</item>
+        <item quantity="one">%1$d active day this week keeps your streak of %2$s going.</item>
+        <item quantity="other">%1$d active days this week keep your streak of %2$s going.</item>
     </plurals>
-    <string name="streak_best_and_total">Best streak: %1$s. %2$s</string>
+    <string name="streak_best_and_total">Best: %1$s, %2$s</string>
 </resources>
