@@ -115,7 +115,6 @@ class SystemDndRules(private val context: Context, private val prefs: SharedPref
 
 private const val KEY_NIGHT_ENDED = "night_ended_for"
 private const val KEY_WINDOW_ENDED = "window_ended_at"
-private const val KEY_FORCED = "forced_on"
 private const val KEY_SAVED = "saved_grayscale"
 private const val KEY_SAVED_ENABLED = "saved_grayscale_enabled"
 private const val KEY_SAVED_MODE = "saved_grayscale_mode"
@@ -125,13 +124,11 @@ class PrefsWindDownMemory(private val prefs: SharedPreferences) : WindDownMemory
         get() = EndMarks(
             nightEndedFor = prefs.instantOrNull(KEY_NIGHT_ENDED),
             windowEndedAt = prefs.instantOrNull(KEY_WINDOW_ENDED),
-            forcedOn = prefs.getBoolean(KEY_FORCED, false),
         )
         set(value) {
             prefs.edit {
                 putInstant(KEY_NIGHT_ENDED, value.nightEndedFor)
                 putInstant(KEY_WINDOW_ENDED, value.windowEndedAt)
-                putBoolean(KEY_FORCED, value.forcedOn)
             }
         }
 

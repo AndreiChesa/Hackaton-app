@@ -2,7 +2,6 @@ package com.example.wellness_phone.winddown
 
 import com.example.wellness_phone.detection.RiskyWindow
 import com.example.wellness_phone.detection.usageDayStart
-import com.example.wellness_phone.detection.windDownSince
 import com.example.wellness_phone.monitor.logLoopFailure
 import com.example.wellness_phone.monitor.runLoopStep
 import com.example.wellness_phone.nudge.NudgeSettingsSource
@@ -107,7 +106,7 @@ class WindDownController(
     /** "Check now" and the app coming back to the front: switches the rules again even if nothing seems to have changed. */
     suspend fun checkNow() = pass(force = true)
 
-    /** "Turn off for tonight" / "Turn off now", and the debug Stop button. */
+    /** "Turn off for tonight" / "Turn off now". */
     suspend fun endNow() {
         val decision = decideNow()
         val marks = memory.marks
@@ -122,12 +121,6 @@ class WindDownController(
     /** Demo mode (#20) back on real time: forgets "Turn off" taps made on a clock moved ahead. */
     fun forgetEndsAfter(now: Instant) {
         memory.marks = memory.marks.withoutEndsAfter(now)
-    }
-
-    /** Debug and demo (#20): wind-down now, whatever the time. */
-    suspend fun startNow() {
-        memory.marks = memory.marks.copy(forcedOn = true)
-        update()
     }
 
     /** Called when the monitor stops: everything back to how the user had it. */
@@ -202,13 +195,8 @@ class WindDownController(
         return if (grayscale.read() == GRAYSCALE_ON) ScreenGray.LEFT_ON else ScreenGray.OFF
     }
 
-    private suspend fun endWindDown(marks: EndMarks): EndMarks {
-        val now = clock.instant()
-        val inWindDownHours = windDownSince(now, nudgeSettings.current().windDown, clock.zone) != null
-        // A demo start outside the evening only clears itself, so the real wind-down tonight still runs.
-        if (marks.forcedOn && !inWindDownHours) return marks.copy(forcedOn = false)
-        return marks.copy(forcedOn = false, nightEndedFor = usageDayStart(now, clock.zone))
-    }
+    private fun endWindDown(marks: EndMarks): EndMarks =
+        marks.copy(nightEndedFor = usageDayStart(clock.instant(), clock.zone))
 
     private suspend fun decideNow(): Decision = decideDisplayState(
         now = clock.instant(),

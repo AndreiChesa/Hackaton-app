@@ -16,12 +16,11 @@ data class Decision(
     val windowStart: Instant? = null,
 )
 
-/** One-tap ends and the demo trigger, remembered across restarts. */
+/** One-tap ends, remembered across restarts. */
 data class EndMarks(
     // Usage-day start of the night the user ended; a new usage day (04:00) starts clean.
     val nightEndedFor: Instant? = null,
     val windowEndedAt: Instant? = null,
-    val forcedOn: Boolean = false,
 )
 
 val NO_DISPLAY_CHANGE = Decision(DisplayState.NONE)
@@ -40,7 +39,6 @@ fun decideDisplayState(
     settings: WindDownSettings,
     marks: EndMarks,
 ): Decision {
-    if (marks.forcedOn) return Decision(DisplayState.WIND_DOWN)
     val inWindDown = settings.windDownEnabled && windDownSince(now, windDown, zone) != null
     // Wind-down wins over a risky window; once ended for tonight, nothing turns gray again before 04:00.
     if (inWindDown) {
