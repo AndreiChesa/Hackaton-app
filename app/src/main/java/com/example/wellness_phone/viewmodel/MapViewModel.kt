@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.wellness_phone.BuildConfig
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.CompletionVerification
+import com.example.wellness_phone.data.TaskCompletionEntity
 import com.example.wellness_phone.data.TaskEntity
 import com.example.wellness_phone.data.TaskPlace
 import com.example.wellness_phone.data.TasksRepository
@@ -19,6 +20,7 @@ import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.repository.QuestRepository
+import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.util.DEFAULT_QUEST_RADIUS_METERS
 import com.example.wellness_phone.util.DwellMode
 import com.example.wellness_phone.util.DwellSession
@@ -76,6 +78,13 @@ class MapViewModel(
         loadQuests()
     }
 
+    // A task counts as done once per usage day (from 04:00), so it can be repeated and the streak can grow.
+    // All completions are read and filtered here, so demo time travel works in both directions.
+    private fun completedToday(completions: List<TaskCompletionEntity>): Set<Long> {
+        val dayStartMillis = usageDayStart(clock.instant(), clock.zone).toEpochMilli()
+        return completions.filter { it.completedAtMillis >= dayStartMillis }.map { it.taskId }.toSet()
+    }
+
     private fun observeTasksAndPins() {
         viewModelScope.launch {
             combine(
@@ -83,7 +92,7 @@ class MapViewModel(
                 tasksRepository.observeCompletionsSince(Instant.EPOCH),
                 catalogPlaces,
             ) { tasks, completions, places ->
-                val completedTaskIds = completions.map { it.taskId }.toSet()
+                val completedTaskIds = completedToday(completions)
                 val userTasks = tasks.map { task ->
                     UserTaskItem(
                         id = task.id,

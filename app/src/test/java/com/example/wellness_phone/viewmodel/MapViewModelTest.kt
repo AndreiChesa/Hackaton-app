@@ -93,6 +93,51 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a task completed on an earlier day can be done again today`() = runTest {
+        val movable = MovableClock(SchedulerClock(testScheduler))
+        val vm = createViewModel(clock = movable)
+        vm.addUserTask("Read 10 pages", 15)
+        runCurrent()
+        val taskId = vm.uiState.value.userTasks.first().id
+        vm.completeUserTaskManually(taskId)
+        runCurrent()
+        assertTrue(vm.uiState.value.userTasks.first().isCompleted)
+
+        movable.offset = Duration.ofDays(1)
+        vm.addUserTask("Short walk", 20) // any change re-reads the tasks with the moved clock
+        runCurrent()
+        assertFalse(vm.uiState.value.userTasks.first { it.id == taskId }.isCompleted)
+
+        vm.completeUserTaskManually(taskId)
+        runCurrent()
+        assertTrue(vm.uiState.value.userTasks.first { it.id == taskId }.isCompleted)
+        assertEquals(2, taskDao.completions.value.count { it.taskId == taskId })
+    }
+
+    @Test
+    fun `the usage day starts at 04 00, so a 03 00 completion still counts for the evening before`() = runTest {
+        val movable = MovableClock(SchedulerClock(testScheduler))
+        // Scheduler time 0 is 1970-01-01T00:00Z (UTC clock): move to 03:00, before the 04:00 day start.
+        movable.offset = Duration.ofHours(3)
+        val vm = createViewModel(clock = movable)
+        vm.addUserTask("Read 10 pages", 15)
+        runCurrent()
+        val taskId = vm.uiState.value.userTasks.first().id
+        vm.completeUserTaskManually(taskId)
+        runCurrent()
+
+        movable.offset = Duration.ofHours(3).plusMinutes(59)
+        vm.addUserTask("Short walk", 20)
+        runCurrent()
+        assertTrue(vm.uiState.value.userTasks.first { it.id == taskId }.isCompleted)
+
+        movable.offset = Duration.ofHours(4)
+        vm.addUserTask("Stretch", 10)
+        runCurrent()
+        assertFalse(vm.uiState.value.userTasks.first { it.id == taskId }.isCompleted)
+    }
+
+    @Test
     fun `addPinAsTask turns a gym pin into a Room task with one tap`() = runTest {
         val vm = createViewModel()
 
