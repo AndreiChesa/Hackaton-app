@@ -45,6 +45,7 @@
     <string name="tasks_more_cd">More for %1$s</string>
     <string name="tasks_delete">Delete</string>
     <string name="tasks_meta_place">%1$s at %2$s</string>
+    <string name="tasks_meta_pinned">%1$s, pinned on the map</string>
     <string name="tasks_duration_min">%1$d min</string>
 
     <!-- Map screen & bottom sheet -->

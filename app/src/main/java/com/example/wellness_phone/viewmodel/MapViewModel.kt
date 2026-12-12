@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.CompletionVerification
+import com.example.wellness_phone.data.PINNED_PLACE_NAME
 import com.example.wellness_phone.data.TaskCompletionEntity
 import com.example.wellness_phone.data.TaskEntity
 import com.example.wellness_phone.data.TaskPlace
@@ -133,7 +134,7 @@ class MapViewModel(
             Quest(
                 id = "$USER_TASK_PIN_PREFIX${task.id}",
                 title = task.title,
-                address = place.name,
+                address = if (place.isPinned) "" else place.name,
                 latitude = place.latitude,
                 longitude = place.longitude,
                 isCompleted = task.id in completedTaskIds,
@@ -556,7 +557,6 @@ class MapViewModel(
         private const val DWELL_TICK_MS = 1_000L
         private const val DEFAULT_PLACE_TASK_MINUTES = 45
         private const val MAX_TASK_DURATION_MINUTES = 240
-        private const val PINNED_PLACE_NAME = "Pinned on the map"
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

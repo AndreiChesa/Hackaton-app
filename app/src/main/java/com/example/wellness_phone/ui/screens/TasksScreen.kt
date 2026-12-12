@@ -1,5 +1,6 @@
 package com.example.wellness_phone.ui.screens
 
+import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.backend.Suggestion
+import com.example.wellness_phone.data.TaskPlace
 import com.example.wellness_phone.ui.components.Hairline
 import com.example.wellness_phone.ui.components.TaskDialog
 import com.example.wellness_phone.ui.theme.ExtendedTheme
@@ -238,8 +241,7 @@ private fun TaskStateIcon(task: UserTaskItem, onMarkDone: () -> Unit, onOpenOnMa
 
 @Composable
 private fun TaskMeta(task: UserTaskItem) {
-    val duration = stringResource(R.string.tasks_duration_min, task.durationMinutes)
-    val details = task.place?.let { stringResource(R.string.tasks_meta_place, duration, it.name) } ?: duration
+    val details = taskMetaText(LocalResources.current, task.durationMinutes, task.place)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), itemVerticalAlignment = Alignment.CenterVertically) {
         if (task.isCompleted) {
             Text(
@@ -249,6 +251,16 @@ private fun TaskMeta(task: UserTaskItem) {
             )
         }
         Text(details, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+// "15 min at Gym", or "15 min, pinned on the map" for a spot long-pressed on the map.
+fun taskMetaText(resources: Resources, durationMinutes: Int, place: TaskPlace?): String {
+    val duration = resources.getString(R.string.tasks_duration_min, durationMinutes)
+    return when {
+        place == null -> duration
+        place.isPinned -> resources.getString(R.string.tasks_meta_pinned, duration)
+        else -> resources.getString(R.string.tasks_meta_place, duration, place.name)
     }
 }
 
