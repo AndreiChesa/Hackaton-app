@@ -108,16 +108,16 @@ class OnboardingViewModelTest {
     @Test
     fun tasksAreSavedOnceAsOwnWithTheChosenDuration() = runBlocking {
         chooseRequired()
-        viewModel.addTask("  O plimbare  ", 20)
-        viewModel.addTask("Citit", 60)
+        viewModel.addTask("  A walk  ", 20)
+        viewModel.addTask("Reading", 60)
         viewModel.addTask("   ", 10)
-        viewModel.addTask("Durată greșită", 45)
+        viewModel.addTask("Wrong duration", 45)
 
         viewModel.finish()
         viewModel.finish()
 
         val saved = tasks.observeActiveTasks().first().sortedBy { it.title }
-        assertEquals(listOf("Citit" to 60, "O plimbare" to 20), saved.map { it.title to it.durationMinutes })
+        assertEquals(listOf("A walk" to 20, "Reading" to 60), saved.map { it.title to it.durationMinutes })
         assertTrue(saved.all { it.source == TaskSource.OWN && it.place == null })
     }
 
@@ -125,7 +125,7 @@ class OnboardingViewModelTest {
     fun aFailedFinishSavesNothingAndARetrySavesTasksOnce() = runBlocking {
         chooseRequired()
         viewModel.addInterest("sport")
-        viewModel.addTask("Citit", 30)
+        viewModel.addTask("Reading", 30)
         failNextFinish = true
 
         try {
@@ -142,7 +142,7 @@ class OnboardingViewModelTest {
 
         assertTrue(viewModel.finish())
 
-        assertEquals(listOf("Citit"), tasks.observeActiveTasks().first().map { it.title })
+        assertEquals(listOf("Reading"), tasks.observeActiveTasks().first().map { it.title })
         assertTrue(settings.settings().onboardingDone)
         assertEquals(1, monitorStarts)
     }
@@ -165,13 +165,13 @@ class OnboardingViewModelTest {
         chooseRequired()
         viewModel.addInterest("sport")
         viewModel.addInterest("Sport")
-        viewModel.addInterest("lectură")
-        viewModel.addInterest("muzică")
-        viewModel.removeInterest("muzică")
+        viewModel.addInterest("reading")
+        viewModel.addInterest("music")
+        viewModel.removeInterest("music")
 
         viewModel.finish()
 
-        assertEquals(listOf("lectură", "sport"), settings.observeInterests().first().map { it.name })
+        assertEquals(listOf("reading", "sport"), settings.observeInterests().first().map { it.name })
     }
 
     @Test
