@@ -70,8 +70,11 @@ private class StreakCounter {
                 markLastWeekRepaired()
                 countWeek(start, activeDays, streakAfter = repairable + 2)
             }
-            // After an unrepaired short week, a 5-day week is week 1 of a new series.
-            activeDays >= ACTIVE_DAYS_FOR_WEEK -> countWeek(start, activeDays, streakAfter = if (repairable != null) 1 else streak + 1)
+            activeDays >= ACTIVE_DAYS_FOR_WEEK -> {
+                // After an unrepaired short week, a 5-day week is week 1 of a new series.
+                val streakAfter = if (repairable != null) 1 else streak + 1
+                countWeek(start, activeDays, streakAfter)
+            }
             // The first week can only help: below 5 days it is not a short week.
             isFirstWeek -> Unit
             else -> shortWeek(start, activeDays, repairFailed = repairable != null)
