@@ -2,13 +2,11 @@ package com.example.wellness_phone.detection
 
 import com.example.wellness_phone.detection.FlagReason.AFTER_WIND_DOWN
 import com.example.wellness_phone.detection.FlagReason.LONG_SESSION
-import com.example.wellness_phone.detection.FlagReason.OVER_BUDGET
 import com.example.wellness_phone.detection.FlagReason.RISKY_HOUR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.DayOfWeek
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 
@@ -17,26 +15,23 @@ class EvaluateRiskTest {
     private fun evaluate(
         now: Instant,
         vararg intervals: ForegroundInterval,
-        windDown: LocalTime = LocalTime.of(22, 0),
-        budget: Duration = Duration.ofHours(3),
+        windDown: LocalTime? = LocalTime.of(22, 0),
         riskyWindows: List<RiskyWindow> = emptyList(),
         existingFlags: List<RiskFlag> = emptyList(),
-    ): RiskFlag? = evaluateRisk(input(intervals, windDown, budget, riskyWindows, existingFlags), now, ZONE)
+    ): RiskFlag? = evaluateRisk(input(intervals, windDown, riskyWindows, existingFlags), now, ZONE)
 
     private fun longSession(now: Instant, vararg intervals: ForegroundInterval, existingFlags: List<RiskFlag> = emptyList()) =
-        longSessionFlag(input(intervals, LocalTime.of(22, 0), Duration.ofHours(3), emptyList(), existingFlags), now)
+        longSessionFlag(input(intervals, LocalTime.of(22, 0), emptyList(), existingFlags), now)
 
     private fun input(
         intervals: Array<out ForegroundInterval>,
-        windDown: LocalTime,
-        budget: Duration,
+        windDown: LocalTime?,
         riskyWindows: List<RiskyWindow>,
         existingFlags: List<RiskFlag>,
     ) = DetectionInput(
         intervals = intervals.toList(),
         tagged = setOf(APP_A, APP_B),
         windDown = windDown,
-        dailyBudget = budget,
         riskyWindows = riskyWindows,
         existingFlags = existingFlags,
     )
@@ -96,39 +91,27 @@ class EvaluateRiskTest {
     }
 
     @Test
-    fun budgetIsCrossedMidInterval() {
-        val intervals = arrayOf(interval(APP_A, "09:00", "09:20"), interval(APP_B, "12:00", "12:15"))
-        val budget = Duration.ofMinutes(30)
-
-        val beforeCrossing = evaluate(at("12:09"), *intervals, budget = budget)
-        val flag = evaluate(at("12:15"), *intervals, budget = budget)
-
-        assertNull(beforeCrossing)
-        assertEquals(RiskFlag(APP_B, at("12:15"), OVER_BUDGET), flag)
+    fun switchedOffWindDownIsNoReason() {
+        assertNull(evaluate(at("22:30"), interval(APP_A, "22:29", "22:30"), windDown = null))
     }
 
     @Test
-    fun zeroBudgetFlagsAnyTaggedUse() {
-        val flag = evaluate(at("09:01"), interval(APP_A, "09:00", "09:01"), budget = Duration.ZERO)
-
-        assertEquals(OVER_BUDGET, flag?.reason)
-    }
-
-    @Test
-    fun budgetOnlyCountsUseSinceFour() {
-        val flag = evaluate(
-            at("04:15", day = 15),
-            interval(APP_A, "03:40", "03:55", day = 15),
-            interval(APP_A, "04:00", "04:15", day = 15),
-            budget = Duration.ofMinutes(25),
+    fun muchShortUseInADayIsNoReasonOnItsOwn() {
+        // The daily budget was cut (issue #1): an hour of short sessions is not flagged.
+        val shortSessions = arrayOf(
+            interval(APP_A, "09:00", "09:15"),
+            interval(APP_B, "10:00", "10:15"),
+            interval(APP_A, "11:00", "11:15"),
+            interval(APP_B, "12:00", "12:15"),
         )
 
-        assertNull(flag)
+        assertNull(evaluate(at("12:15"), *shortSessions))
     }
 
     @Test
     fun overlappingReasonsGiveOneFlagInPriorityOrder() {
-        val flag = evaluate(at("22:15"), interval(APP_A, "22:00", "22:15"), budget = Duration.ofMinutes(10))
+        val mondayTen = listOf(RiskyWindow(DayOfWeek.MONDAY, 22, 23, peakMinutes = 30.0))
+        val flag = evaluate(at("22:15"), interval(APP_A, "22:00", "22:15"), riskyWindows = mondayTen)
 
         assertEquals(AFTER_WIND_DOWN, flag?.reason)
     }
@@ -199,15 +182,14 @@ class EvaluateRiskTest {
     }
 
     @Test
-    fun windDownFlagsAfterEarlierBudgetFlag() {
-        val budgetFlag = RiskFlag(APP_A, at("15:00"), OVER_BUDGET)
+    fun windDownFlagsAfterEarlierLongSessionFlag() {
+        val sessionFlag = RiskFlag(APP_A, at("14:20"), LONG_SESSION)
 
         val flag = evaluate(
             at("23:00"),
             interval(APP_A, "14:00", "15:00"),
             interval(APP_A, "22:59", "23:00"),
-            budget = Duration.ofMinutes(30),
-            existingFlags = listOf(budgetFlag),
+            existingFlags = listOf(sessionFlag),
         )
 
         assertEquals(RiskFlag(APP_A, at("23:00"), AFTER_WIND_DOWN), flag)
@@ -215,16 +197,17 @@ class EvaluateRiskTest {
 
     @Test
     fun activeReasonIsReportedEvenAfterAnEarlierFlag() {
-        val budgetFlag = RiskFlag(APP_A, at("15:00"), OVER_BUDGET)
+        val mondaySix = listOf(RiskyWindow(DayOfWeek.MONDAY, 18, 19, peakMinutes = 30.0))
+        val earlierFlag = RiskFlag(APP_A, at("18:01"), RISKY_HOUR)
 
         val flag = evaluate(
-            at("18:00"),
-            interval(APP_A, "14:00", "15:00"),
-            interval(APP_A, "17:59", "18:00"),
-            budget = Duration.ofMinutes(30),
-            existingFlags = listOf(budgetFlag),
+            at("18:30"),
+            interval(APP_A, "18:00", "18:02"),
+            interval(APP_A, "18:29", "18:30"),
+            riskyWindows = mondaySix,
+            existingFlags = listOf(earlierFlag),
         )
 
-        assertEquals(RiskFlag(APP_A, at("18:00"), OVER_BUDGET), flag)
+        assertEquals(RiskFlag(APP_A, at("18:30"), RISKY_HOUR), flag)
     }
 }

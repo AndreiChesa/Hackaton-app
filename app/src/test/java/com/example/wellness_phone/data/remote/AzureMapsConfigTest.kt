@@ -36,6 +36,23 @@ class AzureMapsConfigTest {
     }
 
     @Test
+    fun `a blank key uses the key-less CARTO tiles, a key uses Azure`() {
+        assertEquals(AzureMapsConfig.TileSource.CARTO, AzureMapsConfig.tileSourceFor(""))
+        assertEquals(AzureMapsConfig.TileSource.CARTO, AzureMapsConfig.tileSourceFor("  "))
+        assertEquals(AzureMapsConfig.TileSource.AZURE, AzureMapsConfig.tileSourceFor(fakeKey))
+    }
+
+    @Test
+    fun `CARTO style uses the dark basemap on every subdomain with its attribution and no Azure host`() {
+        val style = AzureMapsConfig.darkStyleJson("#121318", AzureMapsConfig.TileSource.CARTO)
+
+        assertTrue(style.contains("https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"))
+        assertTrue(style.contains("https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"))
+        assertTrue(style.contains(AzureMapsConfig.CARTO_ATTRIBUTION))
+        assertFalse(style.contains(AzureMapsConfig.HOST))
+    }
+
+    @Test
     fun `style and urls never contain a subscription key`() {
         val style = AzureMapsConfig.darkStyleJson("#121318")
 

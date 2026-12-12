@@ -1,0 +1,49 @@
+<resources>
+    <!-- Pause screen -->
+    <string name="pause_screen_title">Pause screen</string>
+    <string name="pause_channel_description">Shows the pause screen when it can\'t open over other apps by itself.</string>
+    <string-array name="pause_headlines">
+        <item>A short pause?</item>
+        <item>A moment for you</item>
+        <item>What would you like to do now?</item>
+    </string-array>
+    <plurals name="pause_long_session_text">
+        <item quantity="one">You\'ve spent %1$d minute on %2$s without a break.</item>
+        <item quantity="other">You\'ve spent %1$d minutes on %2$s without a break.</item>
+    </plurals>
+    <string name="pause_wind_down_text">It\'s past %1$s, the time you planned to start slowing down.</string>
+    <string name="pause_usual_hour_text">Around %1$s, time on your chosen apps usually stretches out.</string>
+    <string name="pause_opened_text">You opened %1$s. Take a moment to choose what you want to do.</string>
+    <string name="pause_unknown_app">this app</string>
+    <plurals name="pause_open_anyway_countdown_spoken">
+        <item quantity="one">Open anyway, in %1$d second</item>
+        <item quantity="other">Open anyway, in %1$d seconds</item>
+    </plurals>
+
+    <!-- Monitor -->
+    <string name="monitor_channel_description">Shows while Foreground notices which app is open. Your usage data stays on your phone.</string>
+
+    <!-- Heads-up -->
+    <string name="heads_up_channel_name">Heads-up before your usual hours</string>
+    <string name="heads_up_channel_description">At most one a day, shortly before one of your usual hours, with a few of your tasks.</string>
+    <string name="heads_up_title">A small heads-up</string>
+    <string name="heads_up_text">You usually spend about %1$d min on your chosen apps between %2$s and %3$s.</string>
+    <string name="heads_up_why">We\'re telling you so you have time to choose.</string>
+    <string name="heads_up_instead">Instead: %1$s</string>
+    <string name="heads_up_not_now">Not now</string>
+
+    <!-- Wind-down -->
+    <string name="wind_down_channel_name">Wind-down and gray screen</string>
+    <string name="wind_down_channel_description">Shows while the screen is gray or notifications are quiet, with a button to turn it off.</string>
+    <string name="wind_down_rule_name">Wind-down</string>
+    <string name="usual_hours_rule_name">Gray screen in your usual hours</string>
+    <string name="wind_down_notice_title">Wind-down has started</string>
+    <string name="wind_down_notice_gray_and_quiet">You chose %1$s to start winding down: the screen is gray and notifications are quiet until %2$s. Calls still come through.</string>
+    <string name="wind_down_notice_gray">You chose %1$s to start winding down: the screen is gray until %2$s.</string>
+    <string name="wind_down_notice_quiet">You chose %1$s to start winding down: notifications are quiet until %2$s. Calls still come through.</string>
+    <string name="wind_down_turn_off_tonight">Turn off for tonight</string>
+    <string name="usual_hours_gray_title">Gray screen for a little while</string>
+    <string name="usual_hours_gray_until">This is one of your usual hours, so the screen is gray until %1$s. Notifications work as usual.</string>
+    <string name="usual_hours_gray">This is one of your usual hours, so the screen is gray for a while. Notifications work as usual.</string>
+    <string name="usual_hours_turn_off_now">Turn off now</string>
+</resources>

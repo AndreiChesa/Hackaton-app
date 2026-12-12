@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.wellness_phone.BuildConfig
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.CompletionVerification
 import com.example.wellness_phone.data.TaskCompletionEntity
@@ -28,16 +27,17 @@ import com.example.wellness_phone.util.MAX_FIX_ACCURACY_METERS
 import com.example.wellness_phone.util.MAX_FIX_AGE_MILLIS
 import com.example.wellness_phone.util.distanceInMeters
 import com.example.wellness_phone.util.findQuestInRadius
-import com.example.wellness_phone.util.formatDistance
-import com.example.wellness_phone.util.formatDurationWords
 import com.example.wellness_phone.util.isValidCoordinate
 import com.example.wellness_phone.util.nextDwellSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -57,10 +57,12 @@ class MapViewModel(
     private val questRepository: QuestRepository,
     private val locationProvider: LocationProvider,
     private val clock: Clock,
-    private val isDebugBuild: Boolean = BuildConfig.DEBUG,
+    // The dwell timer chip is a stage-demo tool: it shows only while demo mode is on.
+    private val demoActive: Flow<Boolean> = flowOf(false),
+    private val usageDayTicks: Flow<Instant> = usageDayStarts(clock),
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(MapUiState(isDebugBuild = isDebugBuild))
+    private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
     private val catalogPlaces = MutableStateFlow<List<Quest>>(emptyList())
@@ -72,9 +74,12 @@ class MapViewModel(
     private var dwellSession: DwellSession? = null
     private var dwellTicker: Job? = null
     private val completingIds = mutableSetOf<String>()
+    private val markingDoneIds = mutableSetOf<Long>()
+    private val addingPlaceIds = mutableSetOf<String>()
 
     init {
         observeTasksAndPins()
+        observeDemoMode()
         loadQuests()
     }
 
@@ -91,7 +96,8 @@ class MapViewModel(
                 tasksRepository.observeActiveTasks(),
                 tasksRepository.observeCompletionsSince(Instant.EPOCH),
                 catalogPlaces,
-            ) { tasks, completions, places ->
+                usageDayTicks,
+            ) { tasks, completions, places, _ ->
                 val completedTaskIds = completedToday(completions)
                 val userTasks = tasks.map { task ->
                     UserTaskItem(
@@ -136,6 +142,15 @@ class MapViewModel(
         return taskPins + remainingPlaces
     }
 
+    private fun observeDemoMode() {
+        viewModelScope.launch {
+            demoActive.distinctUntilChanged().collect { active ->
+                _uiState.update { it.copy(showDwellTools = active, dwellMode = DwellMode.REAL) }
+                evaluateDebugDwell()
+            }
+        }
+    }
+
     fun loadQuests() {
         _uiState.update { it.copy(isLoading = true, loadFailed = false) }
         viewModelScope.launch {
@@ -143,7 +158,7 @@ class MapViewModel(
                 .onSuccess(::applyCatalog)
                 .onFailure {
                     _uiState.update {
-                        it.copy(isLoading = false, loadFailed = true, message = "Could not load 18 GYM locations.")
+                        it.copy(isLoading = false, loadFailed = true, message = MapMessage.LoadFailed)
                     }
                 }
         }
@@ -155,7 +170,7 @@ class MapViewModel(
         val clampedDuration = durationMinutes.coerceIn(1, MAX_TASK_DURATION_MINUTES)
         viewModelScope.launch {
             tasksRepository.addTask(title = cleanTitle, durationMinutes = clampedDuration)
-            _uiState.update { it.copy(message = "Added \"$cleanTitle\" to Tasks.") }
+            _uiState.update { it.copy(message = MapMessage.TaskAdded(cleanTitle)) }
         }
     }
 
@@ -166,16 +181,20 @@ class MapViewModel(
         val clampedDuration = durationMinutes.coerceIn(1, MAX_TASK_DURATION_MINUTES)
         viewModelScope.launch {
             tasksRepository.updateTask(taskId, cleanTitle, clampedDuration)
-            _uiState.update { it.copy(message = "Saved \"$cleanTitle\".") }
+            _uiState.update { it.copy(message = MapMessage.TaskSaved(cleanTitle)) }
         }
     }
 
     fun completeUserTaskManually(taskId: Long) {
         val task = _uiState.value.userTasks.firstOrNull { it.id == taskId } ?: return
-        if (task.isCompleted) return
+        if (task.isCompleted || !markingDoneIds.add(taskId)) return
         viewModelScope.launch {
-            tasksRepository.completeTask(taskId, CompletionVerification.MANUAL)
-            _uiState.update { it.copy(message = "\"${task.title}\" completed!") }
+            try {
+                tasksRepository.completeTask(taskId, CompletionVerification.MANUAL)
+                _uiState.update { it.copy(message = MapMessage.TaskCompleted(task.title)) }
+            } finally {
+                markingDoneIds -= taskId
+            }
         }
     }
 
@@ -188,29 +207,47 @@ class MapViewModel(
     /** One-tap turns a map pin into a user task in Room. */
     fun addPinAsTask(questId: String) {
         val quest = _uiState.value.quests.firstOrNull { it.id == questId } ?: return
-        if (questId.startsWith(USER_TASK_PIN_PREFIX)) return
+        if (questId.startsWith(USER_TASK_PIN_PREFIX) || !addingPlaceIds.add(questId)) return
+        viewModelScope.launch {
+            try {
+                val newId = tasksRepository.addTask(
+                    title = quest.title,
+                    durationMinutes = DEFAULT_PLACE_TASK_MINUTES,
+                    place = placeOf(quest),
+                )
+                _uiState.update {
+                    it.copy(selectedQuestId = "$USER_TASK_PIN_PREFIX$newId", message = MapMessage.TaskAdded(quest.title))
+                }
+            } finally {
+                addingPlaceIds -= questId
+            }
+        }
+    }
+
+    // A long-press on the map (#13). Only the map point is stored; no location is read and nothing leaves the phone.
+    fun addTaskAtPoint(title: String, durationMinutes: Int, point: GeoPoint) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return
+        if (!isValidCoordinate(point.latitude, point.longitude)) {
+            _uiState.update { it.copy(message = MapMessage.SpotUnusable) }
+            return
+        }
+        val clampedDuration = durationMinutes.coerceIn(1, MAX_TASK_DURATION_MINUTES)
         viewModelScope.launch {
             val newId = tasksRepository.addTask(
-                title = quest.title,
-                durationMinutes = DEFAULT_PLACE_TASK_MINUTES,
-                place = TaskPlace(
-                    name = quest.address.ifBlank { quest.title },
-                    latitude = quest.latitude,
-                    longitude = quest.longitude,
-                ),
+                title = cleanTitle,
+                durationMinutes = clampedDuration,
+                place = TaskPlace(name = PINNED_PLACE_NAME, latitude = point.latitude, longitude = point.longitude),
             )
             _uiState.update {
-                it.copy(
-                    selectedQuestId = "$USER_TASK_PIN_PREFIX$newId",
-                    message = "Added \"${quest.title}\" to Tasks.",
-                )
+                it.copy(selectedQuestId = "$USER_TASK_PIN_PREFIX$newId", message = MapMessage.TaskAdded(cleanTitle))
             }
         }
     }
 
     fun onQuestSelected(questId: String) {
         if (_uiState.value.quests.none { it.id == questId }) {
-            _uiState.update { it.copy(selectedQuestId = null, message = "That place is no longer in the list.") }
+            _uiState.update { it.copy(selectedQuestId = null, message = MapMessage.PlaceGone) }
             return
         }
         _uiState.update { it.copy(selectedQuestId = questId) }
@@ -235,7 +272,7 @@ class MapViewModel(
     fun focusOnQuest(questId: String) {
         val quest = _uiState.value.quests.firstOrNull { it.id == questId }
         if (quest == null) {
-            _uiState.update { it.copy(message = "That place is no longer in the list.") }
+            _uiState.update { it.copy(message = MapMessage.PlaceGone) }
             return
         }
         focusToken++
@@ -251,20 +288,22 @@ class MapViewModel(
         _uiState.update { it.copy(cameraFocus = null) }
     }
 
-    /** Debug-only toggle between off ([DwellMode.REAL]) and 10s demo dwell ([DwellMode.DEMO]). */
+    /** Demo-only toggle between off ([DwellMode.REAL]) and 10s demo dwell ([DwellMode.DEMO]). */
     fun onDwellModeToggled() {
-        if (!isDebugBuild) return
+        if (!_uiState.value.showDwellTools) return
         val next = if (_uiState.value.dwellMode == DwellMode.REAL) DwellMode.DEMO else DwellMode.REAL
         _uiState.update { it.copy(dwellMode = next) }
         evaluateDebugDwell()
     }
 
-    fun onLocationPermissionResult(granted: Boolean) {
+    // blocked: Android will not ask again (refused for good), so only the app's settings can turn location on.
+    fun onLocationPermissionResult(granted: Boolean, blocked: Boolean = false) {
+        val deniedMessage = if (blocked) MapMessage.LocationBlocked else MapMessage.LocationDenied
         _uiState.update {
             it.copy(
                 locationPermission = if (granted) LocationPermissionStatus.GRANTED else LocationPermissionStatus.DENIED,
                 userLocation = if (granted) it.userLocation else null,
-                message = if (granted) it.message else "Location permission denied. Enable it to verify \"I'm here\".",
+                message = if (granted) it.message else deniedMessage,
             )
         }
         if (!granted) {
@@ -287,12 +326,12 @@ class MapViewModel(
     fun onImHereClicked(questId: String) {
         val quest = _uiState.value.quests.firstOrNull { it.id == questId }
         if (quest == null) {
-            _uiState.update { it.copy(message = "That place is no longer in the list.") }
+            _uiState.update { it.copy(message = MapMessage.PlaceGone) }
             return
         }
         if (quest.isCompleted) return
         if (_uiState.value.locationPermission != LocationPermissionStatus.GRANTED) {
-            _uiState.update { it.copy(message = "Location permission is required for \"I'm here\".") }
+            _uiState.update { it.copy(message = MapMessage.LocationNeeded) }
             return
         }
         if (locationRequestJob?.isActive == true) return
@@ -304,7 +343,7 @@ class MapViewModel(
             result.fold(
                 onSuccess = { fix -> handleImHereFix(questId, fix) },
                 onFailure = {
-                    _uiState.update { it.copy(message = "Could not get your location. Please try again.") }
+                    _uiState.update { it.copy(message = MapMessage.LocationUnavailable) }
                 },
             )
         }
@@ -313,7 +352,7 @@ class MapViewModel(
     /** Reads one location fix on demand and centers the map on the user. */
     fun onRecenterClicked() {
         if (_uiState.value.locationPermission != LocationPermissionStatus.GRANTED) {
-            _uiState.update { it.copy(message = "Location permission is required to show your location.") }
+            _uiState.update { it.copy(message = MapMessage.LocationNeeded) }
             return
         }
         if (locationRequestJob?.isActive == true) return
@@ -339,7 +378,7 @@ class MapViewModel(
                     evaluateDebugDwell()
                 },
                 onFailure = {
-                    _uiState.update { it.copy(message = "Could not get your location. Please try again.") }
+                    _uiState.update { it.copy(message = MapMessage.LocationUnavailable) }
                 },
             )
         }
@@ -363,30 +402,30 @@ class MapViewModel(
         if (distance <= DEFAULT_QUEST_RADIUS_METERS) {
             completePinInRoom(
                 quest = quest,
-                successMessage = { title -> "\"$title\" completed!" },
+                successMessage = MapMessage::TaskCompleted,
             )
         } else {
             _uiState.update {
                 it.copy(
-                    message = "You are ${formatDistance(distance)} away. Move within ${DEFAULT_QUEST_RADIUS_METERS.toInt()} m and try again.",
+                    message = MapMessage.TooFar(distance, DEFAULT_QUEST_RADIUS_METERS.toInt()),
                 )
             }
         }
     }
 
-    private fun validateFix(fix: LocationFix): String? {
+    private fun validateFix(fix: LocationFix): MapMessage? {
         if (!isValidCoordinate(fix.point.latitude, fix.point.longitude)) {
-            return "Invalid location reading. Please try again."
+            return MapMessage.FixInvalid
         }
         if (fix.ageMillis > MAX_FIX_AGE_MILLIS) {
-            return "Location fix is too old. Please try again."
+            return MapMessage.FixTooOld
         }
         val accuracy = fix.accuracyMeters
         if (accuracy == null || accuracy.isNaN()) {
-            return "Location accuracy is unavailable. Please try again."
+            return MapMessage.AccuracyUnknown
         }
         if (accuracy > MAX_FIX_ACCURACY_METERS) {
-            return "Location accuracy is too low (${accuracy.roundToInt()} m). Please try again."
+            return MapMessage.AccuracyLow(accuracy.roundToInt())
         }
         return null
     }
@@ -400,15 +439,16 @@ class MapViewModel(
                 questSource = catalog.source,
                 isLoading = false,
                 message = catalog.fallbackReason?.let(::fallbackMessage)
-                    ?: if (skipped > 0) "$skipped places skipped: invalid coordinates." else it.message,
+                    ?: if (skipped > 0) MapMessage.PlacesSkipped(skipped) else it.message,
             )
         }
     }
 
-    private fun fallbackMessage(reason: FallbackReason): String = when (reason) {
-        FallbackReason.MISSING_API_KEY -> "Map is not configured: showing local 18 GYM list."
-        FallbackReason.REQUEST_FAILED -> "Azure Maps is unreachable: showing local 18 GYM list."
-        FallbackReason.NO_RESULTS -> "Azure Maps returned no 18 GYM results: showing local list."
+    // Without a key the map uses key-less tiles and the built-in places: that is a normal setup, so nothing is said.
+    private fun fallbackMessage(reason: FallbackReason): MapMessage? = when (reason) {
+        FallbackReason.MISSING_API_KEY -> null
+        FallbackReason.REQUEST_FAILED -> MapMessage.PlacesUnreachable
+        FallbackReason.NO_RESULTS -> MapMessage.NoPlacesFound
     }
 
     private fun cancelLocationWork() {
@@ -426,7 +466,7 @@ class MapViewModel(
     }
 
     private fun evaluateDebugDwell() {
-        if (!isDebugBuild || !isMapVisible) {
+        if (!_uiState.value.showDwellTools || !isMapVisible) {
             clearDwell()
             return
         }
@@ -445,10 +485,9 @@ class MapViewModel(
             session.isComplete(now, state.dwellMode) -> {
                 clearDwell()
                 val quest = state.quests.firstOrNull { it.id == session.questId } ?: return
-                val duration = formatDurationWords(state.dwellMode.requiredMillis)
                 completePinInRoom(
                     quest = quest,
-                    successMessage = { title -> "\"$title\" completed after $duration (debug)." },
+                    successMessage = { title -> MapMessage.TaskCompletedAfterDwell(title, state.dwellMode.requiredMillis) },
                 )
             }
             else -> {
@@ -472,22 +511,14 @@ class MapViewModel(
 
     private fun completePinInRoom(
         quest: Quest,
-        successMessage: (title: String) -> String,
+        successMessage: (title: String) -> MapMessage,
     ) {
         completingIds += quest.id
         viewModelScope.launch {
             try {
                 val taskId = quest.id.removePrefix(USER_TASK_PIN_PREFIX).toLongOrNull()
                     ?.takeIf { quest.id.startsWith(USER_TASK_PIN_PREFIX) }
-                    ?: tasksRepository.addTask(
-                        title = quest.title,
-                        durationMinutes = DEFAULT_PLACE_TASK_MINUTES,
-                        place = TaskPlace(
-                            name = quest.address.ifBlank { quest.title },
-                            latitude = quest.latitude,
-                            longitude = quest.longitude,
-                        ),
-                    )
+                    ?: tasksRepository.addTask(quest.title, DEFAULT_PLACE_TASK_MINUTES, place = placeOf(quest))
                 tasksRepository.completeTask(taskId, CompletionVerification.IM_HERE)
                 _uiState.update { state ->
                     state.copy(
@@ -496,17 +527,24 @@ class MapViewModel(
                     )
                 }
             } catch (_: Exception) {
-                _uiState.update { it.copy(message = "Could not save completion. Please try again.") }
+                _uiState.update { it.copy(message = MapMessage.CompletionNotSaved) }
             } finally {
                 completingIds -= quest.id
             }
         }
     }
 
+    private fun placeOf(quest: Quest) = TaskPlace(
+        name = quest.address.ifBlank { quest.title },
+        latitude = quest.latitude,
+        longitude = quest.longitude,
+    )
+
     companion object {
         private const val DWELL_TICK_MS = 1_000L
         private const val DEFAULT_PLACE_TASK_MINUTES = 45
         private const val MAX_TASK_DURATION_MINUTES = 240
+        private const val PINNED_PLACE_NAME = "Pinned on the map"
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -516,7 +554,7 @@ class MapViewModel(
                     questRepository = container.questRepository,
                     locationProvider = container.locationProvider,
                     clock = container.clock,
-                    isDebugBuild = BuildConfig.DEBUG,
+                    demoActive = container.demoMode.isDemoDataLoaded,
                 )
             }
         }

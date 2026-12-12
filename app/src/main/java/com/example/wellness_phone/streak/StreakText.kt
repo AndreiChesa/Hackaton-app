@@ -1,32 +1,32 @@
 package com.example.wellness_phone.streak
 
+// What the streak card says, as data; the card turns it into text from resources (with plurals).
 // Issue #16: a new series is a fresh start with the best streak as the target, never "lost", "broken" or "failed".
-fun weekProgressText(activeDays: Int, target: Int) = "$activeDays of $target days"
-
-fun freshStartText(bestWeeks: Int) = "Week 1 of a new streak. Your best: ${weeksText(bestWeeks)}"
-
-fun weeksText(weeks: Int): String = if (weeks == 1) "1 week" else "$weeks weeks"
-
-fun streakHeadline(summary: StreakSummary): String = when {
-    summary.isFreshStart -> freshStartText(summary.bestWeeks)
-    summary.currentWeeks > 0 -> "Streak: ${weeksText(summary.currentWeeks)}"
-    else -> "A week with ${summary.thisWeekTarget} active days starts your streak."
+sealed interface StreakHeadline {
+    data class FreshStart(val bestWeeks: Int) : StreakHeadline
+    data class Running(val weeks: Int) : StreakHeadline
+    data class NotStarted(val activeDaysNeeded: Int) : StreakHeadline
 }
 
-fun thisWeekText(summary: StreakSummary) = "This week: ${weekProgressText(summary.thisWeekActiveDays, summary.thisWeekTarget)}"
+data class RepairNote(val activeDaysNeeded: Int, val currentWeeks: Int)
+
+/** [bestWeeks] is 0 before the first streak: then only the active days are named. */
+data class ProgressSoFar(val bestWeeks: Int, val totalActiveDays: Int)
+
+fun streakHeadline(summary: StreakSummary): StreakHeadline = when {
+    summary.isFreshStart -> StreakHeadline.FreshStart(summary.bestWeeks)
+    summary.currentWeeks > 0 -> StreakHeadline.Running(summary.currentWeeks)
+    else -> StreakHeadline.NotStarted(summary.thisWeekTarget)
+}
 
 // Only in a repair week that has not reached its target yet. A short week is put down to the week, not the person (#16).
-fun repairText(summary: StreakSummary): String? {
+fun repairNote(summary: StreakSummary): RepairNote? {
     if (summary.thisWeekTarget != StreakThresholds.ACTIVE_DAYS_TO_REPAIR) return null
     if (summary.thisWeekActiveDays >= summary.thisWeekTarget) return null
-    return "Last week had fewer active days. With ${summary.thisWeekTarget} this week, " +
-        "your streak of ${weeksText(summary.currentWeeks)} keeps going."
+    return RepairNote(summary.thisWeekTarget, summary.currentWeeks)
 }
 
-fun progressSoFarText(summary: StreakSummary): String? = when {
-    summary.totalActiveDays == 0 -> null
-    summary.bestWeeks == 0 -> "${activeDaysText(summary.totalActiveDays)} so far"
-    else -> "Best streak: ${weeksText(summary.bestWeeks)}. ${activeDaysText(summary.totalActiveDays)} so far"
+fun progressSoFar(summary: StreakSummary): ProgressSoFar? {
+    if (summary.totalActiveDays == 0) return null
+    return ProgressSoFar(summary.bestWeeks, summary.totalActiveDays)
 }
-
-private fun activeDaysText(days: Int): String = if (days == 1) "1 active day" else "$days active days"

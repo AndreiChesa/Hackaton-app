@@ -1,5 +1,6 @@
 package com.example.wellness_phone.nudge
 
+import android.content.res.Resources
 import com.example.wellness_phone.data.HourlyUsageEntity
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.UsageRepository
@@ -15,7 +16,6 @@ import com.example.wellness_phone.detection.activeSince
 import com.example.wellness_phone.detection.buildForegroundIntervals
 import com.example.wellness_phone.detection.buildRiskGrid
 import com.example.wellness_phone.detection.buildTaggedSessions
-import com.example.wellness_phone.detection.clippedTo
 import com.example.wellness_phone.detection.evaluateRisk
 import com.example.wellness_phone.detection.longSessionFlag
 import com.example.wellness_phone.detection.topRiskyWindows
@@ -36,18 +36,17 @@ class NudgeDetector(
     private val usage: UsageRepository,
     private val nudges: NudgeRepository,
     private val settingsSource: NudgeSettingsSource,
-    private val snooze: NudgeSnooze,
     private val opens: AppOpenTracker,
     private val zone: ZoneId,
+    private val resources: Resources,
     private val appName: (packageName: String) -> String,
 ) {
     private var cachedWindows: Pair<WindowsKey, List<RiskyWindow>>? = null
 
     suspend fun check(foregroundPackage: String?, now: Instant): Nudge? {
         if (foregroundPackage == null) return null
-        // Tracked before the break check, so staying in the app through a break is not a new open when it ends.
+        // Tracked before the settings check, so the time away is right when the pause screen is switched back on.
         val isNewOpen = opens.isNewOpen(foregroundPackage, now)
-        if (snooze.isActive(now)) return null
         val settings = settingsSource.current()
         if (!settings.enabled || foregroundPackage !in settings.taggedApps) return null
         val input = detectionInput(settings, now)
@@ -70,8 +69,7 @@ class NudgeDetector(
         return DetectionInput(
             intervals = buildForegroundIntervals(events, now),
             tagged = settings.taggedApps,
-            windDown = settings.windDown,
-            dailyBudget = settings.dailyBudget,
+            windDown = settings.windDown.takeIf { settings.windDownEnabled },
             riskyWindows = riskyWindows(settings.taggedApps, now),
             existingFlags = nudges.flagsSince(dayStart.minus(FLAG_LOOKBACK)),
         )
@@ -96,20 +94,12 @@ class NudgeDetector(
     }
 
     private fun reasonText(flag: RiskFlag, input: DetectionInput): String = when (flag.reason) {
-        FlagReason.AFTER_WIND_DOWN -> windDownText(input.windDown)
-        FlagReason.OVER_BUDGET -> overBudgetText(taggedMinutesToday(input, flag.at), input.dailyBudget.toMinutes())
-        FlagReason.RISKY_HOUR -> riskyHourText(activeWindowStartHour(input, flag.at))
-        FlagReason.LONG_SESSION -> longSessionText(appName(flag.packageName), liveSessionMinutes(input))
-        FlagReason.OPENED -> openedText(appName(flag.packageName))
-    }
-
-    private fun taggedMinutesToday(input: DetectionInput, now: Instant): Long {
-        val dayStart = usageDayStart(now, zone)
-        return input.intervals
-            .filter { it.packageName in input.tagged }
-            .mapNotNull { it.clippedTo(dayStart, now) }
-            .fold(Duration.ZERO) { total, interval -> total.plus(interval.length) }
-            .toMinutes()
+        // Only raised while wind-down is on, so the time is there.
+        FlagReason.AFTER_WIND_DOWN -> windDownText(resources, checkNotNull(input.windDown))
+        FlagReason.RISKY_HOUR -> riskyHourText(resources, activeWindowStartHour(input, flag.at))
+        FlagReason.LONG_SESSION -> longSessionText(resources, appName(flag.packageName), liveSessionMinutes(input))
+        // OVER_BUDGET is never raised any more; see FlagReason.
+        FlagReason.OVER_BUDGET, FlagReason.OPENED -> openedText(resources, appName(flag.packageName))
     }
 
     private fun activeWindowStartHour(input: DetectionInput, now: Instant): Int =

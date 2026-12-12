@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -123,7 +124,7 @@ private fun PermissionStatus(granted: Boolean) {
 
 @Composable
 private fun PermissionButtons(skipped: Boolean, onAllow: () -> Unit, onSkip: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING), itemVerticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = onAllow) { Text(stringResource(R.string.onboarding_permission_allow)) }
         if (skipped) {
             Text(stringResource(R.string.onboarding_permission_skipped), style = MaterialTheme.typography.labelLarge)

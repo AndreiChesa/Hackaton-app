@@ -49,6 +49,7 @@ fun AddPreferenceDialog(
                 value = state.name,
                 onValueChange = onNameChange,
                 singleLine = true,
+                label = { Text(stringResource(R.string.add_pref_label)) },
                 placeholder = { Text(stringResource(R.string.add_pref_placeholder)) },
                 isError = visibleError != null,
                 supportingText = {
@@ -64,6 +65,7 @@ fun AddPreferenceDialog(
                 colors = OutlinedTextFieldDefaults.colors(
                     errorBorderColor = MaterialTheme.colorScheme.onSurface,
                     errorSupportingTextColor = MaterialTheme.colorScheme.onSurface,
+                    errorLabelColor = MaterialTheme.colorScheme.onSurface,
                     errorCursorColor = MaterialTheme.colorScheme.primary,
                     errorTrailingIconColor = MaterialTheme.colorScheme.onSurface,
                 ),

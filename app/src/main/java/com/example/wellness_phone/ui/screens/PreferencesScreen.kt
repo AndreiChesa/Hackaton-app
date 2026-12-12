@@ -1,33 +1,39 @@
 package com.example.wellness_phone.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,26 +44,44 @@ import com.example.wellness_phone.ui.components.AddPreferenceChip
 import com.example.wellness_phone.ui.components.AddPreferenceDialog
 import com.example.wellness_phone.ui.components.PreferenceChip
 import com.example.wellness_phone.ui.components.StatusRow
+import com.example.wellness_phone.ui.profile.ProfileSubScreen
 import com.example.wellness_phone.ui.theme.ExtendedTheme
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 import com.example.wellness_phone.viewmodel.PreferencesUiState
 import com.example.wellness_phone.viewmodel.PreferencesViewModel
 
+// Opened from Profile. Leaving with unsaved edits asks to save or discard them first.
 @Composable
 fun PreferencesScreen(
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    backEnabled: Boolean = true,
     viewModel: PreferencesViewModel = viewModel(factory = PreferencesViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var askingToLeave by rememberSaveable { mutableStateOf(false) }
+    var closeAfterSave by rememberSaveable { mutableStateOf(false) }
+    val requestClose = { if (state.hasUnsavedChanges) askingToLeave = true else onClose() }
 
     LaunchedEffect(state.message) {
         state.message?.let {
+            closeAfterSave = false
             snackbarHostState.showSnackbar(it)
             viewModel.onMessageShown()
         }
     }
+    LaunchedEffect(closeAfterSave, state.isSaving, state.hasUnsavedChanges) {
+        if (closeAfterSave && !state.isSaving && !state.hasUnsavedChanges) onClose()
+    }
+    BackHandler(enabled = backEnabled, onBack = requestClose)
 
-    Box(Modifier.fillMaxSize()) {
+    ProfileSubScreen(
+        title = stringResource(R.string.prefs_profile_title),
+        onBack = requestClose,
+        modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) {
         PreferencesContent(
             state = state,
             actions = PreferencesActions(
@@ -67,15 +91,6 @@ fun PreferencesScreen(
                 onSave = viewModel::onSaveChanges,
             ),
         )
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
-                .padding(bottom = 140.dp),
-        ) { data ->
-            Snackbar(snackbarData = data)
-        }
     }
 
     state.addDialog?.let { dialog ->
@@ -86,6 +101,24 @@ fun PreferencesScreen(
             onDismiss = viewModel::onAddPreferenceDismissed,
         )
     }
+    if (askingToLeave) {
+        UnsavedChangesDialog(
+            onSave = { askingToLeave = false; closeAfterSave = true; viewModel.onSaveChanges() },
+            onDiscard = { askingToLeave = false; viewModel.onDiscardChanges(); onClose() },
+            onDismiss = { askingToLeave = false },
+        )
+    }
+}
+
+@Composable
+private fun UnsavedChangesDialog(onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.prefs_leave_title)) },
+        text = { Text(stringResource(R.string.prefs_leave_text)) },
+        confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.prefs_leave_save)) } },
+        dismissButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.prefs_leave_discard)) } },
+    )
 }
 
 private class PreferencesActions(
@@ -103,9 +136,7 @@ private fun PreferencesContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(16.dp),
     ) {
         Column(
             modifier = Modifier
@@ -135,16 +166,14 @@ private fun PreferencesContent(
     }
 }
 
+// The title is in the top bar, so the screen opens with what to do.
 @Composable
 private fun PreferencesHeader() {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text(stringResource(R.string.prefs_profile_title), style = MaterialTheme.typography.headlineMedium)
-        Text(
-            stringResource(R.string.prefs_profile_subtitle),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-    }
+    Text(
+        stringResource(R.string.prefs_profile_subtitle),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyLarge,
+    )
 }
 
 @Composable
@@ -155,7 +184,7 @@ private fun SaveButton(state: PreferencesUiState, onSave: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .height(54.dp),
+            .heightIn(min = 54.dp),
     ) {
         if (state.isSaving) {
             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
@@ -179,11 +208,13 @@ private fun ActiveCountLabel(state: PreferencesUiState) {
 
 @Composable
 private fun SaveStatus(state: PreferencesUiState) {
+    // A polite live region, so a screen reader hears "Interests saved" without moving focus.
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp),
+            .heightIn(min = 44.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         when {
             state.showSavedConfirmation -> StatusRow(

@@ -2,7 +2,6 @@ package com.example.wellness_phone.monitor
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
@@ -16,7 +15,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.wellness_phone.AppContainer
-import com.example.wellness_phone.MainActivity
+import com.example.wellness_phone.AppLaunch
 import com.example.wellness_phone.NotificationIds
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
@@ -34,9 +33,10 @@ import kotlinx.coroutines.launch
 private const val POLL_INTERVAL_MS = 1_500L
 
 private const val CHANNEL_ID = "usage_monitor"
+private const val TAG = "UsageMonitor"
 
 class UsageMonitorService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + loggingExceptionHandler(TAG))
     private val screenInteractive = MutableStateFlow(false)
     private lateinit var container: AppContainer
     private lateinit var poller: MonitorPoller
@@ -75,14 +75,15 @@ class UsageMonitorService : Service() {
 
     // On an empty database the first poll backfills the last 7 days; it runs on the scope's background dispatcher.
     private suspend fun pollWhileScreenIsOn() {
+        val onFailure = logLoopFailure(TAG)
         while (true) {
             screenInteractive.first { it }
             while (screenInteractive.value) {
-                poller.poll()
+                runLoopStep(onFailure) { poller.poll() }
                 delay(POLL_INTERVAL_MS)
             }
-            poller.poll()
-            poller.screenOff()
+            runLoopStep(onFailure) { poller.poll() }
+            runLoopStep(onFailure) { poller.screenOff() }
         }
     }
 
@@ -109,11 +110,9 @@ class UsageMonitorService : Service() {
 
     private fun startForegroundWithNotification() {
         createChannel()
-        val openApp = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-        )
+        val openApp = AppLaunch.pendingIntent(this, AppLaunch.REQUEST_OPEN)
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.monitor_notification_title))
             .setContentText(getString(R.string.monitor_notification_text))
             .setContentIntent(openApp)
@@ -127,10 +126,10 @@ class UsageMonitorService : Service() {
     }
 
     private fun createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID, getString(R.string.monitor_channel_name), NotificationManager.IMPORTANCE_LOW,
         )
+        channel.description = getString(R.string.monitor_channel_description)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }

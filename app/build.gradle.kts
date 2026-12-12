@@ -53,6 +53,10 @@ android {
         compose = true
         buildConfig = true
     }
+    // Robolectric tests read the app's own strings (notification and pause screen texts).
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 room {

@@ -1,6 +1,7 @@
 package com.example.wellness_phone.nudge
 
 import com.example.wellness_phone.data.AppDatabase
+import com.example.wellness_phone.data.CompletionVerification
 import com.example.wellness_phone.data.TEST_CLOCK
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.inMemoryDatabase
@@ -8,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +35,7 @@ class ActiveTasksTest {
 
     @Test
     fun noTasksGivesThePlaceholders() = runBlocking {
-        assertEquals(PLACEHOLDER_TASKS, activeTasksOrPlaceholders(tasks))
+        assertEquals(PLACEHOLDER_TASKS, activeTasksOrPlaceholders(tasks, Instant.EPOCH))
     }
 
     @Test
@@ -48,15 +50,17 @@ class ActiveTasksTest {
         tasks.addTask("Practice guitar", durationMinutes = 15)
         tasks.archiveTask(archived)
 
-        val expected = listOf(NudgeTask("Water the plants", 5), NudgeTask("Practice guitar", 15))
-        assertEquals(expected, activeTasksOrPlaceholders(tasks))
+        assertEquals(
+            listOf("Water the plants" to 5, "Practice guitar" to 15),
+            activeTasksOrPlaceholders(tasks, Instant.EPOCH).map { it.title to it.minutes },
+        )
     }
 
     @Test
     fun pauseScreensRotateThroughTheRealTasks() = runBlocking {
         tasks.addTask("Water the plants", durationMinutes = 5)
         tasks.addTask("Practice guitar", durationMinutes = 15)
-        val offered = activeTasksOrPlaceholders(tasks)
+        val offered = activeTasksOrPlaceholders(tasks, Instant.EPOCH)
 
         assertEquals(listOf("Water the plants", "Practice guitar", "Water the plants"), (0L..2L).map { pickTask(offered, it)?.title })
     }
@@ -65,9 +69,43 @@ class ActiveTasksTest {
     fun offeringATaskDoesNotCompleteIt() = runBlocking {
         val id = tasks.addTask("Water the plants", durationMinutes = 5)
 
-        pickTask(activeTasksOrPlaceholders(tasks), nudgeId = 0)
+        pickTask(activeTasksOrPlaceholders(tasks, Instant.EPOCH), nudgeId = 0)
 
         assertEquals(listOf(id), tasks.observeActiveTasks().first().map { it.id })
         assertEquals(emptyList<Any>(), tasks.observeCompletionsSince(Instant.EPOCH).first())
+    }
+
+    @Test
+    fun aTaskDoneTodayIsNotOfferedAgain() = runBlocking {
+        val walk = tasks.addTask("Water the plants", durationMinutes = 5)
+        val guitar = tasks.addTask("Practice guitar", durationMinutes = 15)
+        tasks.completeTask(walk, CompletionVerification.MANUAL)
+
+        val offered = activeTasksOrPlaceholders(tasks, doneSince = TEST_CLOCK.instant().minusSeconds(60))
+
+        assertEquals(listOf(NudgeTask("Practice guitar", 15, guitar)), offered)
+    }
+
+    @Test
+    fun taskDoneOnAnEarlierDayIsOfferedAgain() = runBlocking {
+        val walk = tasks.addTask("Water the plants", durationMinutes = 5)
+        tasks.completeTask(walk, CompletionVerification.MANUAL)
+
+        val offered = activeTasksOrPlaceholders(tasks, doneSince = TEST_CLOCK.instant().plusSeconds(60))
+
+        assertEquals(listOf(walk), offered.map { it.taskId })
+    }
+
+    @Test
+    fun allTasksDoneTodayOffersNothingInsteadOfPlaceholders() = runBlocking {
+        val walk = tasks.addTask("Water the plants", durationMinutes = 5)
+        tasks.completeTask(walk, CompletionVerification.MANUAL)
+
+        assertEquals(emptyList<NudgeTask>(), activeTasksOrPlaceholders(tasks, Instant.EPOCH))
+    }
+
+    @Test
+    fun placeholdersHaveNoTaskIdSoTheyAreAddedWhenChosen() {
+        assertTrue(PLACEHOLDER_TASKS.all { it.taskId == null })
     }
 }

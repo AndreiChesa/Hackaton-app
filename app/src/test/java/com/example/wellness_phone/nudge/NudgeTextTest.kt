@@ -2,41 +2,37 @@ package com.example.wellness_phone.nudge
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import java.time.LocalTime
 
+@RunWith(RobolectricTestRunner::class)
 class NudgeTextTest {
-
-    @Test
-    fun minutesArePluralisedInEnglish() {
-        assertEquals("1 minute", minutesText(1))
-        assertEquals("5 minutes", minutesText(5))
-        assertEquals("19 minutes", minutesText(19))
-        assertEquals("20 minutes", minutesText(20))
-        assertEquals("100 minutes", minutesText(100))
-        assertEquals("105 minutes", minutesText(105))
-        assertEquals("120 minutes", minutesText(120))
-    }
+    private val res = RuntimeEnvironment.getApplication().resources
 
     @Test
     fun longSessionSaysAppAndMinutes() {
-        assertEquals("You've spent 24 minutes on TikTok without a break.", longSessionText("TikTok", 24))
+        assertEquals("You've spent 24 minutes on TikTok without a break.", longSessionText(res, "TikTok", 24))
     }
 
     @Test
-    fun overBudgetSaysTotalAndLimit() {
-        assertEquals(
-            "Today you've spent 64 minutes on your chosen apps, over your limit of 60 minutes.",
-            overBudgetText(64, 60),
-        )
+    fun longSessionPluralisesOneMinute() {
+        assertEquals("You've spent 1 minute on TikTok without a break.", longSessionText(res, "TikTok", 1))
     }
 
     @Test
     fun windDownAndRiskyHourShowClockTimes() {
         assertEquals(
             "It's past 22:30, the time you planned to start slowing down.",
-            windDownText(LocalTime.of(22, 30)),
+            windDownText(res, LocalTime.of(22, 30)),
         )
-        assertEquals("Around 09:00, time on your chosen apps usually stretches out.", riskyHourText(9))
+        assertEquals("Around 09:00, time on your chosen apps usually stretches out.", riskyHourText(res, 9))
+    }
+
+    @Test
+    fun openedNamesTheApp() {
+        assertEquals("You opened TikTok. Take a moment to choose what you want to do.", openedText(res, "TikTok"))
     }
 
     @Test
@@ -49,7 +45,7 @@ class NudgeTextTest {
 
     @Test
     fun headlineRotatesBetweenThreeVariants() {
-        val headlines = (0L until 6L).map { nudgeHeadline(it) }
+        val headlines = (0L until 6L).map { nudgeHeadline(res, it) }
 
         assertEquals(3, headlines.toSet().size)
         assertEquals(headlines[0], headlines[3])

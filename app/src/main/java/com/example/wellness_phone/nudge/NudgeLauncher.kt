@@ -6,8 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import com.example.wellness_phone.NotificationIds
@@ -33,7 +31,7 @@ object NudgeLauncher {
             context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.nudge_title))
             .setContentText(nudge.reasonText)
             .setCategory(Notification.CATEGORY_REMINDER)
@@ -46,20 +44,19 @@ object NudgeLauncher {
     }
 
     private fun createChannel(context: Context, notificationManager: NotificationManager) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID, context.getString(R.string.nudge_channel_name), NotificationManager.IMPORTANCE_HIGH,
         )
+        channel.description = context.getString(R.string.pause_channel_description)
         notificationManager.createNotificationChannel(channel)
     }
 }
 
 // Known names first: since Android 11 the label of another app needs package visibility, which this app does not declare.
-fun appDisplayName(packageManager: PackageManager, packageName: String): String {
+fun appDisplayName(context: Context, packageName: String): String {
     DEFAULT_TAGGED_APP_NAMES[packageName]?.let { return it }
+    val packageManager = context.packageManager
     return runCatching {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-    }.getOrDefault(UNKNOWN_APP_NAME)
+    }.getOrDefault(context.getString(R.string.pause_unknown_app))
 }
-
-private const val UNKNOWN_APP_NAME = "this app"

@@ -137,6 +137,18 @@ class PreferencesViewModelTest {
     }
 
     @Test
+    fun `discarding puts the stored list back`() = runTest {
+        val viewModel = profile()
+        viewModel.onPreferenceToggled("reading")
+        viewModel.add("Climbing")
+
+        viewModel.onDiscardChanges()
+
+        assertEquals(saved, viewModel.state().items)
+        assertFalse(viewModel.state().hasUnsavedChanges)
+    }
+
+    @Test
     fun `toggling an unknown id changes nothing`() = runTest {
         val viewModel = profile()
 

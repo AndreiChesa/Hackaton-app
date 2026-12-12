@@ -37,6 +37,26 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `tapping Profile while it is shown counts a reselect`() {
+        viewModel.onTabSelected(MainTab.PROFILE)
+        assertEquals(0, viewModel.profileReselects.value)
+
+        viewModel.onTabSelected(MainTab.PROFILE)
+
+        assertEquals(1, viewModel.profileReselects.value)
+    }
+
+    @Test
+    fun `switching to Profile from another tab is not a reselect`() {
+        viewModel.onTabSelected(MainTab.MAP)
+        viewModel.onTabSelected(MainTab.PROFILE)
+        viewModel.onTabSelected(MainTab.TASKS)
+        viewModel.onTabSelected(MainTab.TASKS)
+
+        assertEquals(0, viewModel.profileReselects.value)
+    }
+
+    @Test
     fun `opening a task switches to the map`() {
         viewModel.onTabSelected(MainTab.TASKS)
 
@@ -66,5 +86,14 @@ class MainViewModelTest {
     @Test
     fun `a different initial tab can be set`() {
         assertEquals(MainTab.PROFILE, MainViewModel(initialTab = MainTab.PROFILE).selectedTab.value)
+    }
+
+    @Test
+    fun `a tab asked for by an intent is shown`() {
+        viewModel.onTabSelected(MainTab.MAP)
+
+        viewModel.showTabFromIntent(MainTab.TASKS)
+
+        assertEquals(MainTab.TASKS, viewModel.selectedTab.value)
     }
 }

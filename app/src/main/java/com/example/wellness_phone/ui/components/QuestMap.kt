@@ -109,7 +109,7 @@ internal data class Padding(val left: Int, val top: Int, val right: Int, val bot
 @Composable
 fun rememberQuestMapState(): QuestMapState = remember { QuestMapState() }
 
-/** MapLibre map with dark Azure Maps tiles, place pins and the user's position. */
+/** MapLibre map with dark tiles (Azure Maps, or CARTO without a key), place pins and the user's position. */
 @Composable
 fun QuestMap(
     quests: List<Quest>,
@@ -118,12 +118,14 @@ fun QuestMap(
     subscriptionKey: String,
     mapState: QuestMapState,
     onQuestClick: (String) -> Unit,
+    onMapLongPress: (GeoPoint) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val mapView = rememberMapViewWithLifecycle(subscriptionKey)
     val density = LocalDensity.current
     val safeInsets = WindowInsets.safeDrawing
     val currentOnQuestClick by rememberUpdatedState(onQuestClick)
+    val currentOnMapLongPress by rememberUpdatedState(onMapLongPress)
     var style by remember(mapView) { mutableStateOf<Style?>(null) }
 
     DisposableEffect(mapView) {
@@ -142,7 +144,7 @@ fun QuestMap(
                 attributionGravity = Gravity.TOP or Gravity.END
                 setAttributionTintColor(MapLook.attributionTint)
             }
-            map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(MapLook.canvasHex))) { loaded ->
+            map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(MapLook.canvasHex, AzureMapsConfig.tileSourceFor(subscriptionKey)))) { loaded ->
                 MapLook.applyBaseLook(loaded)
                 QuestMapLayers.install(loaded)
                 style = loaded
@@ -156,6 +158,10 @@ fun QuestMap(
                     ?.getStringProperty(QuestMapLayers.PROP_ID)
                 questId?.let(currentOnQuestClick)
                 questId != null
+            }
+            map.addOnMapLongClickListener { latLng ->
+                currentOnMapLongPress(GeoPoint(latLng.latitude, latLng.longitude))
+                true
             }
         }
         onDispose { mapState.map = null }

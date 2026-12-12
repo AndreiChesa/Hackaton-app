@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
-import java.time.DayOfWeek.SUNDAY
 
 class RiskHeatGridTest {
 
@@ -37,15 +36,5 @@ class RiskHeatGridTest {
     @Test
     fun noWindowsOutlineNothing() {
         assertEquals(emptySet<Any>(), riskyCells(emptyList()))
-    }
-
-    @Test
-    fun windowTextNamesTheDayAndHours() {
-        assertEquals("Mon 21:00–23:00", riskyWindowText(RiskyWindow(MONDAY, 21, 23, 34.0)))
-    }
-
-    @Test
-    fun aWindowEndingAtMidnightEndsAt0000() {
-        assertEquals("Sun 22:00–00:00", riskyWindowText(RiskyWindow(SUNDAY, 22, 24, 20.0)))
     }
 }
