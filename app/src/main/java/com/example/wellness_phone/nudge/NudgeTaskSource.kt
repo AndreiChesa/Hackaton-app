@@ -10,9 +10,9 @@ data class NudgeTask(val title: String, val minutes: Int, val taskId: Long? = nu
 
 // Offered while the user has no active tasks of their own.
 val PLACEHOLDER_TASKS = listOf(
-    NudgeTask("Take a short walk", 10),
-    NudgeTask("Read a few pages of a book", 10),
-    NudgeTask("Call someone you care about", 5),
+    NudgeTask("Go for a walk", 10),
+    NudgeTask("Read 10 pages", 10),
+    NudgeTask("Call a friend", 5),
 )
 
 // For the pause screen and the heads-up. Offering a task never completes it; that is the Tasks tab's job.

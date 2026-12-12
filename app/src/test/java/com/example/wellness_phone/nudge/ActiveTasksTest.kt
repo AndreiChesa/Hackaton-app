@@ -39,6 +39,11 @@ class ActiveTasksTest {
     }
 
     @Test
+    fun placeholdersArePlainToDoTitles() {
+        assertEquals(listOf("Go for a walk", "Read 10 pages", "Call a friend"), PLACEHOLDER_TASKS.map { it.title })
+    }
+
+    @Test
     fun activeTasksReplaceThePlaceholdersAndArchivedOnesAreLeftOut() = runBlocking {
         tasks.addTask("Water the plants", durationMinutes = 5)
         val archived = tasks.addTask("Old task", durationMinutes = 30)

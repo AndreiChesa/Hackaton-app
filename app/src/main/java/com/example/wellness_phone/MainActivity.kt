@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +35,8 @@ import com.example.wellness_phone.monitor.MonitoringStatus
 import com.example.wellness_phone.monitor.hasUsageAccess
 import com.example.wellness_phone.monitor.monitoringStatus
 import com.example.wellness_phone.monitor.startMonitorWhenReady
+import com.example.wellness_phone.ui.demo.DemoDataBadge
+import com.example.wellness_phone.ui.demo.demoBadgeText
 import com.example.wellness_phone.ui.monitoring.MonitoringOffNotice
 import com.example.wellness_phone.ui.onboarding.FinishProblem
 import com.example.wellness_phone.ui.onboarding.OnboardingScreen
@@ -53,12 +56,15 @@ class MainActivity : ComponentActivity() {
         // Bar icons follow the system light or dark setting, like the app's theme.
         enableEdgeToEdge()
         val settingsFlow = appContainer.settingsRepository.observeSettings()
+        val demoMode = appContainer.demoMode
         val onboarding = ViewModelProvider(this, OnboardingViewModel.factory(this))[OnboardingViewModel::class.java]
         // A recreated activity (rotation) already shows the tab it was asked for.
         if (savedInstanceState == null) handleLaunch(intent)
         setContent {
             WellnessphoneTheme {
                 val settings by settingsFlow.collectAsState(initial = null)
+                val demoDataLoaded by demoMode.isDemoDataLoaded.collectAsState()
+                val timeTravelling by demoMode.isTimeTravelling.collectAsState()
                 val onboardingState by onboarding.state.collectAsState()
                 // Onboarding stays on screen after it is saved while the monitor start can still be retried.
                 val monitorRetryOpen = onboardingState.finishProblem == FinishProblem.MONITOR_NOT_STARTED
@@ -67,7 +73,7 @@ class MainActivity : ComponentActivity() {
                 when (settings?.onboardingDone) {
                     null -> LoadingScreen()
                     false -> OnboardingScreen(onboarding)
-                    true -> if (monitorRetryOpen) OnboardingScreen(onboarding) else HomeScreen(status)
+                    true -> if (monitorRetryOpen) OnboardingScreen(onboarding) else HomeScreen(status, demoBadgeText(demoDataLoaded, timeTravelling))
                 }
             }
         }
@@ -97,7 +103,7 @@ private fun LoadingScreen() {
 }
 
 @Composable
-private fun HomeScreen(status: MonitoringStatus) {
+private fun HomeScreen(status: MonitoringStatus, @StringRes demoBadge: Int?) {
     val context = LocalContext.current
     // Dismissed for this app session only; it comes back after the app is restarted.
     var noticeDismissed by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +120,8 @@ private fun HomeScreen(status: MonitoringStatus) {
                     )
                 }
             }
+            // The notice above already keeps clear of the status bar.
+            demoBadge?.let { DemoDataBadge(it, if (showNotice) Modifier else Modifier.statusBarsPadding()) }
             MainScreen()
         }
     }

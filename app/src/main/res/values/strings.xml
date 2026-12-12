@@ -242,4 +242,9 @@
     <string name="monitoring_off_message">Monitoring is off: usage access isn\'t allowed yet.</string>
     <string name="monitoring_off_allow">Allow usage access</string>
     <string name="monitoring_off_dismiss">Not now</string>
+
+    <!-- Demo mode (#20) -->
+    <string name="demo_badge_data">Demo data</string>
+    <string name="demo_badge_time_travel">Time travel</string>
+    <string name="demo_badge_data_and_time_travel">Demo data · time travel</string>
 </resources>
