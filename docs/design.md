@@ -1,8 +1,8 @@
-# Design: warm peach and clay, with a dusk hour
+# Design: oat and brick, with a dusk hour
 
-A wellbeing app should feel warm, calm and reassuring, and never crowded. Peach-tinted sand (light) or cocoa (dark) surfaces,
-one baked-clay accent for actions, and a soft mauve "dusk" tone only at a few chosen moments. Every hue sits on the
-warm side; the only green is the small "done" mark.
+A wellbeing app should feel warm, calm and reassuring, and never crowded. Quiet oat (light) or cocoa (dark) surfaces,
+one muted brick accent for actions, and a soft violet "dusk" tone only at a few chosen moments. Minimal and
+professional: serif headings, hairlines over tinted boxes, and plenty of empty space.
 The colours live in `ui/theme/Color.kt`; colours without a Material 3 role (over plan, success, dusk gradient)
 are read through `ExtendedTheme.colors`. Dynamic (wallpaper) colour is off, so a loud wallpaper cannot make the app loud.
 
@@ -24,18 +24,18 @@ Every screen should serve one of these. Everything else (map, streak, interests,
 
 | Role | Dark | Light |
 |---|---|---|
-| surface, background | `#1C1512` | `#FBEDDF` |
-| surfaceContainer / surfaceContainerHigh | `#271E19` / `#322721` | `#F5E1CF` / `#EFD8C3` |
-| onSurface | `#F1E4D9` | `#2E1F17` |
-| onSurfaceVariant | `#BCA899` | `#5F4B3E` |
-| primary (clay) / onPrimary | `#F2B594` / `#4A2310` | `#8F4A2B` / `#FFFFFF` |
-| secondary (warm brown) | `#DCC3AE` | `#6F5846` |
-| tertiary (dusk mauve) | `#E5B3CA` | `#7A4763` |
-| over plan (honey, extended) | `#E9BE7F` | `#7D5200` |
-| success (extended) | `#B4D3A6` | `#35602F` |
+| surface, background | `#1A1715` | `#F6F2EC` |
+| surfaceContainer / surfaceContainerHigh | `#24201D` / `#2E2925` | `#EFE9E0` / `#EAE3D8` |
+| onSurface | `#EEE7DE` | `#27211C` |
+| onSurfaceVariant | `#B8ADA1` | `#63594F` |
+| primary (brick) / onPrimary | `#E9A78E` / `#4A1F10` | `#964B32` / `#FFFFFF` |
+| secondary (warm brown) | `#D6C6B7` | `#6A5D52` |
+| tertiary (dusk violet) | `#C9BCEB` | `#62538C` |
+| over plan (honey, extended) | `#E6BE84` | `#7A5410` |
+| success (extended) | `#B4D3A6` | `#3F6340` |
 | error (real failures only) | `#F2B8B5` | `#B3261E` |
 
-The light clay, mauve and success are deep enough to reach 4.5:1 on the sand containers; `ContrastTest` checks every pair.
+The light brick, violet and success are deep enough to reach 4.5:1 on the sand containers; `ContrastTest` checks every pair.
 
 Dusk gradient, decorative only, vertical, drawn at 35% over the surface: `#3A2A3A` → `#B9807F` → `#E6B585`.
 
@@ -43,17 +43,17 @@ Every text/background pair in the theme reaches at least 4.5:1 (WCAG relative lu
 
 ## Type
 
-Headings (display, headline, titleLarge) use Nunito, a soft rounded face under the SIL Open Font License
-(`res/font/nunito.ttf`, licence in `docs/fonts/Nunito-OFL.txt`). Body text stays the system font.
+Headings (display, headline, titleLarge) use the phone's serif face (`FontFamily.Serif`) at medium weight; body text
+stays the system sans-serif. No font file is bundled.
 Sentence case everywhere: no all-caps labels, no middle-dot meta strings, no arrows on buttons.
 
 ## Rules
 
-1. **Calm everyday.** Warm surfaces, clay for the one main action on each screen; other actions are tonal, outlined
+1. **Calm everyday.** Warm surfaces, brick for the one main action on each screen; other actions are tonal, outlined
    or text buttons.
 2. **Uncrowded.** A 16/24 dp rhythm. Cards only where they group something (the streak, the task list); suggestions
    and settings are plain rows under a heading. No labels above obvious content and no counters that repeat the list.
-3. **Colour has a meaning.** Clay = act or chosen. Mauve = dusk moment. Honey = over your plan. Success = done.
+3. **Colour has a meaning.** Brick = act or chosen. Violet = dusk moment. Honey = over your plan. Success = done.
    Error red = something failed (a lost permission, a failed save), never "you did something wrong".
 4. **State is never shown by colour alone.** Wind-down turns the screen grayscale and every accent becomes the same
    grey, so each state also has an icon, a label, or filled-versus-outlined.
@@ -75,10 +75,10 @@ follow the theme. Starting points to tune on a device:
 
 - Tiles: keep `microsoft.base.darkgrey` raster tiles.
 - Raster layer: `raster-saturation` -1, `raster-contrast` about -0.25, `raster-brightness-max` about 0.75,
-  `raster-opacity` 0.85, over a warm `#1C1512` background layer.
+  `raster-opacity` 0.85, over a warm `#1A1715` background layer.
 - Min zoom about 12.
-- Pin: apricot `#F2B594` circle about 22 dp inside a 48 dp touch target, dark `#4A2310` halo.
-- Selected pin: 1.3× larger with an off-white `#FBEDDF` fill.
-- Completed pin: a hollow apricot ring (dark fill), so done and to-do differ by shape, not only colour.
+- Pin: soft brick `#E9A78E` circle about 22 dp inside a 48 dp touch target, dark `#4A1F10` halo.
+- Selected pin: 1.3× larger with an off-white `#F6F2EC` fill.
+- Completed pin: a hollow ring (dark fill), so done and to-do differ by shape, not only colour.
 - The values live in `ui/components/MapLook.kt`.
 - No pulsing or other endless animation.
