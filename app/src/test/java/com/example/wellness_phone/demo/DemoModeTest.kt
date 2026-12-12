@@ -7,6 +7,7 @@ import com.example.wellness_phone.data.HourlyUsageEntity
 import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.TaggedAppEntity
+import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.detection.HourBucket
 import com.example.wellness_phone.detection.buildRiskGrid
@@ -45,6 +46,7 @@ class DemoModeTest {
     private lateinit var settings: SettingsRepository
     private lateinit var clock: MovableClock
     private lateinit var demo: DemoMode
+    private val historyChanges = UsageHistoryChanges()
 
     @Before
     fun setUp() {
@@ -65,6 +67,7 @@ class DemoModeTest {
         RuntimeEnvironment.getApplication().getSharedPreferences("demo_test", Context.MODE_PRIVATE),
         repository, settings, LearnedRiskyWindows(repository, settings, clock), clock,
         DemoTaskSeeder(database, RuntimeEnvironment.getApplication().getSharedPreferences("demo_test", Context.MODE_PRIVATE), clock),
+        historyChanges,
     )
 
     private fun localNow(): LocalDateTime = LocalDateTime.now(clock)
@@ -207,5 +210,15 @@ class DemoModeTest {
 
         assertEquals(realNow, clock.instant())
         assertFalse(demo.isTimeTravelling.value)
+    }
+
+    @Test
+    fun loadingAndClearingTellTheRiskGridCachesToRebuild() = runBlocking {
+        demo.loadDemoData()
+        assertEquals(1, historyChanges.versions.value)
+
+        demo.clearDemoData()
+
+        assertEquals(2, historyChanges.versions.value)
     }
 }

@@ -21,6 +21,7 @@
             android:name=".spike.SpikeActivity"
             android:exported="true"
             android:label="A0 Spike"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Wellnessphone">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
@@ -28,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +74,8 @@ fun TasksScreen(
     reselects: Int = 0,
     header: @Composable () -> Unit = {},
     summary: @Composable () -> Unit = {},
+    focusTaskId: Long? = null,
+    onTaskFocused: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     ReselectEffect(reselects) { listState.animateScrollToItem(0) }
@@ -81,6 +86,7 @@ fun TasksScreen(
         onEdit = { editingTaskId = it.id },
         onArchive = onArchiveTask,
         onOpenOnMap = onOpenOnMap,
+        onFocused = onTaskFocused,
     )
 
     Box(
@@ -103,7 +109,7 @@ fun TasksScreen(
                     summary()
                 }
             }
-            item { TaskGroup(state.userTasks, actions) }
+            item { TaskGroup(state.userTasks, focusTaskId, actions) }
             if (suggestions.isNotEmpty()) {
                 item { SuggestionsSection(suggestions, onAdd = onAddSuggestion) }
             }
@@ -142,6 +148,7 @@ private class TaskRowActions(
     val onEdit: (UserTaskItem) -> Unit,
     val onArchive: (Long) -> Unit,
     val onOpenOnMap: (Long) -> Unit,
+    val onFocused: () -> Unit,
 )
 
 // Add task is the tab's one filled action. At large font the button wraps under the title.
@@ -164,7 +171,7 @@ private fun TasksHeading(onAddClick: () -> Unit) {
 
 // The list is the screen's one container: a hairline outline around rows split by hairlines, not a box per task.
 @Composable
-private fun TaskGroup(tasks: List<UserTaskItem>, actions: TaskRowActions) {
+private fun TaskGroup(tasks: List<UserTaskItem>, focusTaskId: Long?, actions: TaskRowActions) {
     val shape = MaterialTheme.shapes.medium
     Column(
         modifier = Modifier
@@ -179,16 +186,25 @@ private fun TaskGroup(tasks: List<UserTaskItem>, actions: TaskRowActions) {
         }
         tasks.forEachIndexed { index, task ->
             if (index > 0) Hairline()
-            TaskRow(task, actions)
+            TaskRow(task, focused = task.id == focusTaskId, actions)
         }
     }
 }
 
 @Composable
-private fun TaskRow(task: UserTaskItem, actions: TaskRowActions) {
+private fun TaskRow(task: UserTaskItem, focused: Boolean, actions: TaskRowActions) {
+    val bringIntoView = remember { BringIntoViewRequester() }
+    // The task chosen on the pause screen scrolls into view once, when Tasks opens for it.
+    if (focused) {
+        LaunchedEffect(task.id) {
+            bringIntoView.bringIntoView()
+            actions.onFocused()
+        }
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .bringIntoViewRequester(bringIntoView)
             .fillMaxWidth()
             .padding(horizontal = Spacing.xs, vertical = Spacing.s),
     ) {

@@ -10,6 +10,7 @@ import com.example.wellness_phone.data.TaskEntity
 import com.example.wellness_phone.data.WeeklyCheckInEntity
 import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.SettingsRepository
+import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.flow.first
@@ -51,7 +52,7 @@ class DemoTaskSeederTest {
         prefs.edit().clear().commit()
         val usage = UsageRepository(database.usageDao())
         val settings = SettingsRepository(database.settingsDao()) { "install-1" }
-        demo = DemoMode(prefs, usage, settings, LearnedRiskyWindows(usage, settings, clock), clock, DemoTaskSeeder(database, prefs, clock))
+        demo = DemoMode(prefs, usage, settings, LearnedRiskyWindows(usage, settings, clock), clock, DemoTaskSeeder(database, prefs, clock), UsageHistoryChanges())
     }
 
     @After

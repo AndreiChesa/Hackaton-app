@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.example.wellness_phone.R
@@ -35,6 +36,7 @@ fun OnboardingScreen(viewModel: OnboardingViewModel) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 StepContent(state, viewModel)
             }
+            if (state.step == OnboardingStep.PERMISSIONS) PermissionsStillNeeded(state.unansweredPermissions)
             if (state.step != OnboardingStep.FINISH) {
                 StepNavigation(state, onBack = viewModel::back, onNext = viewModel::next)
             }
@@ -75,6 +77,18 @@ private fun StepProgressHeader(progress: StepProgress) {
         // The words above already say where the user is, so the bar is not read out a second time.
         ThinProgressBar(progress.number.toFloat() / progress.total, Modifier.clearAndSetSemantics {})
     }
+}
+
+// The permission rows scroll, so the ones still waiting for an answer may be out of sight.
+@Composable
+private fun PermissionsStillNeeded(unanswered: List<PermissionKind>) {
+    val text = permissionsStillNeededText(LocalResources.current, unanswered) ?: return
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.m),
+    )
 }
 
 // At large font the two buttons wrap onto two lines instead of squeezing their labels.

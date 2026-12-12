@@ -2,6 +2,7 @@ package com.example.wellness_phone.ui.onboarding
 
 import android.Manifest
 import android.app.Activity
+import android.content.res.Resources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -42,6 +43,13 @@ private val PERMISSION_TEXTS = mapOf(
     PermissionKind.LOCATION to PermissionText(R.string.permission_location_title, R.string.permission_location_why),
     PermissionKind.BATTERY to PermissionText(R.string.permission_battery_title, R.string.permission_battery_why),
 )
+
+/** "Choose Allow or Not now for: Location", so a disabled Continue says why; null once all are answered. */
+fun permissionsStillNeededText(resources: Resources, unanswered: List<PermissionKind>): String? {
+    if (unanswered.isEmpty()) return null
+    val names = unanswered.joinToString(", ") { resources.getString(PERMISSION_TEXTS.getValue(it).title) }
+    return resources.getString(R.string.onboarding_permissions_still_needed, names)
+}
 
 @Composable
 fun PermissionsStep(state: OnboardingUiState, viewModel: OnboardingViewModel) {

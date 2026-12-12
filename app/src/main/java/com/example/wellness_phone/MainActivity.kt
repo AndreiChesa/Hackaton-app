@@ -91,8 +91,10 @@ class MainActivity : ComponentActivity() {
     // The same MainViewModel instance MainScreen gets from viewModel(), as both are scoped to this activity.
     private fun handleLaunch(intent: Intent) {
         AppLaunch.notificationToDismiss(intent)?.let { NotificationManagerCompat.from(this).cancel(it) }
+        val mainViewModel = ViewModelProvider(this)[MainViewModel::class.java]
+        AppLaunch.taskToFocus(intent)?.let(mainViewModel::focusTask)
         val tab = AppLaunch.tabFrom(intent) ?: return
-        ViewModelProvider(this)[MainViewModel::class.java].showTabFromIntent(tab)
+        mainViewModel.showTabFromIntent(tab)
     }
 }
 

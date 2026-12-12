@@ -49,4 +49,12 @@ class AppLaunchTest {
         assertEquals(MainTab.PROFILE, AppLaunch.tabFrom(intent))
         assertNull(AppLaunch.notificationToDismiss(intent))
     }
+
+    @Test
+    fun taskChosenOnThePauseScreenTravelsWithTheIntent() {
+        val intent = AppLaunch.intent(app, MainTab.TASKS, focusTaskId = 42L)
+
+        assertEquals(42L, AppLaunch.taskToFocus(intent))
+        assertNull(AppLaunch.taskToFocus(AppLaunch.intent(app, MainTab.TASKS)))
+    }
 }
