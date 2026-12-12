@@ -35,6 +35,14 @@ fun SettingsEntity.isOn(feature: Feature): Boolean = when (feature) {
     Feature.STREAK -> streakEnabled
 }
 
+fun SettingsEntity.withFeature(feature: Feature, on: Boolean): SettingsEntity = when (feature) {
+    Feature.HEADS_UP -> copy(headsUpEnabled = on)
+    Feature.PAUSE_SCREEN -> copy(nudgesEnabled = on)
+    Feature.WIND_DOWN -> copy(windDownEnabled = on)
+    Feature.RISKY_GRAYSCALE -> copy(riskyGrayscaleEnabled = on)
+    Feature.STREAK -> copy(streakEnabled = on)
+}
+
 @Composable
 fun FeatureSwitches(settings: SettingsEntity, onSwitch: (Feature, Boolean) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {

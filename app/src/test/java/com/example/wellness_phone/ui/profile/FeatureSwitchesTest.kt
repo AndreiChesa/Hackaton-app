@@ -31,6 +31,20 @@ class FeatureSwitchesTest {
         assertEquals(expected, switchesOn(SettingsEntity(installId = "test")))
     }
 
+    @Test
+    fun turningASwitchOnChangesOnlyItsOwnSetting() {
+        Feature.entries.forEach { feature ->
+            assertEquals(setOf(feature), switchesOn(allOff.withFeature(feature, on = true)))
+        }
+    }
+
+    @Test
+    fun turningASwitchOffLeavesTheOthersOn() {
+        val allOn = Feature.entries.fold(allOff) { settings, feature -> settings.withFeature(feature, on = true) }
+
+        assertEquals(Feature.entries.toSet() - Feature.STREAK, switchesOn(allOn.withFeature(Feature.STREAK, on = false)))
+    }
+
     private fun switchesOn(settings: SettingsEntity): Set<Feature> =
         Feature.entries.filter { settings.isOn(it) }.toSet()
 }
