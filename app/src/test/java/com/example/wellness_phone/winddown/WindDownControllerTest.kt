@@ -4,6 +4,7 @@ import com.example.wellness_phone.detection.RiskyWindow
 import com.example.wellness_phone.detection.ZONE
 import com.example.wellness_phone.detection.at
 import com.example.wellness_phone.nudge.DefaultNudgeSettings
+import com.example.wellness_phone.nudge.NudgeSettingsSource
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -15,6 +16,7 @@ import org.junit.Test
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalTime
 
 internal val USER_COLOR_CORRECTION = GrayscaleValues(enabled = 1, mode = 12)
 internal val USER_OFF = GrayscaleValues(enabled = 0, mode = 12)
@@ -55,11 +57,16 @@ class WindDownControllerTest {
     private val notices = mutableListOf<NoticeContent?>()
     private val evening = RiskyWindow(DayOfWeek.MONDAY, 19, 21, 30.0)
 
+    private var windDown = LocalTime.of(22, 30)
+    private val nudgeSettings = object : NudgeSettingsSource {
+        override suspend fun current() = DefaultNudgeSettings.current().copy(windDown = windDown)
+    }
+
     private fun controller(
         grayscale: GrayscaleSetting,
         settings: WindDownSettings = WindDownSettings(windDownEnabled = true, riskyGrayscaleEnabled = true),
     ) = WindDownController(
-        clock, DefaultNudgeSettings, { settings }, { listOf(evening) }, memory, grayscale, dnd,
+        clock, nudgeSettings, { settings }, { listOf(evening) }, memory, grayscale, dnd,
     ) { notices += it }
 
     private fun moveTo(time: Instant) = clock.setTo(time)
@@ -75,6 +82,42 @@ class WindDownControllerTest {
         controller.update()
         assertEquals(USER_OFF, grayscale.values)
         assertNull(memory.savedGrayscale)
+    }
+
+    // A bedtime of 12:00 picked at 12:00 in Profile: wind-down from 11:00 starts on the next pass, without waiting.
+    @Test
+    fun middayBedtimeTakesEffectAtOnceAndEndsWhenSetBack() = runBlocking {
+        val grayscale = FakeGrayscale(USER_OFF)
+        val controller = controller(grayscale)
+        controller.update()
+        assertEquals(DisplayState.NONE, controller.state.value)
+
+        windDown = LocalTime.of(11, 0)
+        controller.update()
+        assertEquals(DisplayState.WIND_DOWN, controller.state.value)
+        assertEquals(DisplayState.WIND_DOWN, dnd.active)
+        assertEquals(GRAYSCALE_ON, grayscale.values)
+
+        windDown = LocalTime.of(22, 30)
+        controller.update()
+        assertEquals(DisplayState.NONE, dnd.active)
+        assertEquals(USER_OFF, grayscale.values)
+    }
+
+    @Test
+    fun turnOffForTonightAtMiddayHoldsUntilFourAndNotTomorrow() = runBlocking {
+        windDown = LocalTime.of(11, 0)
+        val controller = controller(FakeGrayscale(USER_OFF))
+        controller.update()
+
+        controller.endNow()
+        moveTo(at("03:59", day = 15))
+        controller.update()
+        assertEquals(DisplayState.NONE, controller.state.value)
+
+        moveTo(at("11:00", day = 15))
+        controller.update()
+        assertEquals(DisplayState.WIND_DOWN, controller.state.value)
     }
 
     @Test

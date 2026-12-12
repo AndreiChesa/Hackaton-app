@@ -1,7 +1,6 @@
 package com.example.wellness_phone.detection
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -9,16 +8,6 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 
 class WindDownTimesTest {
-
-    @Test
-    fun bedtimeBoundaries() {
-        assertFalse(isAllowedBedtime(LocalTime.of(19, 59)))
-        assertTrue(isAllowedBedtime(LocalTime.of(20, 0)))
-        assertTrue(isAllowedBedtime(LocalTime.of(0, 0)))
-        assertTrue(isAllowedBedtime(LocalTime.of(3, 59)))
-        assertFalse(isAllowedBedtime(LocalTime.of(4, 0)))
-        assertFalse(isAllowedBedtime(LocalTime.of(12, 0)))
-    }
 
     @Test
     fun windDownIsOneHourBeforeBedtime() {
@@ -31,11 +20,12 @@ class WindDownTimesTest {
     }
 
     @Test
-    fun bedtimeChoicesRunFromEightPmToQuarterToFourInOrder() {
+    fun bedtimeChoicesCoverTheWholeDayFromFiveInOrder() {
         val choices = bedtimeChoices()
 
-        assertEquals(LocalTime.of(20, 0), choices.first())
-        assertEquals(LocalTime.of(3, 45), choices.last())
+        assertEquals(LocalTime.of(5, 0), choices.first())
+        assertEquals(LocalTime.of(4, 45), choices.last())
+        assertTrue(LocalTime.of(12, 0) in choices)
         assertEquals(EXPECTED_BEDTIME_CHOICES, choices.size)
         choices.zipWithNext().forEach { (earlier, later) ->
             assertEquals(DetectionThresholds.BEDTIME_CHOICE_STEP.toMinutes(), minutesBetween(earlier, later))
@@ -52,6 +42,15 @@ class WindDownTimesTest {
         bedtimeChoices().forEach { bedtime ->
             assertTrue("bedtime $bedtime", isAfterWindDown(LAST_MINUTE_OF_USAGE_DAY, windDownFor(bedtime), ZoneOffset.UTC))
         }
+    }
+
+    @Test
+    fun bedtimeListOpensTwoRowsAboveTheChosenOrSuggestedTime() {
+        val choices = bedtimeChoices()
+
+        assertEquals(LocalTime.of(11, 30), choices[bedtimeListStart(LocalTime.of(12, 0))])
+        assertEquals(LocalTime.of(23, 0), choices[bedtimeListStart(null)])
+        assertEquals(0, bedtimeListStart(LocalTime.of(5, 15)))
     }
 
     @Test
@@ -74,7 +73,7 @@ class WindDownTimesTest {
     private companion object {
         // 03:59 is the end of the usage day that began at 04:00 on 1 January.
         val LAST_MINUTE_OF_USAGE_DAY: Instant = Instant.parse("2026-01-02T03:59:00Z")
-        const val EXPECTED_BEDTIME_CHOICES = 32
+        const val EXPECTED_BEDTIME_CHOICES = 96
         const val EXPECTED_BUDGET_CHOICES = 15
         const val SECONDS_PER_DAY = 86_400
         const val SECONDS_PER_MINUTE = 60
