@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -53,6 +52,7 @@ import com.example.wellness_phone.ui.components.RecenterButton
 import com.example.wellness_phone.ui.components.RetryCard
 import com.example.wellness_phone.ui.components.TaskDialog
 import com.example.wellness_phone.ui.components.rememberQuestMapState
+import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.viewmodel.MapViewModel
 
 private val LocationPermissions = arrayOf(
@@ -196,10 +196,10 @@ fun MapScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(16.dp),
+                .padding(Spacing.m),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth(),

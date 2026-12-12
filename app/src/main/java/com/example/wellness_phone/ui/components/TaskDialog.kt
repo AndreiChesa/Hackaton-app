@@ -18,8 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
+import com.example.wellness_phone.ui.theme.Spacing
 
 private const val DEFAULT_TASK_MINUTES = 15
 
@@ -43,7 +43,7 @@ fun TaskDialog(
         title = { Text(dialogTitle) },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.m),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
                 OutlinedTextField(

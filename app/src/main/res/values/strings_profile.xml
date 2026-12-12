@@ -18,7 +18,7 @@
     <string name="profile_gray_fix">Allow Do Not Disturb access</string>
 
     <string name="profile_permissions_title">Permissions</string>
-    <string name="profile_permissions_summary">%1$d of %2$d allowed</string>
+    <string name="profile_permissions_summary">Allowed: %1$d of %2$d</string>
     <string name="profile_permission_change">Change</string>
     <string name="profile_permission_not_allowed">Not allowed</string>
     <string name="profile_powers_usage">Your usual hours, the pause screen and the heads-up</string>

@@ -28,6 +28,7 @@ import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.HOURS_PER_DAY
 import com.example.wellness_phone.detection.RiskGrid
 import com.example.wellness_phone.detection.RiskyWindow
+import com.example.wellness_phone.ui.theme.Spacing
 import java.time.DayOfWeek
 
 private val MAX_HEAT_LEVEL = ProfileThresholds.HEAT_STEPS_MINUTES.size
@@ -48,7 +49,7 @@ fun RiskHeatGrid(grid: RiskGrid, windows: List<RiskyWindow>, modifier: Modifier 
     val risky = riskyCells(windows)
     val windowsLine = windowsSummaryText(windows)
     val spokenSummary = stringResource(R.string.profile_grid_spoken, windowsLine)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(
             pluralStringResource(R.plurals.profile_grid_text, DetectionThresholds.GRID_WEEKS, DetectionThresholds.GRID_WEEKS),
             style = MaterialTheme.typography.bodyMedium,
@@ -57,7 +58,7 @@ fun RiskHeatGrid(grid: RiskGrid, windows: List<RiskyWindow>, modifier: Modifier 
         // 168 cells cannot be read one by one, so the grid, legend and summary are one spoken sentence.
         Column(
             Modifier.clearAndSetSemantics { contentDescription = spokenSummary },
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             Column {
                 HourLabels()
@@ -103,7 +104,7 @@ private fun heatColor(level: Int): Color =
 
 @Composable
 private fun HeatLegend() {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(stringResource(R.string.profile_grid_fewer), style = MaterialTheme.typography.labelSmall)
         for (level in 0..MAX_HEAT_LEVEL) {
             HeatCell(level, risky = false, modifier = Modifier.size(12.dp))

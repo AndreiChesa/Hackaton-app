@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
+import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.util.DwellMode
 import com.example.wellness_phone.viewmodel.DwellProgress
 
@@ -54,11 +55,11 @@ fun DwellBanner(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer, BannerShape)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -74,7 +75,7 @@ fun DwellBanner(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Spacing.m))
             DwellTimer(progress)
         }
         DwellProgressBar(progress.fraction)
@@ -125,6 +126,6 @@ fun DwellModeChip(
             .then(look)
             .clickable(role = Role.Switch, onClickLabel = actionLabel) { onToggle() }
             .semantics { contentDescription = cd }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
     )
 }

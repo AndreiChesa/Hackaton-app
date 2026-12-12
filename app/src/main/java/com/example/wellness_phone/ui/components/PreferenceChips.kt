@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.PreferenceItem
+import com.example.wellness_phone.ui.theme.Spacing
 
 private val ChipShape = RoundedCornerShape(50)
 private val ChipMinHeight = 48.dp
@@ -64,11 +65,11 @@ fun PreferenceChip(
             modifier = Modifier
                 .fillMaxHeight()
                 .toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
-                .padding(start = 16.dp, end = 6.dp),
+                .padding(start = Spacing.m, end = Spacing.s),
         ) {
             if (selected) {
                 Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(Spacing.s))
             }
             Text(
                 text = item.name,
@@ -81,7 +82,7 @@ fun PreferenceChip(
             modifier = Modifier
                 .fillMaxHeight()
                 .clickable(enabled = enabled, role = Role.Button, onClick = onDelete)
-                .padding(start = 6.dp, end = 14.dp),
+                .padding(start = Spacing.s, end = Spacing.m),
         ) {
             Icon(
                 imageVector = Icons.Filled.Close,
@@ -106,11 +107,11 @@ fun AddPreferenceChip(
             .clip(ChipShape)
             .border(1.dp, MaterialTheme.colorScheme.outline, ChipShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = Spacing.m),
     ) {
         val tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         Icon(Icons.Filled.Add, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(Spacing.s))
         Text(stringResource(R.string.prefs_add_chip), color = tint, style = MaterialTheme.typography.labelLarge)
     }
 }
