@@ -70,7 +70,7 @@ private fun repairText(note: RepairNote): String =
 
 @Composable
 private fun progressText(progress: ProgressSoFar): String {
-    val days = pluralStringResource(R.plurals.streak_active_days_so_far, progress.totalActiveDays, progress.totalActiveDays)
+    val days = pluralStringResource(R.plurals.streak_active_days_total, progress.totalActiveDays, progress.totalActiveDays)
     if (progress.bestWeeks == 0) return days
     return stringResource(R.string.streak_best_and_total, weeksText(progress.bestWeeks), days)
 }

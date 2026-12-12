@@ -47,9 +47,9 @@
         <item quantity="one">%1$d week</item>
         <item quantity="other">%1$d weeks</item>
     </plurals>
-    <plurals name="streak_active_days_so_far">
-        <item quantity="one">%1$d active day so far</item>
-        <item quantity="other">%1$d active days so far</item>
+    <plurals name="streak_active_days_total">
+        <item quantity="one">%1$d active day in total</item>
+        <item quantity="other">%1$d active days in total</item>
     </plurals>
     <string name="streak_running">Streak: %1$s</string>
     <string name="streak_fresh_start">Week 1 of a new streak. Your best: %1$s</string>
