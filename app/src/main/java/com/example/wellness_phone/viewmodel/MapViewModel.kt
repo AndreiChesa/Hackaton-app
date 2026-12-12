@@ -208,6 +208,27 @@ class MapViewModel(
         }
     }
 
+    // A long-press on the map (#13). Only the map point is stored; no location is read and nothing leaves the phone.
+    fun addTaskAtPoint(title: String, durationMinutes: Int, point: GeoPoint) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return
+        if (!isValidCoordinate(point.latitude, point.longitude)) {
+            _uiState.update { it.copy(message = "That spot can't be used. Please try another one.") }
+            return
+        }
+        val clampedDuration = durationMinutes.coerceIn(1, MAX_TASK_DURATION_MINUTES)
+        viewModelScope.launch {
+            val newId = tasksRepository.addTask(
+                title = cleanTitle,
+                durationMinutes = clampedDuration,
+                place = TaskPlace(name = PINNED_PLACE_NAME, latitude = point.latitude, longitude = point.longitude),
+            )
+            _uiState.update {
+                it.copy(selectedQuestId = "$USER_TASK_PIN_PREFIX$newId", message = "Added \"$cleanTitle\" to Tasks.")
+            }
+        }
+    }
+
     fun onQuestSelected(questId: String) {
         if (_uiState.value.quests.none { it.id == questId }) {
             _uiState.update { it.copy(selectedQuestId = null, message = "That place is no longer in the list.") }
@@ -507,6 +528,7 @@ class MapViewModel(
         private const val DWELL_TICK_MS = 1_000L
         private const val DEFAULT_PLACE_TASK_MINUTES = 45
         private const val MAX_TASK_DURATION_MINUTES = 240
+        private const val PINNED_PLACE_NAME = "Pinned on the map"
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

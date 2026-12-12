@@ -26,7 +26,7 @@
     <string name="tasks_eyebrow">YOUR TASKS</string>
     <string name="tasks_title">Tasks</string>
     <string name="tasks_completed_count">%1$d done today · %2$d to do</string>
-    <string name="tasks_im_here_hint">Add your own tasks or tap any pin on the Map tab to turn a place into a task.</string>
+    <string name="tasks_im_here_hint">Add your own tasks, tap a pin on the Map tab, or long-press the map to add a task at that spot.</string>
     <string name="tasks_view_on_map">View on map →</string>
     <string name="tasks_status_active">Active</string>
     <string name="tasks_status_completed">Completed ✓</string>
@@ -48,6 +48,7 @@
 
     <!-- Map screen & bottom sheet -->
     <string name="map_gyms_completed">place tasks done</string>
+    <string name="map_long_press_dialog_title">New task here</string>
     <string name="map_recenter">◎  My location</string>
     <string name="map_retry_title">Could not load places</string>
     <string name="map_retry_button">Retry</string>
