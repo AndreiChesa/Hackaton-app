@@ -1,15 +1,20 @@
 package com.example.wellness_phone.winddown
 
+import com.example.wellness_phone.data.SettingsRepository
+
 data class WindDownSettings(
     val windDownEnabled: Boolean,
     val riskyGrayscaleEnabled: Boolean,
 )
 
-// Replaced by settings.wind_down_enabled and settings.risky_grayscale_enabled (#4) and the Profile switches (#5).
-interface WindDownSettingsSource {
+// A fun interface so the controller tests can pass plain values.
+fun interface WindDownSettingsSource {
     suspend fun current(): WindDownSettings
 }
 
-object DefaultWindDownSettings : WindDownSettingsSource {
-    override suspend fun current() = WindDownSettings(windDownEnabled = true, riskyGrayscaleEnabled = true)
+class StoredWindDownSettings(private val settings: SettingsRepository) : WindDownSettingsSource {
+    override suspend fun current(): WindDownSettings {
+        val stored = settings.settings()
+        return WindDownSettings(windDownEnabled = stored.windDownEnabled, riskyGrayscaleEnabled = stored.riskyGrayscaleEnabled)
+    }
 }
