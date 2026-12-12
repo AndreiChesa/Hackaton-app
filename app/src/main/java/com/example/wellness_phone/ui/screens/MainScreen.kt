@@ -130,6 +130,7 @@ fun MainScreen(
                                 mapViewModel.focusOnTask(taskId)
                                 mainViewModel.onTaskOpened()
                             },
+                            reselects = mainViewModel.tasksReselects.collectAsStateWithLifecycle().value,
                         )
                     }
                     MainTab.MAP -> MapScreen(

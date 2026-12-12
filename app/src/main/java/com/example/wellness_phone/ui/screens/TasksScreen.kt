@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
@@ -47,6 +48,7 @@ import com.example.wellness_phone.backend.Suggestion
 import com.example.wellness_phone.data.TaskPlace
 import com.example.wellness_phone.ui.components.Hairline
 import com.example.wellness_phone.ui.components.TaskDialog
+import com.example.wellness_phone.ui.navigation.ReselectEffect
 import com.example.wellness_phone.ui.theme.ExtendedTheme
 import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.viewmodel.MapUiState
@@ -66,9 +68,12 @@ fun TasksScreen(
     onArchiveTask: (taskId: Long) -> Unit,
     onOpenOnMap: (taskId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    reselects: Int = 0,
     header: @Composable () -> Unit = {},
     summary: @Composable () -> Unit = {},
 ) {
+    val listState = rememberLazyListState()
+    ReselectEffect(reselects) { listState.animateScrollToItem(0) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var editingTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
     val actions = TaskRowActions(
@@ -85,6 +90,7 @@ fun TasksScreen(
             .safeDrawingPadding(),
     ) {
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
             modifier = Modifier.fillMaxSize(),

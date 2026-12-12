@@ -4,13 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,6 +35,7 @@ import com.example.wellness_phone.detection.RiskGrid
 import com.example.wellness_phone.detection.topRiskyWindows
 import com.example.wellness_phone.monitor.MonitorStarter
 import com.example.wellness_phone.monitor.hasUsageAccess
+import com.example.wellness_phone.ui.navigation.ReselectEffect
 import com.example.wellness_phone.ui.onboarding.PermissionKind
 import com.example.wellness_phone.ui.onboarding.grantedPermissions
 import com.example.wellness_phone.ui.onboarding.openSettingsScreen
@@ -62,7 +61,10 @@ fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true, resele
     // Hoisted above the sub-screens, with everything Profile loads, so closing one returns to the same place.
     val scrollState = rememberScrollState()
     val state = rememberProfileState()
-    ReselectEffect(reselects, scrollState) { page = null }
+    ReselectEffect(reselects) {
+        page = null
+        scrollState.animateScrollTo(0)
+    }
     val openPage = page
     if (openPage != null) {
         ProfilePageContent(openPage, state, isActive, modifier) { page = null }
@@ -73,18 +75,6 @@ fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true, resele
         return
     }
     ProfileScreen(state, rememberProfileActions(state) { page = it }, modifier, scrollState)
-}
-
-@Composable
-private fun ReselectEffect(reselects: Int, scrollState: ScrollState, closePage: () -> Unit) {
-    // Saved, so a rotation (which keeps the count) is not mistaken for a new tap.
-    var handled by rememberSaveable { mutableIntStateOf(reselects) }
-    LaunchedEffect(reselects) {
-        if (reselects == handled) return@LaunchedEffect
-        handled = reselects
-        closePage()
-        scrollState.animateScrollTo(0)
-    }
 }
 
 @Composable
