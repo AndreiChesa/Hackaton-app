@@ -64,6 +64,7 @@ class DemoModeTest {
     private fun newDemoMode() = DemoMode(
         RuntimeEnvironment.getApplication().getSharedPreferences("demo_test", Context.MODE_PRIVATE),
         repository, settings, LearnedRiskyWindows(repository, settings, clock), clock,
+        DemoTaskSeeder(database, RuntimeEnvironment.getApplication().getSharedPreferences("demo_test", Context.MODE_PRIVATE), clock),
     )
 
     private fun localNow(): LocalDateTime = LocalDateTime.now(clock)

@@ -28,4 +28,7 @@ interface StreakDao {
             "ORDER BY week_start DESC LIMIT 1",
     )
     suspend fun latestIfThenPlan(): String?
+
+    @Query("DELETE FROM weekly_checkins WHERE week_start = :weekStart")
+    suspend fun deleteCheckIn(weekStart: String)
 }

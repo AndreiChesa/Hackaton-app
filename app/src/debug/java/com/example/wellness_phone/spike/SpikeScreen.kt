@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.monitor.MonitorStarter
+import com.example.wellness_phone.ui.review.WeeklyReviewScreen
 import com.example.wellness_phone.winddown.DisplayState
 import java.time.Duration
 import java.time.LocalDateTime
@@ -41,6 +44,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 
 @Composable
 fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
+    var showWeeklyReview by rememberSaveable { mutableStateOf(false) }
+    if (showWeeklyReview) {
+        BackHandler { showWeeklyReview = false }
+        WeeklyReviewScreen(onDone = { showWeeklyReview = false })
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -57,6 +66,9 @@ fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
         MonitorCard(refreshCount, onRefresh)
         DemoCard(refreshCount, onRefresh)
         WindDownCard(refreshCount, onRefresh)
+        SpikeCard("8. Weekly review (#18)", "Check-in, review and if-then plan for this week (demo clock).") {
+            SpikeButton("Weekly review") { showWeeklyReview = true }
+        }
     }
 }
 
@@ -229,7 +241,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
         }
     }
     SpikeCard("6. Demo mode (#20)", status) {
-        SpikeButton("Load 4 weeks of demo usage") { runAndRefresh { demo.loadDemoData(); "Demo data loaded" } }
+        SpikeButton("Load demo data (usage, tasks, streak)") { runAndRefresh { demo.loadDemoData(); "Demo data loaded" } }
         SpikeButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); "Demo data cleared" } }
         SpikeButton("+1 hour") { runAndRefresh { demo.moveClockBy(Duration.ofHours(1)); "Moved 1 hour" } }
         SpikeButton("+1 day") { runAndRefresh { demo.moveClockBy(Duration.ofDays(1)); "Moved 1 day" } }

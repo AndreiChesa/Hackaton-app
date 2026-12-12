@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# Prepares a phone or emulator for the Foreground demo: install, grants over adb, a summary.
+# Usage: scripts/demo-setup.sh [-s SERIAL] [-a APK] [-r] [-h]
+#   -s SERIAL  device serial (default: the only connected device; ANDROID_SERIAL also works)
+#   -a APK     install this APK instead of running ./gradlew installDebug
+#   -r         reset only: Do Not Disturb off, gray screen off, no install, no grants
+set -euo pipefail
+
+PACKAGE="com.example.wellness_phone"
+DEBUG_SCREEN="$PACKAGE/.spike.SpikeActivity"
+MIN_SDK=35
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+serial="${ANDROID_SERIAL:-}"
+apk=""
+reset_only=0
+done_lines=""
+warn_lines=""
+
+usage() {
+    sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+while getopts "s:a:rh" option; do
+    case "$option" in
+        s) serial="$OPTARG" ;;
+        a) apk="$OPTARG" ;;
+        r) reset_only=1 ;;
+        h) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+note_done() { done_lines="${done_lines}  [ok]   $1"$'\n'; }
+note_warn() { warn_lines="${warn_lines}  [warn] $1"$'\n'; }
+
+command -v adb >/dev/null 2>&1 || die "adb not found. Install Android platform-tools and put adb on PATH."
+
+pick_device() {
+    local listed count
+    if [ -n "$serial" ]; then
+        listed="$(adb devices | awk -v s="$serial" '$1 == s && $2 == "device" { print $1 }')"
+        [ -n "$listed" ] || die "Device '$serial' is not connected and authorised. Check 'adb devices'."
+        return
+    fi
+    listed="$(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')"
+    count="$(printf '%s' "$listed" | grep -c . || true)"
+    [ "$count" -ge 1 ] || die "No device found. Plug in the phone, unlock it, accept the USB debugging prompt."
+    [ "$count" -eq 1 ] || die "More than one device connected. Pass one: scripts/demo-setup.sh -s SERIAL"$'\n'"$listed"
+    serial="$listed"
+}
+
+device() { adb -s "$serial" "$@"; }
+
+# Runs a command that must work; stops the script otherwise.
+required() {
+    local label="$1"
+    shift
+    "$@" || die "$label failed."
+    note_done "$label"
+}
+
+# Runs a command that may not work on every Android version; a failure only prints a warning.
+best_effort() {
+    local label="$1"
+    shift
+    if "$@" >/dev/null 2>&1; then
+        note_done "$label"
+    else
+        note_warn "$label did not work (best-effort). Do it by hand, see the list below."
+    fi
+}
+
+package_installed() { device shell pm list packages "$PACKAGE" | grep -q "^package:$PACKAGE\$"; }
+
+appop_allowed() { device shell appops get "$PACKAGE" "$1" 2>/dev/null | grep -qi "allow"; }
+
+permission_granted() { device shell dumpsys package "$PACKAGE" | grep -q "$1: granted=true"; }
+
+check_sdk() {
+    local sdk
+    sdk="$(device shell getprop ro.build.version.sdk | tr -d '\r')"
+    [ "$sdk" -ge "$MIN_SDK" ] || die "Device is API $sdk, the app needs API $MIN_SDK or higher."
+    note_done "Device API level $sdk"
+}
+
+install_app() {
+    if [ -n "$apk" ]; then
+        [ -f "$apk" ] || die "APK not found: $apk"
+        required "Installed $apk" device install -r -t "$apk"
+        return
+    fi
+    # Gradle installs on the device named by ANDROID_SERIAL.
+    required "Built and installed the debug app (./gradlew installDebug)" \
+        env ANDROID_SERIAL="$serial" "$REPO_ROOT/gradlew" -p "$REPO_ROOT" installDebug
+}
+
+grant_permissions() {
+    package_installed || die "$PACKAGE is not installed."
+    best_effort "Usage access (appops GET_USAGE_STATS)" device shell appops set "$PACKAGE" GET_USAGE_STATS allow
+    best_effort "Draw over other apps (appops SYSTEM_ALERT_WINDOW)" device shell appops set "$PACKAGE" SYSTEM_ALERT_WINDOW allow
+    best_effort "Notifications (POST_NOTIFICATIONS)" device shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS
+    best_effort "Gray-screen fallback (WRITE_SECURE_SETTINGS)" device shell pm grant "$PACKAGE" android.permission.WRITE_SECURE_SETTINGS
+    best_effort "Do Not Disturb access (cmd notification allow_dnd)" device shell cmd notification allow_dnd "$PACKAGE"
+    best_effort "Full-screen notifications (appops USE_FULL_SCREEN_INTENT)" device shell appops set "$PACKAGE" USE_FULL_SCREEN_INTENT allow
+    best_effort "Battery optimisation off (deviceidle whitelist)" device shell dumpsys deviceidle whitelist "+$PACKAGE"
+    best_effort "Screen stays on while charging (svc power stayon usb)" device shell svc power stayon usb
+}
+
+# The commands above can exit 0 without changing anything, so read the state back where adb can.
+verify_grants() {
+    appop_allowed GET_USAGE_STATS || note_warn "Usage access is not allowed after the grant."
+    appop_allowed SYSTEM_ALERT_WINDOW || note_warn "Draw over other apps is not allowed after the grant."
+    permission_granted android.permission.POST_NOTIFICATIONS || note_warn "Notifications permission is not granted."
+    permission_granted android.permission.WRITE_SECURE_SETTINGS || note_warn "WRITE_SECURE_SETTINGS is not granted."
+}
+
+reset_display() {
+    best_effort "Do Not Disturb off (cmd notification set_dnd off)" device shell cmd notification set_dnd off
+    best_effort "Gray screen off (color correction disabled)" \
+        device shell settings put secure accessibility_display_daltonizer_enabled 0
+}
+
+open_debug_screen() {
+    device shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+    best_effort "Opened the debug screen (A0 Spike)" device shell am start -n "$DEBUG_SCREEN"
+}
+
+print_summary() {
+    echo
+    echo "=== Done on $serial ==="
+    printf '%s' "$done_lines"
+    if [ -n "$warn_lines" ]; then
+        echo
+        echo "Warnings:"
+        printf '%s' "$warn_lines"
+    fi
+}
+
+print_manual_steps() {
+    cat <<'MANUAL'
+
+Do by hand on the phone (adb cannot do these):
+  1. Debug screen ("A0 Spike"), card 5: tap "Start monitor". The ongoing notification must appear.
+  2. Read the status lines on cards 1 to 3. Usage access, draw over other apps, notifications and
+     Do Not Disturb access must all say true. Anything false: use the "Open ... settings" button on that card.
+     If a toggle is blocked: App info, three-dot menu, "Allow restricted settings".
+  3. Card 4: "Request battery optimisation exemption" if it says false.
+  4. Install YouTube (and sign in if you want a real feed). Open it once so it is not on the first-run screen.
+  5. Turn Do Not Disturb off, set brightness, switch on the hotspot as the network fallback.
+  6. Card 6: "Load 4 weeks of demo usage" (after a reset: "Clear demo data" first).
+Then follow docs/demo-script.md.
+MANUAL
+}
+
+pick_device
+echo "Using device: $serial"
+check_sdk
+
+if [ "$reset_only" -eq 1 ]; then
+    reset_display
+    print_summary
+    exit 0
+fi
+
+install_app
+grant_permissions
+verify_grants
+reset_display
+open_debug_screen
+print_summary
+print_manual_steps

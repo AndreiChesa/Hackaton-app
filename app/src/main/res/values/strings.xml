@@ -11,4 +11,49 @@
     <string name="nudge_open_anyway">Open anyway</string>
     <string name="nudge_open_anyway_countdown">Open anyway (%1$d s)</string>
     <string name="nudge_plan">Your plan: %1$s</string>
+    <string name="review_title">Your week</string>
+    <string name="review_check_in_intro">Five quick questions. There are no wrong answers.</string>
+    <string name="review_q_felt_control">How much did you feel in charge of how long you spent on your phone?</string>
+    <string name="review_q_felt_control_low">Not at all</string>
+    <string name="review_q_felt_control_high">Completely</string>
+    <string name="review_q_focus">How easy was it to focus on what you planned?</string>
+    <string name="review_q_focus_low">Very hard</string>
+    <string name="review_q_focus_high">Very easy</string>
+    <string name="review_q_nights">On how many evenings did your phone push back your bedtime?</string>
+    <string name="review_q_nights_low">None</string>
+    <string name="review_q_nights_high">Every evening</string>
+    <string name="review_q_week_mood">How was your week overall?</string>
+    <string name="review_q_week_mood_low">Hard</string>
+    <string name="review_q_week_mood_high">Very good</string>
+    <string name="review_q_offline">How happy are you with your time away from your phone?</string>
+    <string name="review_q_offline_low">Not at all</string>
+    <string name="review_q_offline_high">Very</string>
+    <string name="review_submit">See my review</string>
+    <string name="review_loading">Putting your week together…</string>
+    <string name="review_last_week_plan">Last week\'s plan: %1$s</string>
+    <string name="review_cached_note">From %1$s</string>
+    <string name="review_section_week">This week</string>
+    <string name="review_section_minutes">Your hours</string>
+    <plurals name="review_minutes_reclaimed">
+        <item quantity="one">%1$d minute reclaimed</item>
+        <item quantity="other">%1$d minutes reclaimed</item>
+    </plurals>
+    <string name="review_section_next">One small step</string>
+    <string name="review_local_thanks">Thanks for checking in. Every answer helps you see your week more clearly.</string>
+    <plurals name="review_local_tasks_done">
+        <item quantity="one">You completed %1$d task this week.</item>
+        <item quantity="other">You completed %1$d tasks this week.</item>
+    </plurals>
+    <string name="review_local_online">Your detailed review will appear here when your phone is online.</string>
+    <string name="review_to_plan">Plan next week</string>
+    <string name="review_plan_title">One plan for next week</string>
+    <string name="review_plan_intro">Pick one with a tap, or write your own.</string>
+    <string name="review_plan_own_label">If …, then …</string>
+    <string name="review_plan_counter">%1$d/%2$d</string>
+    <string name="review_plan_save">Save my plan</string>
+    <string name="review_plan_skip">Not now</string>
+    <string-array name="review_local_plans">
+        <item>If I reach for my phone after 22:00, then I put it in another room and read a few pages.</item>
+        <item>If I open an app just out of habit, then I take a short walk first.</item>
+    </string-array>
 </resources>
