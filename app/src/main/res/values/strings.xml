@@ -107,6 +107,8 @@
     <string name="profile_pause_screen_text">Offers one of your tasks instead</string>
     <string name="profile_wind_down">Gray, quiet evening</string>
     <string name="profile_wind_down_text">Gray screen and quiet notifications</string>
+    <string name="profile_wind_down_text_gray_only">Gray screen only: notifications stay on</string>
+    <string name="profile_wind_down_text_nothing">Needs Do Not Disturb access to work</string>
     <string name="profile_risky_grayscale">Gray screen in your usual hours</string>
     <string name="profile_risky_grayscale_text">Notifications work as usual</string>
     <string name="profile_streak">Weekly streak</string>
