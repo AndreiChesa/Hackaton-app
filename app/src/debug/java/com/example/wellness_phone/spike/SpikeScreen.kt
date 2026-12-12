@@ -1,0 +1,169 @@
+package com.example.wellness_phone.spike
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+
+@Composable
+fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("A0 spike (debug only)", style = MaterialTheme.typography.headlineSmall)
+        UsageAccessCard(refreshCount, onRefresh)
+        OverlayCard(refreshCount, onRefresh)
+        GrayscaleCard(refreshCount, onRefresh)
+        ServiceCard(refreshCount, onRefresh)
+    }
+}
+
+@Composable
+private fun UsageAccessCard(refreshCount: Int, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    var queryResult by remember { mutableStateOf("") }
+    val status = remember(refreshCount) { "Usage access granted: ${hasUsageAccess(context)}" }
+    SpikeCard("1. Usage access", status) {
+        Text("If the toggle is blocked: App info, three-dot menu, Allow restricted settings.")
+        SpikeButton("Open usage access settings") { openSettings(context, Settings.ACTION_USAGE_ACCESS_SETTINGS) }
+        SpikeButton("Query last 60 s") {
+            queryResult = queryLastMinute(context)
+            onRefresh()
+        }
+        if (queryResult.isNotEmpty()) Text(queryResult)
+    }
+}
+
+@Composable
+private fun OverlayCard(refreshCount: Int, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    val status = remember(refreshCount) { "Draw over other apps granted: ${canDrawOverlays(context)}" }
+    SpikeCard("2. Overlay launch", status) {
+        Text("Tap a launch button, then switch to another app within 10 s.")
+        SpikeButton("Open overlay permission") {
+            openSettings(context, Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri(context))
+        }
+        SpikeButton("Launch overlay in 10 s") {
+            SpikeService.start(context, SpikeService.ACTION_LAUNCH_OVERLAY)
+            onRefresh()
+        }
+        SpikeButton("Fallback: full-screen notification in 10 s") {
+            SpikeService.start(context, SpikeService.ACTION_FULL_SCREEN_NOTIFICATION)
+            onRefresh()
+        }
+    }
+}
+
+@Composable
+private fun GrayscaleCard(refreshCount: Int, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    var lastResult by remember { mutableStateOf("") }
+    val status = remember(refreshCount) {
+        "API ${Build.VERSION.SDK_INT}, Do Not Disturb access: ${hasPolicyAccess(context)}\n" +
+            "WRITE_SECURE_SETTINGS: ${hasWriteSecureSettings(context)}, color correction on: ${daltonizerEnabled(context)}"
+    }
+    SpikeCard("3. Grayscale", status) {
+        SpikeButton("Open Do Not Disturb access") {
+            openSettings(context, Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        }
+        SpikeButton("Zen rule grayscale ON (API 35)") { lastResult = setZenRuleGrayscale(context, true) }
+        SpikeButton("Zen rule grayscale OFF") { lastResult = setZenRuleGrayscale(context, false) }
+        SpikeButton("Fallback: color correction ON") {
+            lastResult = setDaltonizerGrayscale(context, true)
+            onRefresh()
+        }
+        SpikeButton("Fallback: color correction OFF") {
+            lastResult = setDaltonizerGrayscale(context, false)
+            onRefresh()
+        }
+        if (lastResult.isNotEmpty()) Text(lastResult)
+    }
+}
+
+@Composable
+private fun ServiceCard(refreshCount: Int, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onRefresh() }
+    val status = remember(refreshCount) {
+        "Notifications allowed: ${NotificationManagerCompat.from(context).areNotificationsEnabled()}\n" +
+            "Battery optimisation ignored: ${isIgnoringBatteryOptimizations(context)}\n\n" +
+            SpikeLog.summary(context) + "\n\nProcess exits:\n" + recentExitReasons(context)
+    }
+    SpikeCard("4. Service survival", status) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            SpikeButton("Allow notifications") {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        SpikeButton("Request battery optimisation exemption") {
+            openSettings(context, Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
+        }
+        SpikeButton("Start service") {
+            SpikeService.start(context, SpikeService.ACTION_START)
+            onRefresh()
+        }
+        SpikeButton("Stop service") {
+            SpikeService.stop(context)
+            onRefresh()
+        }
+        SpikeButton("Refresh") { onRefresh() }
+        SpikeButton("Clear log") {
+            SpikeLog.clear(context)
+            onRefresh()
+        }
+    }
+}
+
+@Composable
+private fun SpikeCard(title: String, status: String, content: @Composable () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(status, style = MaterialTheme.typography.bodyMedium)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SpikeButton(label: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
+}
+
+private fun packageUri(context: Context): Uri = Uri.parse("package:${context.packageName}")
+
+private fun openSettings(context: Context, action: String, data: Uri? = null) {
+    val intent = Intent(action).setData(data)
+    context.startActivity(intent)
+}
