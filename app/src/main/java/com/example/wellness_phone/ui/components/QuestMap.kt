@@ -33,24 +33,24 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.module.http.HttpRequestUtil
 
-/** Centrul implicit, până se încarcă sălile: centrul Clujului. */
+/** Default centre until the places load: central Cluj. */
 val ClujCenter = GeoPoint(46.7660, 23.5900)
 
-// Zoom-ul MapLibre e calculat pe tile-uri de 512 px: 12.4 aici ≈ zoom 13.4 pe grila clasică de 256 px.
+// MapLibre zoom is based on 512 px tiles: 12.4 here is about zoom 13.4 on the classic 256 px grid.
 private const val DEFAULT_ZOOM = 12.4
 private const val RECENTER_ZOOM = 15.5
 private const val SINGLE_QUEST_ZOOM = 14.5
 private const val CAMERA_ANIMATION_MS = 800
 
 /**
- * Permite UI-ului să miște camera (ex: butonul Recenter, un task din listă) fără să țină referința
- * la hartă. O cerere venită înainte ca harta să fie gata e aplicată imediat ce harta se încarcă.
+ * Lets the UI move the camera (the My location button, a task from the list) without holding the map.
+ * A request made before the map is ready is applied as soon as the map loads.
  */
 @Stable
 class QuestMapState {
     private var pendingTarget: Pair<GeoPoint, Double>? = null
 
-    /** Camera a fost deja potrivită pe săli sau mutată explicit: nu o mai mutăm automat. */
+    /** The camera was already fitted to the places or moved on purpose: don't move it automatically again. */
     private var hasPositionedCamera = false
 
     internal var map: MapLibreMap? = null
@@ -67,8 +67,8 @@ class QuestMapState {
         }
 
     /**
-     * La prima încărcare a sălilor, încadrează-le pe toate în ecran. Nu se repetă la schimbarea
-     * tab-ului sau la completarea unei săli, ca să nu „fure” camera utilizatorului.
+     * Fits all places on screen the first time they load. It does not repeat on a tab change or a
+     * completion, so it never takes the camera away from the user.
      */
     internal fun fitToQuestsOnce(quests: List<Quest>, paddingPx: Padding) {
         val current = map ?: return
@@ -99,13 +99,13 @@ class QuestMapState {
     }
 }
 
-/** Marginile (în pixeli) lăsate libere când camera încadrează sălile. */
+/** Padding in pixels kept free when the camera fits the places. */
 internal data class Padding(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 @Composable
 fun rememberQuestMapState(): QuestMapState = remember { QuestMapState() }
 
-/** Harta MapLibre cu tile-uri Azure Maps dark, pin-uri de quest și poziția utilizatorului. */
+/** MapLibre map with dark Azure Maps tiles, place pins and the user's position. */
 @Composable
 fun QuestMap(
     quests: List<Quest>,
@@ -132,11 +132,11 @@ fun QuestMap(
                 .target(LatLng(ClujCenter.latitude, ClujCenter.longitude))
                 .zoom(DEFAULT_ZOOM)
                 .build()
-            mapState.map = map // după centrarea pe Cluj, ca o cerere în așteptare să aibă prioritate
+            mapState.map = map // after centring on Cluj, so a pending request wins
             map.uiSettings.apply {
                 isLogoEnabled = false
                 isTiltGesturesEnabled = false
-                // Harta se termină deasupra barei de tab-uri, deci jos e nevoie doar de marginea normală.
+                // The map ends above the tab bar, so the bottom only needs the normal margin.
                 setAttributionMargins(margin, 0, 0, margin)
                 setCompassMargins(0, topInset + margin * 4, margin, 0)
             }
@@ -164,7 +164,7 @@ fun QuestMap(
     LaunchedEffect(style, quests.isNotEmpty()) {
         if (style != null) {
             val padding = with(density) {
-                // Sus: insetul de status + badge-ul și banner-ul; jos: butonul Recenter.
+                // Top: status bar inset plus the badge and banner; bottom: the My location button.
                 Padding(
                     left = 48.dp.roundToPx(),
                     top = safeInsets.getTop(density) + 150.dp.roundToPx(),
@@ -183,8 +183,8 @@ fun QuestMap(
 }
 
 /**
- * Creează MapView-ul și îi transmite evenimentele de lifecycle (onCreate/onStart/onResume/
- * onPause/onStop/onDestroy). La ieșirea din compoziție, MapView-ul e oprit și distrus o singură dată.
+ * Creates the MapView and forwards lifecycle events to it (onCreate/onStart/onResume/onPause/
+ * onStop/onDestroy). When it leaves the composition, the MapView is stopped and destroyed exactly once.
  */
 @Composable
 private fun rememberMapViewWithLifecycle(subscriptionKey: String): MapView {
@@ -207,7 +207,7 @@ private fun rememberMapViewWithLifecycle(subscriptionKey: String): MapView {
                 Lifecycle.Event.ON_RESUME -> { mapView.onResume(); resumed = true }
                 Lifecycle.Event.ON_PAUSE -> { mapView.onPause(); resumed = false }
                 Lifecycle.Event.ON_STOP -> { mapView.onStop(); started = false }
-                else -> Unit // ON_DESTROY e tratat în onDispose, ca să nu fie apelat de două ori
+                else -> Unit // ON_DESTROY is handled in onDispose so it never runs twice
             }
         }
         lifecycle.addObserver(observer)

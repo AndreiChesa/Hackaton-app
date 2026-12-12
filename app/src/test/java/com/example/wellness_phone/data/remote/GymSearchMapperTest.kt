@@ -22,7 +22,7 @@ class GymSearchMapperTest {
         position = PositionDto(lat, lon),
     )
 
-    // --- Răspunsul real Azure Maps ---
+    // --- Real Azure Maps response ---
 
     @Test
     fun `real Azure response keeps only the 18 GYM locations`() {
@@ -61,7 +61,7 @@ class GymSearchMapperTest {
         assertEquals(23.625387, gym.longitude, 1e-9)
     }
 
-    // --- Filtrare ---
+    // --- Filtering ---
 
     @Test
     fun `empty result list gives no gyms`() {
@@ -115,7 +115,7 @@ class GymSearchMapperTest {
         assertEquals(first.id, second.id)
     }
 
-    // --- Nume și adresă ---
+    // --- Name and address ---
 
     @Test
     fun `generic name is completed with the street`() {

@@ -9,7 +9,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
-/** Înlocuiește Dispatchers.Main (folosit de viewModelScope) cu un dispatcher de test. */
+/** Replaces Dispatchers.Main (used by viewModelScope) with a test dispatcher. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule(
     val dispatcher: TestDispatcher = StandardTestDispatcher(),

@@ -17,7 +17,7 @@ import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Cereri HTTP reale către un server local (MockWebServer), fără Azure și fără cheia adevărată. */
+/** Real HTTP requests to a local server (MockWebServer), without Azure and without the real key. */
 class AzureMapsSearchClientTest {
 
     private val server = MockWebServer()

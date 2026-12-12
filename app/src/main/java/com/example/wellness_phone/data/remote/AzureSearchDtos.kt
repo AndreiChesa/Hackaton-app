@@ -3,8 +3,8 @@ package com.example.wellness_phone.data.remote
 import kotlinx.serialization.Serializable
 
 /*
- * Răspunsul Azure Maps Search (`search/fuzzy/json`), doar câmpurile folosite.
- * Toate câmpurile sunt opționale: un rezultat incomplet e ignorat la mapare, nu strică tot răspunsul.
+ * Azure Maps Search response (`search/fuzzy/json`), only the fields we use.
+ * Every field is optional: an incomplete result is skipped when mapping instead of failing the whole response.
  */
 
 @Serializable

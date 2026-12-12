@@ -4,7 +4,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 
 /**
- * Configurarea tile-urilor Azure Maps (Render API) pentru harta MapLibre.
+ * Azure Maps tile setup (Render API) for the MapLibre map.
  *
  * The key is never embedded in URLs or the map style; [authInterceptor] attaches it as a
  * `subscription-key` header only for requests to [HOST].
@@ -23,7 +23,7 @@ object AzureMapsConfig {
         "https://$HOST/map/tile?api-version=$API_VERSION&tilesetId=$tilesetId" +
             "&zoom={z}&x={x}&y={y}&tileSize=$TILE_SIZE"
 
-    /** Stil MapLibre (JSON): harta Azure grayscale dark (tileset-ul include și etichetele). */
+    /** MapLibre style (JSON): the Azure dark grey map; the tileset already includes the labels. */
     fun darkStyleJson(backgroundColor: String = "#0A0A12"): String = """
         {
           "version": 8,

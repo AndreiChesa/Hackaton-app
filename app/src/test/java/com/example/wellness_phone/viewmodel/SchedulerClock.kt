@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** Ceasul aplicației legat de timpul virtual al testului: `advanceTimeBy` mută și ora citită de ViewModel. */
+/** App clock tied to the test's virtual time: `advanceTimeBy` also moves the time the ViewModel reads. */
 class SchedulerClock(private val scheduler: TestCoroutineScheduler) : Clock() {
     override fun millis(): Long = scheduler.currentTime
 

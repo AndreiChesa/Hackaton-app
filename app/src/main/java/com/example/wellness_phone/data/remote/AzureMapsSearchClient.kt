@@ -68,9 +68,9 @@ class AzureMapsSearchClient(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
-                Result.failure(e) // fără rețea, timeout, HTTP 4xx/5xx
+                Result.failure(e) // no network, timeout, HTTP 4xx/5xx
             } catch (e: SerializationException) {
-                Result.failure(e) // răspuns care nu e JSON-ul așteptat
+                Result.failure(e) // body is not the expected JSON
             } catch (e: IllegalArgumentException) {
                 Result.failure(e)
             }

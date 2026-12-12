@@ -3,8 +3,8 @@ package com.example.wellness_phone.data.remote
 import kotlinx.serialization.json.Json
 
 /**
- * Răspunsul real Azure Maps Search pentru „18 gym” în jurul Clujului (scurtat la câmpurile utile):
- * 7 săli 18 Gym + 2 rezultate care nu sunt săli 18 GYM (Club Kangoo Jumps, Playtopia Cluj).
+ * Real Azure Maps Search response for "18 gym" around Cluj, trimmed to the fields we use:
+ * 7 18 Gym locations plus 2 results that are not 18 GYM (Club Kangoo Jumps, Playtopia Cluj).
  */
 object AzureFixtures {
     val searchJson: String by lazy {

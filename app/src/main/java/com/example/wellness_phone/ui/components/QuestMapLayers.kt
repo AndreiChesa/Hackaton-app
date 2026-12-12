@@ -25,7 +25,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
-/** Straturile MapLibre pentru pin-urile de quest și poziția utilizatorului (stil neon). */
+/** MapLibre layers for the place pins and the user's position (neon style). */
 internal object QuestMapLayers {
 
     const val QUEST_PIN_LAYER = "quest-pin"
@@ -45,10 +45,10 @@ internal object QuestMapLayers {
 
         val completed = toBool(get(PROP_COMPLETED))
         val selected = toBool(get(PROP_SELECTED))
-        // Cyan pentru quest-urile active, verde stins pentru cele completate.
+        // Cyan for active places, dim green for completed ones.
         val questColor = switchCase(completed, color(NeonGreen.argb), color(NeonCyan.argb))
 
-        // Poziția utilizatorului stă sub pin-uri, ca să nu ascundă quest-ul la care se află.
+        // The user's position sits below the pins so it never hides the place they are at.
         style.addLayer(
             CircleLayer(USER_GLOW_LAYER, USER_SOURCE).withProperties(
                 circleRadius(22f),
