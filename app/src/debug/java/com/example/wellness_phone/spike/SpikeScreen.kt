@@ -229,7 +229,7 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
             scope.launch {
                 val container = context.appContainer
                 val shown = container.headsUp.showNowForDebug()
-                lastResult = if (shown) "Heads-up sent" else "No risky window in the last 28 days"
+                lastResult = if (shown) "Heads-up sent" else "No usual hour in the last 28 days"
             }
         }
         if (lastResult.isNotEmpty()) Text(lastResult)
@@ -276,11 +276,11 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
         SpikeButton("Set clock to a day and time") {
             pickDateTime(context, start = now) { picked -> runAndRefresh { demo.setClockTo(picked); "Clock set to $picked" } }
         }
-        SpikeButton("10 min before the next risky window") {
-            runAndRefresh { if (demo.jumpBeforeNextRiskyWindow()) "Jumped" else "No risky window" }
+        SpikeButton("10 min before the next usual hour") {
+            runAndRefresh { if (demo.jumpBeforeNextRiskyWindow()) "Jumped" else "No usual hour yet" }
         }
-        SpikeButton("Into the next risky window") {
-            runAndRefresh { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No risky window" }
+        SpikeButton("Into the next usual hour") {
+            runAndRefresh { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No usual hour yet" }
         }
         SpikeButton("Back to real time") {
             runAndRefresh { demo.backToRealTime(); forgetFutureState(); "Real time, recording resumed" }
@@ -289,7 +289,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
         SpikeButton("Heads-up now") {
             runAndRefresh {
                 val shown = container.headsUp.showNowForDebug()
-                if (shown) "Heads-up sent" else "No risky window in the last 28 days"
+                if (shown) "Heads-up sent" else "No usual hour in the last 28 days"
             }
         }
         SpikeButton("Pause screen in 10 s") {
