@@ -5,7 +5,6 @@ import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
@@ -28,12 +27,7 @@ fun hasUsageAccess(context: Context): Boolean {
     val appOps = context.getSystemService(AppOpsManager::class.java)
     val operation = AppOpsManager.OPSTR_GET_USAGE_STATS
     val uid = Process.myUid()
-    val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        appOps.unsafeCheckOpNoThrow(operation, uid, context.packageName)
-    } else {
-        @Suppress("DEPRECATION")
-        appOps.checkOpNoThrow(operation, uid, context.packageName)
-    }
+    val mode = appOps.unsafeCheckOpNoThrow(operation, uid, context.packageName)
     return mode == AppOpsManager.MODE_ALLOWED
 }
 
@@ -52,10 +46,8 @@ fun queryLastMinute(context: Context): String {
         if (event.eventType == EVENT_ACTIVITY_RESUMED) latestForegroundPackage = event.packageName
     }
     if (countsByName.isEmpty()) return "No events in the last 60 s. Switch apps, lock and unlock, then query again."
-    val screenEventsNote =
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) "\n(API below 28: no screen or keyguard events)" else ""
     return "Latest foreground: $latestForegroundPackage\n" +
-        countsByName.entries.joinToString("\n") { "${it.key}: ${it.value}" } + screenEventsNote
+        countsByName.entries.joinToString("\n") { "${it.key}: ${it.value}" }
 }
 
 fun canDrawOverlays(context: Context): Boolean = Settings.canDrawOverlays(context)
@@ -64,7 +56,6 @@ fun isIgnoringBatteryOptimizations(context: Context): Boolean =
     context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
 fun recentExitReasons(context: Context): String {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "Exit reasons need API 30."
     val activityManager = context.getSystemService(ActivityManager::class.java)
     val exits = activityManager.getHistoricalProcessExitReasons(null, 0, EXIT_REASONS_SHOWN)
     if (exits.isEmpty()) return "No recorded process exits."

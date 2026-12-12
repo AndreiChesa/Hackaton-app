@@ -121,10 +121,8 @@ private fun ServiceCard(refreshCount: Int, onRefresh: () -> Unit) {
             SpikeLog.summary(context) + "\n\nProcess exits:\n" + recentExitReasons(context)
     }
     SpikeCard("4. Service survival", status) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            SpikeButton("Allow notifications") {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
+        SpikeButton("Allow notifications") {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         SpikeButton("Request battery optimisation exemption") {
             openSettings(context, Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))

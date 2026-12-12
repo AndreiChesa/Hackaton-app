@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.service.notification.Condition
 import android.service.notification.ZenDeviceEffects
@@ -30,7 +29,6 @@ fun daltonizerEnabled(context: Context): Boolean =
     Settings.Secure.getInt(context.contentResolver, DALTONIZER_ENABLED, 0) == 1
 
 fun setZenRuleGrayscale(context: Context, on: Boolean): String {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return "Needs API 35, this phone is ${Build.VERSION.SDK_INT}."
     if (!hasPolicyAccess(context)) return "Grant Do Not Disturb access first."
     return try {
         applyZenRule(context, on)
@@ -49,7 +47,6 @@ fun setDaltonizerGrayscale(context: Context, on: Boolean): String {
 }
 
 private fun applyZenRule(context: Context, on: Boolean) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
     val notificationManager = context.getSystemService(NotificationManager::class.java)
     val ruleId = findOrCreateRuleId(context, notificationManager)
     val state = if (on) Condition.STATE_TRUE else Condition.STATE_FALSE
@@ -57,7 +54,6 @@ private fun applyZenRule(context: Context, on: Boolean) {
 }
 
 private fun findOrCreateRuleId(context: Context, notificationManager: NotificationManager): String {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) error("API 35 only")
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     val savedId = prefs.getString(KEY_RULE_ID, null)
     if (savedId != null && notificationManager.getAutomaticZenRule(savedId) != null) return savedId
