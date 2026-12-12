@@ -7,28 +7,22 @@ private val clockFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 // Issue #1: every nudge says why it appeared, in supportive words, never shaming.
 fun longSessionText(appName: String, sessionMinutes: Long) =
-    "Ai petrecut ${minutesText(sessionMinutes)} pe $appName fără pauză."
+    "You've spent ${minutesText(sessionMinutes)} on $appName without a break."
 
 fun overBudgetText(todayMinutes: Long, budgetMinutes: Long) =
-    "Azi ai petrecut ${minutesText(todayMinutes)} pe aplicațiile alese, peste limita ta de ${minutesText(budgetMinutes)}."
+    "Today you've spent ${minutesText(todayMinutes)} on your chosen apps, over your limit of ${minutesText(budgetMinutes)}."
 
 fun windDownText(windDown: LocalTime) =
-    "E trecut de ${windDown.format(clockFormat)}, ora la care ți-ai propus să încetinești."
+    "It's past ${windDown.format(clockFormat)}, the time you planned to start slowing down."
 
 fun riskyHourText(startHour: Int) =
-    "De obicei, pe la ${LocalTime.of(startHour, 0).format(clockFormat)} timpul pe aplicațiile alese se lungește."
+    "Around ${LocalTime.of(startHour, 0).format(clockFormat)}, time on your chosen apps usually stretches out."
 
-fun openedText(appName: String) = "Ai deschis $appName. Ia o clipă să alegi ce vrei să faci."
+fun openedText(appName: String) = "You opened $appName. Take a moment to choose what you want to do."
 
 // Rotated so the screen does not become invisible from seeing the same words every time.
-private val HEADLINES = listOf("O pauză scurtă?", "Un moment pentru tine", "Ce ai vrea să faci acum?")
+private val HEADLINES = listOf("A short break?", "A moment for you", "What would you like to do now?")
 
 fun nudgeHeadline(nudgeId: Long): String = HEADLINES[(nudgeId % HEADLINES.size).toInt()]
 
-// Romanian puts "de" before 20 and above (but not 101-119, 201-219, ...): "5 minute", "24 de minute", "105 minute".
-fun minutesText(minutes: Long): String {
-    if (minutes == 1L) return "un minut"
-    val lastTwoDigits = minutes % 100
-    if (lastTwoDigits in 1..19 || minutes < 20) return "$minutes minute"
-    return "$minutes de minute"
-}
+fun minutesText(minutes: Long): String = if (minutes == 1L) "1 minute" else "$minutes minutes"

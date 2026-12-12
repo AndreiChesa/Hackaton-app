@@ -4,7 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-// kind is a NotificationKind name. windowStartMillis is set for heads-ups and their "Nu acum" rows, else null.
+// kind is a NotificationKind name. windowStartMillis is set for heads-ups and their "Not now" rows, else null.
 @Entity(tableName = "notification_log")
 data class NotificationLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
