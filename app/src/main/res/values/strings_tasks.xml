@@ -2,6 +2,8 @@
     <!-- Map messages (MapMessage) -->
     <string name="map_msg_task_added">Added \"%1$s\" to your tasks</string>
     <string name="map_msg_task_saved">Saved \"%1$s\"</string>
+    <string name="map_msg_task_deleted">Deleted \"%1$s\"</string>
+    <string name="map_msg_undo">Undo</string>
     <string name="map_msg_task_completed">\"%1$s\" done</string>
     <string name="map_msg_task_completed_after_dwell">\"%1$s\" done after %2$s (demo timer)</string>
     <string name="map_msg_completion_not_saved">That couldn\'t be saved just now. Please try again.</string>

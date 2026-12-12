@@ -14,6 +14,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -40,6 +41,7 @@ import com.example.wellness_phone.ui.review.WithWeeklyReview
 import com.example.wellness_phone.ui.streak.StreakRoute
 import com.example.wellness_phone.viewmodel.MainTab
 import com.example.wellness_phone.viewmodel.MainViewModel
+import com.example.wellness_phone.viewmodel.MapMessage
 import com.example.wellness_phone.viewmodel.MapViewModel
 import com.example.wellness_phone.viewmodel.TasksViewModel
 
@@ -74,15 +76,19 @@ fun MainScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val settingsLabel = stringResource(R.string.map_msg_location_settings)
+    val undoLabel = stringResource(R.string.map_msg_undo)
     LaunchedEffect(shownMessage) {
         val message = shownMessage ?: return@LaunchedEffect
+        val deleted = message as? MapMessage.TaskDeleted
         val result = snackbarHostState.showSnackbar(
             message = message.text(resources),
-            actionLabel = settingsLabel.takeIf { message.opensSettings },
+            actionLabel = if (deleted != null) undoLabel else settingsLabel.takeIf { message.opensSettings },
             withDismissAction = message.opensSettings,
+            duration = message.snackbarDuration(),
         )
         mapViewModel.onMessageShown()
-        if (result == SnackbarResult.ActionPerformed) openSettingsScreen(context, appDetailsIntent(context))
+        if (result != SnackbarResult.ActionPerformed) return@LaunchedEffect
+        if (deleted != null) mapViewModel.restoreUserTask(deleted.taskId) else openSettingsScreen(context, appDetailsIntent(context))
     }
 
     BackHandler(enabled = mainViewModel.handlesBack) { mainViewModel.onBackPressed() }
@@ -139,6 +145,13 @@ fun MainScreen(
             }
         }
     }
+}
+
+// Settings stays until dismissed; Undo stays long enough to reach.
+private fun MapMessage.snackbarDuration(): SnackbarDuration = when {
+    opensSettings -> SnackbarDuration.Indefinite
+    this is MapMessage.TaskDeleted -> SnackbarDuration.Long
+    else -> SnackbarDuration.Short
 }
 
 /** Prevents hidden pager pages from capturing initial hardware-keyboard focus. */

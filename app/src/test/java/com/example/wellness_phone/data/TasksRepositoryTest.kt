@@ -77,6 +77,19 @@ class TasksRepositoryTest {
     }
 
     @Test
+    fun aRestoredTaskComesBackWithItsPlace() = runBlocking {
+        val place = TaskPlace("Parc", 46.77, 23.59)
+        val taskId = repository.addTask("Plimbare", durationMinutes = 20, place = place)
+        repository.archiveTask(taskId)
+
+        repository.restoreTask(taskId)
+
+        val task = repository.observeActiveTasks().first().single()
+        assertEquals(taskId, task.id)
+        assertEquals(place, task.place)
+    }
+
+    @Test
     fun completionStoresVerificationAndClockTime() = runBlocking {
         val taskId = repository.addTask("Sală", durationMinutes = 60)
 

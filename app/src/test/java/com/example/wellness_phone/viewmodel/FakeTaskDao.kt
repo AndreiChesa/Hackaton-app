@@ -26,6 +26,10 @@ class FakeTaskDao : TaskDao {
         tasks.value = tasks.value.map { if (it.id == taskId) it.copy(archived = true) else it }
     }
 
+    override suspend fun unarchiveTask(taskId: Long) {
+        tasks.value = tasks.value.map { if (it.id == taskId) it.copy(archived = false) else it }
+    }
+
     override suspend fun updateTask(taskId: Long, title: String, durationMinutes: Int) {
         tasks.value = tasks.value.map {
             if (it.id == taskId) it.copy(title = title, durationMinutes = durationMinutes) else it

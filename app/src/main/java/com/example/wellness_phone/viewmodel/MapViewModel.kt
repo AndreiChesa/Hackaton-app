@@ -209,8 +209,16 @@ class MapViewModel(
     }
 
     fun archiveUserTask(taskId: Long) {
+        val task = _uiState.value.userTasks.firstOrNull { it.id == taskId } ?: return
         viewModelScope.launch {
             tasksRepository.archiveTask(taskId)
+            _uiState.update { it.copy(message = MapMessage.TaskDeleted(taskId, task.title)) }
+        }
+    }
+
+    fun restoreUserTask(taskId: Long) {
+        viewModelScope.launch {
+            tasksRepository.restoreTask(taskId)
         }
     }
 

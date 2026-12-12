@@ -101,6 +101,23 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `undo after a delete brings the task back`() = runTest {
+        val vm = createViewModel()
+        vm.addPinAsTask(gheorgheni.id)
+        runCurrent()
+        val task = vm.uiState.value.userTasks.single()
+
+        vm.archiveUserTask(task.id)
+        runCurrent()
+        assertTrue(vm.uiState.value.userTasks.isEmpty())
+        assertEquals(MapMessage.TaskDeleted(task.id, task.title), vm.uiState.value.message)
+
+        vm.restoreUserTask(task.id)
+        runCurrent()
+        assertEquals(listOf(task), vm.uiState.value.userTasks)
+    }
+
+    @Test
     fun `long-press adds a place task at that point, shows its pin and reads no location`() = runTest {
         val vm = createViewModel()
         val spot = GeoPoint(46.7712, 23.6236)
