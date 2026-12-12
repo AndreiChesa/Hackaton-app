@@ -3,6 +3,7 @@ package com.example.wellness_phone.nudge
 import android.content.res.Resources
 import com.example.wellness_phone.data.HourlyUsageEntity
 import com.example.wellness_phone.data.NudgeRepository
+import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.detection.DAYS_PER_WEEK
 import com.example.wellness_phone.detection.DetectionInput
@@ -34,6 +35,7 @@ private val FLAG_LOOKBACK: Duration = Duration.ofDays(1)
 /** Issue #9: a pause on every open of a tagged app after a minute away, and once when a session passes 20 minutes. */
 class NudgeDetector(
     private val usage: UsageRepository,
+    private val historyChanges: UsageHistoryChanges,
     private val nudges: NudgeRepository,
     private val settingsSource: NudgeSettingsSource,
     private val opens: AppOpenTracker,
@@ -75,9 +77,9 @@ class NudgeDetector(
         )
     }
 
-    // The grid only changes once a day, so it is built once per date instead of on every poll.
+    // The grid only changes once a day (or when demo data rewrites past days), so it is not rebuilt on every poll.
     private suspend fun riskyWindows(tagged: Set<String>, now: Instant): List<RiskyWindow> {
-        val key = WindowsKey(now.atZone(zone).toLocalDate(), tagged)
+        val key = WindowsKey(now.atZone(zone).toLocalDate(), tagged, historyChanges.versions.value)
         cachedWindows?.takeIf { it.first == key }?.let { return it.second }
         val windows = buildRiskyWindows(key)
         cachedWindows = key to windows
@@ -115,6 +117,6 @@ private fun DetectionInput.withOpenNow(packageName: String, now: Instant): Detec
     return copy(intervals = intervals + ForegroundInterval(packageName, now, now))
 }
 
-private data class WindowsKey(val today: LocalDate, val tagged: Set<String>)
+private data class WindowsKey(val today: LocalDate, val tagged: Set<String>, val historyVersion: Int)
 
 private fun HourlyUsageEntity.toBucket() = HourBucket(LocalDate.parse(date), hour, minutes)

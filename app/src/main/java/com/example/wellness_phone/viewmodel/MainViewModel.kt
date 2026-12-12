@@ -18,6 +18,11 @@ class MainViewModel(initialTab: MainTab = MainTab.TASKS) : ViewModel() {
     /** Counts taps on Profile while it is already shown; Profile closes its sub-screen and scrolls up on each. */
     val profileReselects: StateFlow<Int> = _profileReselects.asStateFlow()
 
+    private val _taskToFocus = MutableStateFlow<Long?>(null)
+
+    /** A task the pause screen sent the user to; Tasks scrolls to it once, then calls [onTaskFocused]. */
+    val taskToFocus: StateFlow<Long?> = _taskToFocus.asStateFlow()
+
     private val _tasksReselects = MutableStateFlow(0)
 
     /** Counts taps on Tasks while it is already shown; the task list scrolls up on each. */
@@ -42,6 +47,14 @@ class MainViewModel(initialTab: MainTab = MainTab.TASKS) : ViewModel() {
     /** A notification, the pause screen or the Do Not Disturb settings asked for this tab. */
     fun showTabFromIntent(tab: MainTab) {
         _selectedTab.value = tab
+    }
+
+    fun focusTask(taskId: Long) {
+        _taskToFocus.value = taskId
+    }
+
+    fun onTaskFocused() {
+        _taskToFocus.value = null
     }
 
     /** The pager came to rest on [page] after a swipe (or a tap's slide); a swipe never counts as a reselect. */
