@@ -91,13 +91,11 @@ private fun ReselectEffect(reselects: Int, scrollState: ScrollState, closePage: 
 private fun ProfilePageContent(page: ProfilePage, windDown: LocalTime?, isActive: Boolean, modifier: Modifier, close: () -> Unit) {
     val container = LocalContext.current.appContainer
     val context = LocalContext.current
-    // The interests editor asks about unsaved changes first, so it handles Back itself.
-    BackHandler(enabled = isActive && page != ProfilePage.INTERESTS, onBack = close)
+    // The interests editor and the weekly review ask about unsaved changes first, so they handle Back themselves.
+    BackHandler(enabled = isActive && page != ProfilePage.INTERESTS && page != ProfilePage.WEEKLY_REVIEW, onBack = close)
     when (page) {
         ProfilePage.INTERESTS -> PreferencesScreen(onClose = close, backEnabled = isActive, modifier = modifier)
-        ProfilePage.WEEKLY_REVIEW -> ProfileSubScreen(stringResource(R.string.profile_review_title), close, modifier) {
-            WeeklyReviewScreen(onDone = close)
-        }
+        ProfilePage.WEEKLY_REVIEW -> Box(modifier) { WeeklyReviewScreen(onDone = close, isActive = isActive) }
         ProfilePage.CHOSEN_APPS -> ChosenAppsScreen(onBack = close, modifier = modifier)
         ProfilePage.BEDTIME -> windDown?.let {
             BedtimeScreen(it, onPick = { time -> saveWindDown(container, context, time) }, onBack = close, modifier = modifier)
