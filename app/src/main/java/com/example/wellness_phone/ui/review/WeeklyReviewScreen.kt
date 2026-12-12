@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -12,13 +14,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +36,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,7 +64,9 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.backend.ContractLimits
 import com.example.wellness_phone.backend.WeeklyReviewResponse
+import com.example.wellness_phone.ui.components.Hairline
 import com.example.wellness_phone.ui.theme.DuskHeader
+import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,15 +101,20 @@ fun WeeklyReviewScreen(onDone: () -> Unit, onClose: () -> Unit = onDone, isActiv
         LaunchedEffect(Unit) { onDone() }
     }
     BackHandler(enabled = isActive) { requestClose() }
-    Scaffold(topBar = { ReviewTopBar(onBack = requestClose) }) { padding ->
+    // Insets go through padding, which skips what a parent already padded, so the bar never leaves room twice.
+    Scaffold(
+        modifier = Modifier.safeDrawingPadding(),
+        contentWindowInsets = WindowInsets(0),
+        topBar = { ReviewTopBar(onBack = requestClose) },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = Spacing.screen, vertical = Spacing.m),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             when (state.step) {
                 ReviewStep.LOADING, ReviewStep.DONE -> LoadingRow()
@@ -129,6 +139,8 @@ fun WeeklyReviewScreen(onDone: () -> Unit, onClose: () -> Unit = onDone, isActiv
 @Composable
 private fun ReviewTopBar(onBack: () -> Unit) {
     TopAppBar(
+        windowInsets = WindowInsets(0),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         title = { Text(stringResource(R.string.review_title), modifier = Modifier.semantics { heading() }) },
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -181,7 +193,7 @@ private fun Context.findActivity(): ComponentActivity = when (this) {
 private fun LoadingRow() {
     // The spinner loops forever, so it is left out when the system asks for no animations; the words say it is loading.
     val reducedMotion = rememberReducedMotion()
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalAlignment = Alignment.CenterVertically) {
         if (!reducedMotion) CircularProgressIndicator()
         Text(stringResource(R.string.review_loading), style = MaterialTheme.typography.bodyLarge)
     }
@@ -189,21 +201,27 @@ private fun LoadingRow() {
 
 @Composable
 private fun CheckInStep(state: WeeklyReviewState, onAnswer: (CheckInQuestion, Int) -> Unit, onSubmit: () -> Unit) {
-    Text(stringResource(R.string.review_check_in_intro), style = MaterialTheme.typography.bodyLarge)
+    Text(
+        stringResource(R.string.review_check_in_intro),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     CheckInQuestion.entries.forEach { question ->
-        QuestionCard(question, state.answers[question]) { onAnswer(question, it) }
+        Hairline()
+        Question(question, state.answers[question]) { onAnswer(question, it) }
     }
     Button(onClick = onSubmit, enabled = state.canSubmit, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.review_submit))
     }
 }
 
+// No card per question: hairlines between them are enough.
 @Composable
-private fun QuestionCard(question: CheckInQuestion, selected: Int?, onSelect: (Int) -> Unit) {
+private fun Question(question: CheckInQuestion, selected: Int?, onSelect: (Int) -> Unit) {
     val text = QUESTION_TEXTS.getValue(question)
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(text.question), style = MaterialTheme.typography.titleMedium)
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.s)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Text(stringResource(text.question), style = MaterialTheme.typography.bodyLarge)
             scaleRows(question.range).forEach { row ->
                 ScaleRow(row, question, text, selected, onSelect)
             }
@@ -212,8 +230,8 @@ private fun QuestionCard(question: CheckInQuestion, selected: Int?, onSelect: (I
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(stringResource(text.low), style = MaterialTheme.typography.labelMedium)
-                Text(stringResource(text.high), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(text.low), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(text.high), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -278,47 +296,47 @@ private fun ReviewStepContent(state: WeeklyReviewState, onPlan: () -> Unit) {
 private fun BackendReview(review: ReviewContent.FromBackend) {
     review.cachedOn?.let {
         val date = it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-        Text(stringResource(R.string.review_cached_note, date), style = MaterialTheme.typography.labelMedium)
+        Text(
+            stringResource(R.string.review_cached_note, date),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     val response: WeeklyReviewResponse = review.response
-    ReviewCard(stringResource(R.string.review_section_week)) {
+    ReviewSection(stringResource(R.string.review_section_week)) {
         Text(response.summary, style = MaterialTheme.typography.bodyLarge)
     }
-    ReviewCard(stringResource(R.string.review_section_minutes)) {
+    ReviewSection(stringResource(R.string.review_section_minutes)) {
         Text(response.gridInsight, style = MaterialTheme.typography.bodyLarge)
         Text(
             pluralStringResource(R.plurals.review_minutes_reclaimed, response.minutesReclaimed, response.minutesReclaimed),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleLarge,
         )
     }
-    ReviewCard(stringResource(R.string.review_section_next)) {
+    ReviewSection(stringResource(R.string.review_section_next)) {
         Text(response.suggestion.text, style = MaterialTheme.typography.bodyLarge)
-        Text(response.suggestion.reason, style = MaterialTheme.typography.bodyMedium)
+        Text(response.suggestion.reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun LocalReview(tasksDone: Int?) {
-    ReviewCard(stringResource(R.string.review_section_week)) {
+    ReviewSection(stringResource(R.string.review_section_week)) {
         Text(stringResource(R.string.review_local_thanks), style = MaterialTheme.typography.bodyLarge)
         tasksDone?.let {
             Text(pluralStringResource(R.plurals.review_local_tasks_done, it, it), style = MaterialTheme.typography.bodyLarge)
         }
-        Text(stringResource(R.string.review_local_online), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.review_local_online), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
+// A section is a hairline, a heading and its lines; no tinted box.
 @Composable
-private fun ReviewCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            content()
-        }
+private fun ReviewSection(title: String, content: @Composable () -> Unit) {
+    Hairline()
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        content()
     }
 }
 
@@ -334,11 +352,16 @@ private fun PlanStep(
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.semantics { heading() },
     )
-    Text(stringResource(R.string.review_plan_intro), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.review_plan_intro), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     val choices = state.suggestedPlans.ifEmpty { stringArrayResource(R.array.review_local_plans).toList() }
     choices.forEach { plan ->
-        OutlinedCard(onClick = { onSave(plan) }, modifier = Modifier.fillMaxWidth()) {
-            Text(plan, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+        OutlinedCard(
+            onClick = { onSave(plan) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.background),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Text(plan, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(Spacing.m))
         }
     }
     OutlinedTextField(

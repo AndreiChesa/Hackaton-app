@@ -211,7 +211,7 @@
         <item quantity="other">%1$d minutes reclaimed</item>
     </plurals>
     <string name="review_section_next">One small step</string>
-    <string name="review_local_thanks">Thanks for checking in. Every answer helps you see your week more clearly.</string>
+    <string name="review_local_thanks">Thanks for checking in.</string>
     <plurals name="review_local_tasks_done">
         <item quantity="one">You completed %1$d task this week.</item>
         <item quantity="other">You completed %1$d tasks this week.</item>
