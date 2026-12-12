@@ -44,6 +44,7 @@ import com.example.wellness_phone.ui.onboarding.openSettingsScreen
 import com.example.wellness_phone.ui.review.WeeklyReviewScreen
 import com.example.wellness_phone.ui.screens.PreferencesScreen
 import com.example.wellness_phone.winddown.SystemGrayscale
+import com.example.wellness_phone.winddown.stillOnFixIntent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
@@ -126,6 +127,8 @@ private fun rememberProfileState(): ProfileState? {
     val resumes = rememberResumeCount()
     val granted = remember(resumes) { grantedPermissions(context) }
     val canWriteSecure = remember(resumes) { SystemGrayscale(context).canWrite() }
+    LaunchedEffect(resumes) { container.appScope.launch { checkWindDownIfMonitoring(container, context) } }
+    val stillOn by container.windDown.stillOn.collectAsState()
     val windows = remember(grid) { grid?.let(::topRiskyWindows).orEmpty() }
     return ProfileState(
         settings = settings ?: return null,
@@ -135,7 +138,8 @@ private fun rememberProfileState(): ProfileState? {
         weeklyCheckInDone = checkInDone,
         chosenApps = apps?.map { it.label } ?: return null,
         grantedPermissions = granted,
-        canGrayScreen = canGrayScreen(PermissionKind.DO_NOT_DISTURB in granted, canWriteSecure),
+        windDownReach = windDownReach(PermissionKind.DO_NOT_DISTURB in granted, canWriteSecure),
+        stillOn = stillOn,
         versionName = BuildConfig.VERSION_NAME,
     )
 }
@@ -171,6 +175,7 @@ private fun rememberProfileActions(state: ProfileState, open: (ProfilePage) -> U
         onOpenPermission = { kind ->
             openSettingsScreen(context, profileSettingsIntent(context, kind, kind in state.grantedPermissions))
         },
+        onFixStillOn = { openSettingsScreen(context, stillOnFixIntent(it)) },
         onDeleteAll = { deleteEverythingAndRestart(context.applicationContext) },
     )
 }
@@ -197,6 +202,11 @@ private fun saveWindDown(container: AppContainer, context: Context, windDown: Lo
 // Only while the monitor can run: its loop is what later lifts a gray screen this call turns on.
 private suspend fun updateWindDownIfMonitoring(container: AppContainer, context: Context) {
     if (hasUsageAccess(context)) container.windDown.update()
+}
+
+// Back in the app, often from the settings screen where a permission changed: the rules are switched again at once.
+private suspend fun checkWindDownIfMonitoring(container: AppContainer, context: Context) {
+    if (hasUsageAccess(context)) container.windDown.checkNow()
 }
 
 // The monitor stops first and the screen is put back before the preferences holding the saved grayscale are cleared.

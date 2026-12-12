@@ -1,11 +1,10 @@
 package com.example.wellness_phone.ui.profile
 
+import com.example.wellness_phone.R
 import com.example.wellness_phone.data.InstalledApp
 import com.example.wellness_phone.data.TaggedAppEntity
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalTime
 
@@ -43,9 +42,28 @@ class SetupChoicesTest {
     }
 
     @Test
-    fun grayScreenNeedsDoNotDisturbAccessOrTheSecureSettingsGrant() {
-        assertFalse(canGrayScreen(hasDndAccess = false, canWriteSecureSettings = false))
-        assertTrue(canGrayScreen(hasDndAccess = true, canWriteSecureSettings = false))
-        assertTrue(canGrayScreen(hasDndAccess = false, canWriteSecureSettings = true))
+    fun windDownReachFollowsThePermissions() {
+        assertEquals(WindDownReach.GRAY_AND_QUIET, windDownReach(hasDndAccess = true, canWriteSecureSettings = false))
+        assertEquals(WindDownReach.GRAY_AND_QUIET, windDownReach(hasDndAccess = true, canWriteSecureSettings = true))
+        assertEquals(WindDownReach.GRAY_ONLY, windDownReach(hasDndAccess = false, canWriteSecureSettings = true))
+        assertEquals(WindDownReach.NOTHING, windDownReach(hasDndAccess = false, canWriteSecureSettings = false))
+    }
+
+    @Test
+    fun grayOnlyNeverClaimsQuietNotifications() {
+        assertEquals(R.string.profile_wind_down_text_gray_only, WindDownReach.GRAY_ONLY.description)
+        assertEquals(R.string.profile_quiet_unavailable, missingAccessNotice(WindDownReach.GRAY_ONLY, windDownOn = true, usualHoursGrayOn = false))
+    }
+
+    @Test
+    fun grayOnlyIsEnoughForTheUsualHours() {
+        assertNull(missingAccessNotice(WindDownReach.GRAY_ONLY, windDownOn = false, usualHoursGrayOn = true))
+    }
+
+    @Test
+    fun nothingWorkingAsksForAccessWhileASwitchIsOn() {
+        assertEquals(R.string.profile_gray_unavailable, missingAccessNotice(WindDownReach.NOTHING, windDownOn = false, usualHoursGrayOn = true))
+        assertNull(missingAccessNotice(WindDownReach.NOTHING, windDownOn = false, usualHoursGrayOn = false))
+        assertNull(missingAccessNotice(WindDownReach.GRAY_AND_QUIET, windDownOn = true, usualHoursGrayOn = true))
     }
 }

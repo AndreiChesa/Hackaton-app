@@ -55,19 +55,20 @@ fun FeatureSwitches(
     features: List<Feature>,
     onSwitch: (Feature, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    description: (Feature) -> Int = { it.description },
 ) {
     Column(modifier) {
         features.forEach { feature ->
-            FeatureSwitchRow(feature, settings.isOn(feature)) { on -> onSwitch(feature, on) }
+            FeatureSwitchRow(feature, description(feature), settings.isOn(feature)) { on -> onSwitch(feature, on) }
         }
     }
 }
 
 @Composable
-private fun FeatureSwitchRow(feature: Feature, on: Boolean, onChange: (Boolean) -> Unit) {
+private fun FeatureSwitchRow(feature: Feature, @StringRes description: Int, on: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
         headlineContent = { Text(stringResource(feature.title)) },
-        supportingContent = { Text(stringResource(feature.description)) },
+        supportingContent = { Text(stringResource(description)) },
         // The check in the thumb marks "on" without relying on the track colour.
         trailingContent = {
             Switch(checked = on, onCheckedChange = null, thumbContent = if (on) { { SwitchCheck() } } else null)

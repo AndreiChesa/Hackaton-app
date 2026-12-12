@@ -5,7 +5,10 @@ import com.example.wellness_phone.detection.ZONE
 import com.example.wellness_phone.detection.at
 import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.time.MovableClock
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -20,19 +23,23 @@ internal class FakeGrayscale(var values: GrayscaleValues, var writable: Boolean 
     var writes = 0
     override fun canWrite() = writable
     override fun read() = values
-    override fun write(values: GrayscaleValues) {
+    override fun write(values: GrayscaleValues): Boolean {
+        if (!writable) return false
         writes++
         this.values = values
+        return true
     }
 }
 
+// Like the system: without access a rule stays in the state it was last switched to.
 internal class FakeDnd(var access: Boolean = true) : DndRules {
     val applied = mutableListOf<DisplayState>()
+    var active = DisplayState.NONE
     override fun hasAccess() = access
-    override fun activate(state: DisplayState): AppliedEffects {
+    override fun activate(state: DisplayState): DisplayState {
         applied += state
-        if (!access || state == DisplayState.NONE) return AppliedEffects.NOTHING
-        return AppliedEffects(gray = true, quiet = state == DisplayState.WIND_DOWN)
+        if (access) active = state
+        return active
     }
 }
 
@@ -45,7 +52,7 @@ class WindDownControllerTest {
     private val clock = MovableClock(Clock.fixed(at("12:00"), ZONE))
     private val memory = FakeMemory()
     private val dnd = FakeDnd()
-    private val notices = mutableListOf<NoticeFacts?>()
+    private val notices = mutableListOf<NoticeContent?>()
     private val evening = RiskyWindow(DayOfWeek.MONDAY, 19, 21, 30.0)
 
     private fun controller(
@@ -197,13 +204,125 @@ class WindDownControllerTest {
         dnd.access = false
         moveTo(at("22:30"))
         controller(FakeGrayscale(USER_OFF)).update()
-        assertEquals(AppliedEffects(gray = true, quiet = false), notices.single()?.applied)
+        assertEquals(AppliedEffects(gray = true, quiet = false), (notices.single() as NoticeFacts).applied)
     }
 
     @Test
     fun dndWithoutGrayscaleIsToldAsGrayAndQuiet() = runBlocking {
         moveTo(at("22:30"))
         controller(FakeGrayscale(USER_OFF, writable = false)).update()
-        assertEquals(AppliedEffects(gray = true, quiet = true), notices.single()?.applied)
+        assertEquals(AppliedEffects(gray = true, quiet = true), (notices.single() as NoticeFacts).applied)
+    }
+
+    @Test
+    fun ruleLeftOnWhenAccessIsTakenIsToldAndSwitchedOffOnceAccessIsBack() = runBlocking {
+        val controller = controller(FakeGrayscale(USER_OFF, writable = false))
+        moveTo(at("22:30"))
+        controller.update()
+        dnd.access = false
+        controller.endNow()
+        assertEquals(DisplayState.WIND_DOWN, dnd.active)
+        assertEquals(StillOn.WIND_DOWN_RULE, controller.stillOn.value)
+        assertEquals(StillOn.WIND_DOWN_RULE, notices.last())
+        dnd.access = true
+        controller.update()
+        assertEquals(DisplayState.NONE, dnd.active)
+        assertNull(controller.stillOn.value)
+        assertNull(notices.last())
+    }
+
+    @Test
+    fun turningOffAlwaysTriesTheRulesEvenWithoutAccess() = runBlocking {
+        val controller = controller(FakeGrayscale(USER_OFF))
+        moveTo(at("22:30"))
+        controller.update()
+        dnd.access = false
+        controller.endNow()
+        assertEquals(DisplayState.NONE, dnd.applied.last())
+    }
+
+    @Test
+    fun ruleLeftOnIsTriedAgainOnEveryPass() = runBlocking {
+        val controller = controller(FakeGrayscale(USER_OFF))
+        moveTo(at("22:30"))
+        controller.update()
+        dnd.access = false
+        controller.endNow()
+        val tries = dnd.applied.size
+        controller.update()
+        assertEquals(tries + 1, dnd.applied.size)
+    }
+
+    @Test
+    fun checkNowSwitchesTheRulesAgainWhenNothingChanged() = runBlocking {
+        val controller = controller(FakeGrayscale(USER_OFF))
+        moveTo(at("22:30"))
+        controller.update()
+        controller.checkNow()
+        assertEquals(listOf(DisplayState.WIND_DOWN, DisplayState.WIND_DOWN), dnd.applied)
+    }
+
+    @Test
+    fun accessGrantedMidWindDownSwitchesTheRuleOnAtTheNextPass() = runBlocking {
+        dnd.access = false
+        val controller = controller(FakeGrayscale(USER_OFF, writable = false))
+        moveTo(at("22:30"))
+        controller.update()
+        dnd.access = true
+        controller.update()
+        assertEquals(DisplayState.WIND_DOWN, dnd.active)
+        assertEquals(AppliedEffects(gray = true, quiet = true), (notices.last() as NoticeFacts).applied)
+    }
+
+    @Test
+    fun grayLeftOnWhenTheGrantGoesIsToldAndPutBackOnceItReturns() = runBlocking {
+        dnd.access = false
+        val grayscale = FakeGrayscale(USER_OFF)
+        val controller = controller(grayscale)
+        moveTo(at("22:30"))
+        controller.update()
+        grayscale.writable = false
+        controller.endNow()
+        assertEquals(GRAYSCALE_ON, grayscale.values)
+        assertEquals(StillOn.GRAYSCALE, controller.stillOn.value)
+        assertEquals(StillOn.GRAYSCALE, notices.last())
+        grayscale.writable = true
+        controller.update()
+        assertEquals(USER_OFF, grayscale.values)
+        assertNull(controller.stillOn.value)
+        assertNull(notices.last())
+    }
+
+    @Test
+    fun grayTheUserTurnedOffByHandIsNotReportedAsLeftOn() = runBlocking {
+        val grayscale = FakeGrayscale(USER_OFF)
+        val controller = controller(grayscale)
+        moveTo(at("22:30"))
+        controller.update()
+        grayscale.writable = false
+        grayscale.values = USER_OFF
+        controller.endNow()
+        assertNull(controller.stillOn.value)
+    }
+
+    @Test
+    fun valuesTheUserNeverHadAreRestoredAsNotSet() = runBlocking {
+        val notSet = GrayscaleValues(enabled = null, mode = null)
+        val grayscale = FakeGrayscale(notSet)
+        val controller = controller(grayscale)
+        moveTo(at("22:30"))
+        controller.update()
+        controller.restore()
+        assertEquals(notSet, grayscale.values)
+    }
+
+    @Test
+    fun theFirstPassRunsAsSoonAsTheLoopStarts() = runTest {
+        val controller = controller(FakeGrayscale(USER_OFF))
+        moveTo(at("22:30"))
+        val loop = launch { controller.runWhile { true } }
+        runCurrent()
+        assertEquals(listOf(DisplayState.WIND_DOWN), dnd.applied)
+        loop.cancel()
     }
 }

@@ -28,6 +28,9 @@ import com.example.wellness_phone.ui.onboarding.PermissionKind
 import com.example.wellness_phone.ui.theme.ExtendedTheme
 import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
+import com.example.wellness_phone.winddown.StillOn
+import com.example.wellness_phone.winddown.stillOnAction
+import com.example.wellness_phone.winddown.stillOnBody
 import java.time.DayOfWeek
 import java.time.LocalTime
 
@@ -44,7 +47,8 @@ data class ProfileState(
     val weeklyCheckInDone: Boolean,
     val chosenApps: List<String>,
     val grantedPermissions: Set<PermissionKind>,
-    val canGrayScreen: Boolean,
+    val windDownReach: WindDownReach,
+    val stillOn: StillOn?,
     val versionName: String,
 )
 
@@ -52,6 +56,7 @@ class ProfileActions(
     val onSwitch: (Feature, Boolean) -> Unit,
     val onOpen: (ProfilePage) -> Unit,
     val onOpenPermission: (PermissionKind) -> Unit,
+    val onFixStillOn: (StillOn) -> Unit,
     val onDeleteAll: () -> Unit,
 )
 
@@ -104,11 +109,25 @@ private fun SectionDivider() {
 private fun WindDownSection(state: ProfileState, actions: ProfileActions) {
     val time = state.windDownTime.format(CLOCK_TIME_FORMAT)
     ProfileSection(stringResource(R.string.profile_wind_down_title), stringResource(R.string.profile_wind_down_time, time)) {
-        FeatureSwitches(state.settings, WIND_DOWN_FEATURES, actions.onSwitch)
-        val grayWanted = WIND_DOWN_FEATURES.any { state.settings.isOn(it) }
-        if (grayWanted && !state.canGrayScreen) {
-            GrayScreenNotice { actions.onOpenPermission(PermissionKind.DO_NOT_DISTURB) }
+        FeatureSwitches(state.settings, WIND_DOWN_FEATURES, actions.onSwitch) { feature ->
+            if (feature == Feature.WIND_DOWN) state.windDownReach.description else feature.description
         }
+        WindDownNotice(state, actions)
+    }
+}
+
+// Something left on comes first: it is what the user sees on the phone right now.
+@Composable
+private fun WindDownNotice(state: ProfileState, actions: ProfileActions) {
+    val stillOn = state.stillOn
+    if (stillOn != null) {
+        FixNotice(stringResource(stillOnBody(stillOn)), stringResource(stillOnAction(stillOn))) { actions.onFixStillOn(stillOn) }
+        return
+    }
+    val settings = state.settings
+    val missing = missingAccessNotice(state.windDownReach, settings.windDownEnabled, settings.riskyGrayscaleEnabled) ?: return
+    FixNotice(stringResource(missing), stringResource(R.string.profile_gray_fix)) {
+        actions.onOpenPermission(PermissionKind.DO_NOT_DISTURB)
     }
 }
 
@@ -208,10 +227,11 @@ private fun ProfileScreenPreview() {
                 weeklyCheckInDone = false,
                 chosenApps = listOf("Video", "Photos", "Chat"),
                 grantedPermissions = setOf(PermissionKind.USAGE_ACCESS),
-                canGrayScreen = false,
+                windDownReach = WindDownReach.NOTHING,
+                stillOn = null,
                 versionName = "1.0",
             ),
-            actions = ProfileActions({ _, _ -> }, {}, {}, {}),
+            actions = ProfileActions({ _, _ -> }, {}, {}, {}, {}),
         )
     }
 }

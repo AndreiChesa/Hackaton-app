@@ -104,16 +104,16 @@ private fun PermissionState(granted: Boolean) {
     )
 }
 
-/** Shown under the wind-down switches when this phone cannot turn the screen gray; offers the one fix. */
+/** Shown under the wind-down switches when something does not work as switched on; offers the one fix. */
 @Composable
-fun GrayScreenNotice(onFix: () -> Unit) {
+fun FixNotice(text: String, fixLabel: String, onFix: () -> Unit) {
     Column(Modifier.padding(horizontal = PROFILE_INSET)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.Top) {
             Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(INFO_ICON_SIZE))
-            Text(stringResource(R.string.profile_gray_unavailable), style = MaterialTheme.typography.bodyMedium)
+            Text(text, style = MaterialTheme.typography.bodyMedium)
         }
         TextButton(onClick = onFix, modifier = Modifier.padding(start = INFO_ICON_SIZE)) {
-            Text(stringResource(R.string.profile_gray_fix))
+            Text(fixLabel)
         }
     }
 }
