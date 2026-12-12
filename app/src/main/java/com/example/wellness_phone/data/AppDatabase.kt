@@ -16,6 +16,9 @@ abstract class AppDatabase : RoomDatabase() {
         private const val DATABASE_NAME = "foreground.db"
 
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME).build()
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
+                // Replace with real migrations before the first release.
+                .fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
     }
 }
