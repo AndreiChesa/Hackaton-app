@@ -19,6 +19,7 @@ import com.example.wellness_phone.AppContainer
 import com.example.wellness_phone.MainActivity
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
+import com.example.wellness_phone.nudge.NudgeLauncher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 // Issue #6 asks for one to two seconds, so the nudge (A7) sees a newly opened app quickly.
 private const val POLL_INTERVAL_MS = 1_500L
@@ -87,7 +89,13 @@ class UsageMonitorService : Service() {
         val now = container.clock.instant()
         recorder.catchUpTo(now)
         container.reportForegroundPackage(recorder.openPackage)
+        showNudgeIfRisky(recorder.openPackage, now)
         recorder.deleteOldEventsOncePerDay(now)
+    }
+
+    private suspend fun showNudgeIfRisky(foregroundPackage: String?, now: Instant) {
+        val nudge = container.nudgeDetector.check(foregroundPackage, now) ?: return
+        NudgeLauncher.show(this, nudge)
     }
 
     private suspend fun closeOpenApp() {

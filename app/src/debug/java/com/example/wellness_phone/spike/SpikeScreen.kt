@@ -166,6 +166,11 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
             MonitorStarter.stop(context)
             onRefresh()
         }
+        Text("Test nudge: needs the monitor and overlay permission. Switch to any app within 10 s.")
+        SpikeButton("Test nudge in 10 s") {
+            fireTestNudgeSoon(context)
+            lastResult = "Test nudge scheduled"
+        }
         if (lastResult.isNotEmpty()) Text(lastResult)
     }
 }
