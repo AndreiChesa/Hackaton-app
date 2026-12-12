@@ -11,6 +11,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Grayscale fallback (#10): granted once over adb for the demo, skipped quietly otherwise. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:name=".WellnessApp"
@@ -32,6 +37,10 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Configuration activity of the wind-down Do Not Disturb rules (#10). -->
+            <intent-filter>
+                <action android:name="android.app.action.AUTOMATIC_ZEN_RULE" />
             </intent-filter>
         </activity>
 
@@ -55,6 +64,10 @@
 
         <receiver
             android:name=".headsup.NotNowReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".winddown.WindDownEndReceiver"
             android:exported="false" />
 
         <receiver
