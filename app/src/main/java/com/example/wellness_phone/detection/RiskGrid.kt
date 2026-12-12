@@ -10,6 +10,7 @@ import kotlin.math.pow
 
 internal const val HOURS_PER_DAY = 24
 internal const val DAYS_PER_WEEK = 7
+private const val MILLIS_PER_MINUTE = 60_000.0
 
 data class HourBucket(val date: LocalDate, val hour: Int, val minutes: Double)
 
@@ -41,8 +42,6 @@ private fun addHourMinutes(
     }
 }
 
-private const val MILLIS_PER_MINUTE = 60_000.0
-
 private fun nextFullHour(time: ZonedDateTime): ZonedDateTime = time.truncatedTo(ChronoUnit.HOURS).plusHours(1)
 
 /**
@@ -54,7 +53,7 @@ fun buildRiskGrid(buckets: List<HourBucket>, observedFrom: LocalDate, today: Loc
     val firstDate = maxOf(observedFrom, today.minusDays((DetectionThresholds.GRID_WEEKS * DAYS_PER_WEEK).toLong()))
     val observedDates = generateSequence(firstDate) { it.plusDays(1) }.takeWhile { it <= lastDate }.toList()
     val weights = observedDates.associateWith { decayWeight(it, lastDate) }
-    val minutesByDateHour = buckets.associate { (it.date to it.hour) to it.minutes }
+    val minutesByDateHour = buckets.groupBy({ it.date to it.hour }, { it.minutes }).mapValues { it.value.sum() }
     val cells = mutableMapOf<Pair<DayOfWeek, Int>, Double>()
     for (day in DayOfWeek.values()) {
         val datesOfDay = observedDates.filter { it.dayOfWeek == day }

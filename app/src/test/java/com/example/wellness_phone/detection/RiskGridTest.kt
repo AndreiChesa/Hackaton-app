@@ -73,6 +73,15 @@ class RiskGridTest {
     }
 
     @Test
+    fun bucketsOfTheSameDateAndHourAddUp() {
+        val buckets = listOf(bucket(14, 20, 10.0), bucket(14, 20, 15.0))
+
+        val grid = buildRiskGrid(buckets, LocalDate.of(2026, 12, 14), today)
+
+        assertEquals(25.0, grid.minutesAt(DayOfWeek.MONDAY, 20), 1e-9)
+    }
+
+    @Test
     fun todayIsExcluded() {
         val grid = buildRiskGrid(listOf(bucket(21, 20, 50.0)), fourWeeksAgo, today)
 
