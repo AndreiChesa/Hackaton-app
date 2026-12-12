@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.monitor.MonitorStarter
+import com.example.wellness_phone.ui.profile.ProfileRoute
 import com.example.wellness_phone.ui.review.WeeklyReviewScreen
 import com.example.wellness_phone.winddown.DisplayState
 import java.time.Duration
@@ -45,9 +46,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 @Composable
 fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
     var showWeeklyReview by rememberSaveable { mutableStateOf(false) }
+    // Profile opens from here until the tabs (#37) host it.
+    var showProfile by rememberSaveable { mutableStateOf(false) }
     if (showWeeklyReview) {
         BackHandler { showWeeklyReview = false }
         WeeklyReviewScreen(onDone = { showWeeklyReview = false })
+        return
+    }
+    if (showProfile) {
+        BackHandler { showProfile = false }
+        ProfileRoute(Modifier.safeDrawingPadding())
         return
     }
     Column(
@@ -68,6 +76,9 @@ fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
         WindDownCard(refreshCount, onRefresh)
         SpikeCard("8. Weekly review (#18)", "Check-in, review and if-then plan for this week (demo clock).") {
             SpikeButton("Weekly review") { showWeeklyReview = true }
+        }
+        SpikeCard("9. Profile (#18)", "Feature switches, usual hours and the weekly check-in.") {
+            SpikeButton("Profile") { showProfile = true }
         }
     }
 }
