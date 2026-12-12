@@ -21,14 +21,11 @@
     <string name="tasks_title">Tasks</string>
     <string name="tasks_completed_count">%1$d active · %2$d completed</string>
     <string name="tasks_im_here_hint">Add your own tasks or tap any pin on the Map tab to turn a place into a task.</string>
-    <string name="tasks_fallback_notice">Offline list: the map service is currently unavailable.</string>
     <string name="tasks_view_on_map">View on map →</string>
-    <string name="tasks_show_on_map_cd">Show on map</string>
     <string name="tasks_status_active">Active</string>
-    <string name="tasks_status_in_progress">In progress</string>
     <string name="tasks_status_completed">Completed ✓</string>
     <string name="tasks_empty_title">No tasks yet</string>
-    <string name="tasks_empty_body">Add a task below or open the Map tab and tap a pin to add a place task.</string>
+    <string name="tasks_empty_body">Tap Add task above or open the Map tab and tap a pin to add a place task.</string>
     <string name="tasks_add_button">Add task</string>
     <string name="tasks_add_dialog_title">New task</string>
     <string name="tasks_add_dialog_placeholder">e.g. 20-minute walk, Read 10 pages</string>
@@ -69,7 +66,7 @@
     <string name="prefs_profile_title">Your interests</string>
     <string name="prefs_profile_subtitle">Tap to toggle, add new ones, or remove what you no longer need.</string>
     <string name="prefs_profile_primary">Save changes</string>
-    <string name="prefs_empty_list">No interests yet. Add one below.</string>
+    <string name="prefs_empty_list">No interests yet. Tap Add interest to create one.</string>
     <string name="prefs_none_active">No active interests.</string>
     <string name="prefs_one_active">1 active interest.</string>
     <string name="prefs_many_active">%1$d active interests.</string>
