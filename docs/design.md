@@ -36,7 +36,8 @@ Every text/background pair in the theme reaches at least 4.5:1 (WCAG relative lu
 ## Where dusk may appear
 
 - The pause screen when its reason is a risky hour (dusk header with a clock icon and a label).
-- The home screen header in the hour before wind-down starts (`isDuskHour`, lead in `DetectionThresholds.DUSK_HOUR_LEAD`).
+- The top of the Tasks tab (home) in the hour before wind-down starts (`DuskHourHeader`, `isDuskHour`,
+  lead in `DetectionThresholds.DUSK_HOUR_LEAD`).
 - The weekly milestone: the header of the weekly review result.
 
 Nowhere else. The dusk tone is a mood for the evening, not a health claim.

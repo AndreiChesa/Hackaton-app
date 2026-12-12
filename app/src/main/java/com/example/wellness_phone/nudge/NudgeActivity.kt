@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -76,6 +77,8 @@ private val REASON_TAGS = mapOf(
 class NudgeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Bar icons follow the system light or dark setting, like the screen below them.
+        enableEdgeToEdge()
         val nudgeId = intent.getLongExtra(EXTRA_NUDGE_ID, 0)
         val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
         val reason = intent.getStringExtra(EXTRA_REASON)?.let(FlagReason::valueOf) ?: FlagReason.OPENED

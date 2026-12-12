@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.wellness_phone.R
+import com.example.wellness_phone.ui.home.DuskHourHeader
 import com.example.wellness_phone.ui.theme.MapBackground
 import com.example.wellness_phone.ui.theme.NeonCyan
 import com.example.wellness_phone.ui.theme.NeonGreen
@@ -80,6 +81,7 @@ fun TasksScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            item { DuskHourHeader() }
             item {
                 TasksHeader(
                     state = state,
