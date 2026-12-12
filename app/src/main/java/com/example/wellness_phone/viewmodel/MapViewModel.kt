@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -80,6 +81,7 @@ class MapViewModel(
     init {
         observeTasksAndPins()
         observeDemoMode()
+        clearCheckOnNewUsageDay()
         loadQuests()
     }
 
@@ -140,6 +142,12 @@ class MapViewModel(
         val taskTitles = taskPins.map { it.title.lowercase() }.toSet()
         val remainingPlaces = places.filter { it.title.lowercase() !in taskTitles }
         return taskPins + remainingPlaces
+    }
+
+    private fun clearCheckOnNewUsageDay() {
+        viewModelScope.launch {
+            usageDayTicks.drop(1).collect { _uiState.update { it.copy(sheetStatus = null) } }
+        }
     }
 
     private fun observeDemoMode() {
@@ -248,14 +256,14 @@ class MapViewModel(
 
     fun onQuestSelected(questId: String) {
         if (_uiState.value.quests.none { it.id == questId }) {
-            _uiState.update { it.copy(selectedQuestId = null, message = MapMessage.PlaceGone) }
+            _uiState.update { it.copy(selectedQuestId = null, sheetStatus = null, message = MapMessage.PlaceGone) }
             return
         }
-        _uiState.update { it.copy(selectedQuestId = questId) }
+        _uiState.update { it.copy(selectedQuestId = questId, sheetStatus = null) }
     }
 
     fun onQuestDismissed() {
-        _uiState.update { it.copy(selectedQuestId = null) }
+        _uiState.update { it.copy(selectedQuestId = null, sheetStatus = null) }
     }
 
     fun focusOnTask(taskId: Long) {
@@ -265,6 +273,7 @@ class MapViewModel(
         _uiState.update {
             it.copy(
                 selectedQuestId = "$USER_TASK_PIN_PREFIX${task.id}",
+                sheetStatus = null,
                 cameraFocus = CameraFocus(GeoPoint(place.latitude, place.longitude), focusToken),
             )
         }
@@ -280,6 +289,7 @@ class MapViewModel(
         _uiState.update {
             it.copy(
                 selectedQuestId = quest.id,
+                sheetStatus = null,
                 cameraFocus = CameraFocus(GeoPoint(quest.latitude, quest.longitude), focusToken),
             )
         }
@@ -301,11 +311,11 @@ class MapViewModel(
     fun onLocationPermissionResult(granted: Boolean, blocked: Boolean = false) {
         val deniedMessage = if (blocked) MapMessage.LocationBlocked else MapMessage.LocationDenied
         _uiState.update {
-            it.copy(
+            val updated = it.copy(
                 locationPermission = if (granted) LocationPermissionStatus.GRANTED else LocationPermissionStatus.DENIED,
                 userLocation = if (granted) it.userLocation else null,
-                message = if (granted) it.message else deniedMessage,
             )
+            if (granted) updated else updated.withCheckOutcome(deniedMessage)
         }
         if (!granted) {
             cancelLocationWork()
@@ -332,19 +342,19 @@ class MapViewModel(
         }
         if (quest.isCompleted) return
         if (_uiState.value.locationPermission != LocationPermissionStatus.GRANTED) {
-            _uiState.update { it.copy(message = MapMessage.LocationNeeded) }
+            _uiState.update { it.withCheckOutcome(MapMessage.LocationNeeded) }
             return
         }
         if (locationRequestJob?.isActive == true) return
 
-        _uiState.update { it.copy(isCheckingLocation = true) }
+        _uiState.update { it.copy(isCheckingLocation = true, sheetStatus = null) }
         locationRequestJob = viewModelScope.launch {
             val result = locationProvider.getCurrentLocation()
             _uiState.update { it.copy(isCheckingLocation = false) }
             result.fold(
                 onSuccess = { fix -> handleImHereFix(questId, fix) },
                 onFailure = {
-                    _uiState.update { it.copy(message = MapMessage.LocationUnavailable) }
+                    _uiState.update { it.withCheckOutcome(MapMessage.LocationUnavailable) }
                 },
             )
         }
@@ -392,7 +402,7 @@ class MapViewModel(
     private fun handleImHereFix(questId: String, fix: LocationFix) {
         val error = validateFix(fix)
         if (error != null) {
-            _uiState.update { it.copy(message = error) }
+            _uiState.update { it.withCheckOutcome(error) }
             return
         }
 
@@ -407,9 +417,7 @@ class MapViewModel(
             )
         } else {
             _uiState.update {
-                it.copy(
-                    message = MapMessage.TooFar(distance, DEFAULT_QUEST_RADIUS_METERS.toInt()),
-                )
+                it.withCheckOutcome(MapMessage.TooFar(distance, DEFAULT_QUEST_RADIUS_METERS.toInt()))
             }
         }
     }
@@ -524,16 +532,19 @@ class MapViewModel(
                 _uiState.update { state ->
                     state.copy(
                         selectedQuestId = if (state.selectedQuestId == quest.id) "$USER_TASK_PIN_PREFIX$taskId" else state.selectedQuestId,
-                        message = successMessage(quest.title),
-                    )
+                    ).withCheckOutcome(successMessage(quest.title))
                 }
             } catch (_: Exception) {
-                _uiState.update { it.copy(message = MapMessage.CompletionNotSaved) }
+                _uiState.update { it.withCheckOutcome(MapMessage.CompletionNotSaved) }
             } finally {
                 completingIds -= quest.id
             }
         }
     }
+
+    // The place sheet is a window above the snackbar, so while it is open the outcome is shown inside it.
+    private fun MapUiState.withCheckOutcome(outcome: MapMessage): MapUiState =
+        if (selectedQuest != null) copy(sheetStatus = outcome) else copy(message = outcome)
 
     private fun placeOf(quest: Quest) = TaskPlace(
         name = quest.address.ifBlank { quest.title },
