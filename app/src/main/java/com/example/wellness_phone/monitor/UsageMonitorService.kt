@@ -91,6 +91,7 @@ class UsageMonitorService : Service() {
     // On an empty database the first poll backfills the last 7 days; it runs on the scope's background dispatcher.
     private suspend fun poll() {
         val now = container.clock.instant()
+        if (isTimeTravelling()) return
         recorder.catchUpTo(now)
         container.reportForegroundPackage(recorder.openPackage)
         showNudgeIfRisky(recorder.openPackage, now)
@@ -102,7 +103,11 @@ class UsageMonitorService : Service() {
         NudgeLauncher.show(this, nudge)
     }
 
+    // Demo time travel pauses live tracking; the first poll back on real time catches up from the last stored event.
+    private fun isTimeTravelling(): Boolean = container.demoMode.isTimeTravelling.value
+
     private suspend fun closeOpenApp() {
+        if (isTimeTravelling()) return
         recorder.closeOpenAppAt(container.clock.instant())
         container.reportForegroundPackage(null)
     }
