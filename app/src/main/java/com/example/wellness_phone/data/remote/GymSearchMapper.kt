@@ -1,5 +1,6 @@
 package com.example.wellness_phone.data.remote
 
+import com.example.wellness_phone.data.model.PlaceCategory
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.util.isValidCoordinate
 
@@ -29,6 +30,7 @@ internal fun SearchResultDto.toGymQuest(): Quest? {
         address = formatGymAddress(address),
         latitude = lat,
         longitude = lon,
+        category = PlaceCategory.SPORT,
     )
 }
 

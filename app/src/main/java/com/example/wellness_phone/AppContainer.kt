@@ -18,6 +18,7 @@ import com.example.wellness_phone.data.location.LocationProvider
 import com.example.wellness_phone.data.location.PlatformLocationProvider
 import com.example.wellness_phone.data.remote.AzureMapsSearchClient
 import com.example.wellness_phone.data.repository.GymQuestRepository
+import com.example.wellness_phone.data.repository.PlacesRepository
 import com.example.wellness_phone.data.repository.PreferencesRepository
 import com.example.wellness_phone.data.repository.QuestRepository
 import com.example.wellness_phone.data.repository.SettingsPreferencesRepository
@@ -60,8 +61,12 @@ class AppContainer(private val context: Context) {
     val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
     val learnedRiskyWindows: LearnedRiskyWindows by lazy { LearnedRiskyWindows(usageRepository, settingsRepository, clock) }
 
-    val questRepository: QuestRepository by lazy {
-        GymQuestRepository(AzureMapsSearchClient(BuildConfig.AZURE_MAPS_KEY))
+    private val azureMapsSearchClient: AzureMapsSearchClient by lazy { AzureMapsSearchClient(BuildConfig.AZURE_MAPS_KEY) }
+
+    val questRepository: QuestRepository by lazy { GymQuestRepository(azureMapsSearchClient) }
+
+    val placesRepository: PlacesRepository by lazy {
+        PlacesRepository(azureMapsSearchClient, apiCacheRepository, settingsRepository, clock)
     }
 
     val locationProvider: LocationProvider by lazy { PlatformLocationProvider(context) }
