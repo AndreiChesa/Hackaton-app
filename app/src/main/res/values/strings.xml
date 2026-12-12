@@ -5,7 +5,7 @@
     <string name="monitor_notification_text">Your usage data stays on your phone.</string>
     <string name="nudge_channel_name">Pause screen</string>
     <string name="nudge_title">A short pause?</string>
-    <string name="nudge_task">%1$s (%2$d min)</string>
+    <string name="nudge_task">Instead: %1$s, %2$d min</string>
     <string name="nudge_close_app">Close app</string>
     <string name="nudge_open_anyway">Open anyway</string>
     <string name="nudge_open_anyway_countdown">Open anyway (%1$d s)</string>
