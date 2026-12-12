@@ -34,6 +34,12 @@ data class OnboardingUiState(
     val finishing: Boolean = false,
     val finishProblem: FinishProblem? = null,
 ) {
+    // After the dialog was refused twice Android stops showing it (no rationale either); only settings can help then.
+    fun notificationPromptBlocked(canShowRationale: Boolean): Boolean =
+        PermissionKind.NOTIFICATIONS in requestedPermissions &&
+            PermissionKind.NOTIFICATIONS !in grantedPermissions &&
+            !canShowRationale
+
     val hasRequiredChoices: Boolean get() = taggedPackages.isNotEmpty() && bedtime != null
 
     val canContinue: Boolean

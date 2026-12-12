@@ -41,6 +41,9 @@ fun settingsIntentFor(context: Context, kind: PermissionKind): Intent? = when (k
     PermissionKind.NOTIFICATIONS, PermissionKind.LOCATION -> null
 }
 
+fun appNotificationSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
 fun appDetailsIntent(context: Context): Intent =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))
 

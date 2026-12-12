@@ -1,6 +1,7 @@
 package com.example.wellness_phone.ui.onboarding
 
 import android.Manifest
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -36,6 +37,7 @@ private val PERMISSION_TEXTS = mapOf(
 @Composable
 fun PermissionsStep(state: OnboardingUiState, viewModel: OnboardingViewModel) {
     val context = LocalContext.current
+    val activity = context as Activity
     val refresh = { viewModel.onPermissionsRead(grantedPermissions(context)) }
     // Coming back from a settings screen is the only signal that a special permission changed.
     LifecycleResumeEffect(Unit) {
@@ -46,13 +48,21 @@ fun PermissionsStep(state: OnboardingUiState, viewModel: OnboardingViewModel) {
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
     val locationLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+    val requestNotifications = {
+        val canShowRationale = activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+        if (viewModel.state.value.notificationPromptBlocked(canShowRationale)) {
+            openSettingsScreen(context, appNotificationSettingsIntent(context))
+        } else {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     val request = { kind: PermissionKind ->
-        viewModel.onPermissionRequested(kind)
         when (kind) {
-            PermissionKind.NOTIFICATIONS -> notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            PermissionKind.NOTIFICATIONS -> requestNotifications()
             PermissionKind.LOCATION -> locationLauncher.launch(LOCATION_PERMISSIONS)
             else -> settingsIntentFor(context, kind)?.let { openSettingsScreen(context, it) }
         }
+        viewModel.onPermissionRequested(kind)
     }
     StepColumn(stringResource(R.string.onboarding_permissions_title), stringResource(R.string.onboarding_permissions_text)) {
         PermissionKind.entries.forEach { kind ->
@@ -112,6 +122,7 @@ private fun RestrictedHelp(shown: Boolean, onCannotEnable: () -> Unit) {
         return
     }
     val context = LocalContext.current
+    val activity = context as Activity
     Text(stringResource(R.string.restricted_help_text), style = MaterialTheme.typography.bodyMedium)
     OutlinedButton(onClick = { openSettingsScreen(context, appDetailsIntent(context)) }) {
         Text(stringResource(R.string.restricted_help_button))

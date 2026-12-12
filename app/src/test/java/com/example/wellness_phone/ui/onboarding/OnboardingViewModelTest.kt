@@ -265,6 +265,19 @@ class OnboardingViewModelTest {
         assertTrue(viewModel.state.value.restrictedHelpShown.isEmpty())
     }
 
+    @Test
+    fun notificationsOpenSettingsOnlyAfterARequestTheSystemNoLongerShows() {
+        assertFalse(viewModel.state.value.notificationPromptBlocked(canShowRationale = false))
+
+        viewModel.onPermissionRequested(PermissionKind.NOTIFICATIONS)
+        viewModel.onPermissionsRead(emptySet())
+        assertFalse(viewModel.state.value.notificationPromptBlocked(canShowRationale = true))
+        assertTrue(viewModel.state.value.notificationPromptBlocked(canShowRationale = false))
+
+        viewModel.onPermissionsRead(setOf(PermissionKind.NOTIFICATIONS))
+        assertFalse(viewModel.state.value.notificationPromptBlocked(canShowRationale = false))
+    }
+
     private fun chooseRequired() = runBlocking {
         viewModel.loadApps()
         viewModel.toggleApp(VIDEO.packageName)
