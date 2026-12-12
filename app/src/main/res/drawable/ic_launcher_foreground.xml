@@ -6,9 +6,9 @@
     android:viewportHeight="108">
     <!-- A low sun resting on the horizon, inside the 66 dp safe zone. -->
     <path
-        android:fillColor="#FBEDDF"
+        android:fillColor="#F6F2EC"
         android:pathData="M36,60A18,18 0,0 1,72 60Z" />
     <path
-        android:fillColor="#FBEDDF"
+        android:fillColor="#F6F2EC"
         android:pathData="M32,65h44a2.5,2.5 0,0 1,0 5h-44a2.5,2.5 0,0 1,0 -5z" />
 </vector>
