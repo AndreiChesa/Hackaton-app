@@ -6,11 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [UsageEventEntity::class, HourlyUsageEntity::class],
-    version = 1,
+    entities = [UsageEventEntity::class, HourlyUsageEntity::class, NotificationLogEntity::class],
+    version = 2,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun usageDao(): UsageDao
+    abstract fun notificationLogDao(): NotificationLogDao
 
     companion object {
         private const val DATABASE_NAME = "foreground.db"

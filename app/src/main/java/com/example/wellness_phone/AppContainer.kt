@@ -2,6 +2,7 @@ package com.example.wellness_phone
 
 import android.content.Context
 import com.example.wellness_phone.data.AppDatabase
+import com.example.wellness_phone.data.NotificationBudget
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,9 @@ class AppContainer(private val context: Context) {
 
     val database: AppDatabase by lazy { AppDatabase.create(context) }
     val usageRepository: UsageRepository by lazy { UsageRepository(database.usageDao()) }
+
+    // Every app notification goes through this budget (max 3 per usage day, issue #1).
+    val notificationBudget: NotificationBudget by lazy { NotificationBudget(database.notificationLogDao(), clock) }
 
     private val foregroundPackageState = MutableStateFlow<String?>(null)
 

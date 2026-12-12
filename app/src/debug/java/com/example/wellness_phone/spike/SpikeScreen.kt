@@ -30,7 +30,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import com.example.wellness_phone.appContainer
+import com.example.wellness_phone.headsup.HeadsUpScheduler
 import com.example.wellness_phone.monitor.MonitorStarter
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 @Composable
 fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
@@ -151,6 +154,7 @@ private fun ServiceCard(refreshCount: Int, onRefresh: () -> Unit) {
 @Composable
 private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var lastResult by remember { mutableStateOf("") }
     val status = remember(refreshCount) {
         "Can start: ${MonitorStarter.canStart(context)}\n" +
@@ -165,6 +169,14 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
         SpikeButton("Stop monitor") {
             MonitorStarter.stop(context)
             onRefresh()
+        }
+        SpikeButton("Test heads-up") {
+            scope.launch {
+                val container = context.appContainer
+                val shown = HeadsUpScheduler(context, container.usageRepository, container.notificationBudget, container.clock)
+                    .showNowForDebug()
+                lastResult = if (shown) "Heads-up sent" else "No risky window in the last 28 days"
+            }
         }
         if (lastResult.isNotEmpty()) Text(lastResult)
     }
