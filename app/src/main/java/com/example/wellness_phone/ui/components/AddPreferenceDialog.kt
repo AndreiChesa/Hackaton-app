@@ -49,6 +49,7 @@ fun AddPreferenceDialog(
                 value = state.name,
                 onValueChange = onNameChange,
                 singleLine = true,
+                label = { Text(stringResource(R.string.add_pref_label)) },
                 placeholder = { Text(stringResource(R.string.add_pref_placeholder)) },
                 isError = visibleError != null,
                 supportingText = {

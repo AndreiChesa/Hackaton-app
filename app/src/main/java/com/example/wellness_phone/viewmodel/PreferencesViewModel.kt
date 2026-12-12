@@ -92,6 +92,11 @@ class PreferencesViewModel(
         save(state.items)
     }
 
+    /** Leaving without saving: the list goes back to what is stored. */
+    fun onDiscardChanges() {
+        _uiState.update { state -> state.copy(items = state.savedItems ?: state.items, showSavedConfirmation = false) }
+    }
+
     fun onMessageShown() {
         _uiState.update { it.copy(message = null) }
     }

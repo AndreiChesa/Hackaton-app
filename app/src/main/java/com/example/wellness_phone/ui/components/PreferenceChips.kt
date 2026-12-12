@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,7 +33,7 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.PreferenceItem
 
 private val ChipShape = RoundedCornerShape(50)
-private val ChipHeight = 44.dp
+private val ChipMinHeight = 48.dp
 
 @Composable
 fun PreferenceChip(
@@ -51,7 +53,9 @@ fun PreferenceChip(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .height(ChipHeight)
+            // Grows with large text; the intrinsic height lets both tap areas fill the whole chip.
+            .heightIn(min = ChipMinHeight)
+            .height(IntrinsicSize.Min)
             .clip(ChipShape)
             .then(look),
     ) {
@@ -98,7 +102,7 @@ fun AddPreferenceChip(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .height(ChipHeight)
+            .heightIn(min = ChipMinHeight)
             .clip(ChipShape)
             .border(1.dp, MaterialTheme.colorScheme.outline, ChipShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
