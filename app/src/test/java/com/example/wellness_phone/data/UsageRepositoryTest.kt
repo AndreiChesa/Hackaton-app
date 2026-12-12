@@ -1,8 +1,12 @@
 package com.example.wellness_phone.data
 
 import androidx.room.Room
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,15 +44,15 @@ class UsageRepositoryTest {
         UsageEventEntity(atMillis = start.plusSeconds(secondsAfterStart).toEpochMilli(), type = type, packageName = packageName)
 
     @Test
-    fun latestEventTimeIsNullWhenEmpty() = runBlocking {
-        assertNull(repository.latestEventTime())
+    fun nextPollStartIsNullWhenEmpty() = runBlocking {
+        assertNull(repository.nextPollStart())
     }
 
     @Test
-    fun latestEventTimeIsTheNewestEvent() = runBlocking {
+    fun nextPollStartIsOneMillisecondAfterTheNewestEvent() = runBlocking {
         repository.insertEvents(listOf(event(30, "APP_FOREGROUND", "app.a"), event(10, "SCREEN_ON", null)))
 
-        assertEquals(start.plusSeconds(30), repository.latestEventTime())
+        assertEquals(start.plusSeconds(30).plusMillis(1), repository.nextPollStart())
     }
 
     @Test
@@ -110,6 +114,21 @@ class UsageRepositoryTest {
         val buckets = repository.observeHourlyUsageOn(today).first()
 
         assertEquals(listOf("2026-12-12"), buckets.map { it.date })
+    }
+
+    @Test
+    fun observeHourlyUsageOnEmitsAgainWhenAnExistingRowIsUpdated() = runBlocking {
+        repository.addMinutes(today, hour = 21, packageName = "app.a", minutes = 2.0)
+        val emissions = Channel<List<HourlyUsageEntity>>(Channel.UNLIMITED)
+        val collector = launch(Dispatchers.IO) { repository.observeHourlyUsageOn(today).collect { emissions.send(it) } }
+
+        val first = withTimeout(5_000) { emissions.receive() }
+        repository.addMinutes(today, hour = 21, packageName = "app.a", minutes = 3.0)
+        val second = withTimeout(5_000) { emissions.receive() }
+        collector.cancel()
+
+        assertEquals(listOf(2.0), first.map { it.minutes })
+        assertEquals(listOf(5.0), second.map { it.minutes })
     }
 
     @Test
