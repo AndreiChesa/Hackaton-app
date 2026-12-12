@@ -4,7 +4,8 @@ import java.time.Duration
 import java.time.LocalTime
 
 object DetectionThresholds {
-    val RISKY_SESSION_DURATION: Duration = Duration.ofMinutes(20)
+    // Issue #1: the long-session pause comes after this much use since the last "Open anyway" (or since the session began).
+    val RISKY_SESSION_DURATION: Duration = Duration.ofMinutes(15)
 
     // Gaps shorter than this (app switch or screen-off) keep a session going but do not count as time.
     val SWITCH_AWAY_TOLERANCE: Duration = Duration.ofMinutes(1)
@@ -43,7 +44,6 @@ object DetectionThresholds {
     // After "Close app" the closed app can still be reported in front for about one poll; a reopen after this pauses again.
     val CLOSING_GRACE: Duration = Duration.ofSeconds(2)
 
-    // Issue #1: "Open anyway" becomes active after this countdown, longer when a risk reason is active.
+    // Issue #1: "Open anyway" becomes active after this countdown, the same whatever the reason for the pause.
     val OPEN_ANYWAY_COUNTDOWN: Duration = Duration.ofSeconds(5)
-    val OPEN_ANYWAY_RISK_COUNTDOWN: Duration = Duration.ofSeconds(15)
 }

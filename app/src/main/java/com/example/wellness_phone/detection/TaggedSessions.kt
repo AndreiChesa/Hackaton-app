@@ -23,10 +23,12 @@ fun buildTaggedSessions(intervals: List<ForegroundInterval>, tagged: Set<String>
     return sessions
 }
 
-/** The instant this session's tagged time reached [DetectionThresholds.RISKY_SESSION_DURATION], or null. */
-fun TaggedSession.riskyAt(intervals: List<ForegroundInterval>): Instant? {
+/** The instant this session's tagged time counted from [from] reached [DetectionThresholds.RISKY_SESSION_DURATION], or null. */
+fun TaggedSession.riskyAt(intervals: List<ForegroundInterval>, from: Instant = start): Instant? {
     if (activeTime < DetectionThresholds.RISKY_SESSION_DURATION) return null
-    return intervalsInside(intervals).instantWhenTotalReaches(DetectionThresholds.RISKY_SESSION_DURATION)
+    return intervalsInside(intervals)
+        .mapNotNull { it.partFrom(from) }
+        .instantWhenTotalReaches(DetectionThresholds.RISKY_SESSION_DURATION)
 }
 
 private fun TaggedSession.continuesWith(interval: ForegroundInterval): Boolean =
@@ -37,6 +39,12 @@ private fun TaggedSession.extendedWith(interval: ForegroundInterval) = copy(
     activeTime = activeTime.plus(interval.length),
     packages = packages + interval.packageName,
 )
+
+private fun ForegroundInterval.partFrom(instant: Instant): ForegroundInterval? = when {
+    end <= instant -> null
+    start >= instant -> this
+    else -> copy(start = instant)
+}
 
 private fun ForegroundInterval.toSession() = TaggedSession(start, end, length, setOf(packageName))
 

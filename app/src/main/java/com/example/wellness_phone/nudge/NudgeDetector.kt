@@ -28,7 +28,7 @@ data class Nudge(val id: Long, val packageName: String, val reason: FlagReason, 
 // Flags from the previous usage day still count: a long session or risky window can straddle 04:00.
 private val FLAG_LOOKBACK: Duration = Duration.ofDays(1)
 
-/** Issue #9: a pause on every open of a tagged app after a minute away, and once when a session passes 20 minutes. */
+/** Issue #9: a pause on every open of a tagged app after a minute away, and after 15 minutes of use since the last "Open anyway". */
 class NudgeDetector(
     private val usage: UsageRepository,
     private val historyChanges: UsageHistoryChanges,
@@ -63,13 +63,15 @@ class NudgeDetector(
 
     private suspend fun detectionInput(settings: NudgeSettings, now: Instant): DetectionInput {
         val dayStart = usageDayStart(now, zone)
+        val flagsFrom = dayStart.minus(FLAG_LOOKBACK)
         val events = usage.eventsBetween(dayStart, now).map { it.toUsageEvent() }
         return DetectionInput(
             intervals = buildForegroundIntervals(events, now),
             tagged = settings.taggedApps,
             windDown = settings.windDown.takeIf { settings.windDownEnabled },
             riskyWindows = riskyWindows(settings.taggedApps, now),
-            existingFlags = nudges.flagsSince(dayStart.minus(FLAG_LOOKBACK)),
+            existingFlags = nudges.flagsSince(flagsFrom),
+            openedAnywayAt = nudges.lastOpenedAnywaySince(flagsFrom),
         )
     }
 
