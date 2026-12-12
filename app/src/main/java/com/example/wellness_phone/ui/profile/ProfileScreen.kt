@@ -157,6 +157,7 @@ private fun SetupSection(state: ProfileState, actions: ProfileActions) {
             supporting = { Text(stringResource(R.string.profile_interests_text)) },
             onClick = { actions.onOpen(ProfilePage.INTERESTS) },
         )
+        FeatureSwitches(state.settings, listOf(Feature.PLACES), actions.onSwitch)
     }
 }
 

@@ -46,6 +46,7 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.ui.components.DwellBanner
 import com.example.wellness_phone.ui.components.DwellModeChip
+import com.example.wellness_phone.ui.components.PlaceCategoryChips
 import com.example.wellness_phone.ui.components.QuestBottomSheet
 import com.example.wellness_phone.ui.components.QuestMap
 import com.example.wellness_phone.ui.components.RecenterButton
@@ -183,6 +184,7 @@ fun MapScreen(
             mapState = mapState,
             onQuestClick = viewModel::onQuestSelected,
             onMapLongPress = { longPressPoint = it },
+            onCameraIdle = viewModel::onMapCenterChanged,
             modifier = Modifier.fillMaxSize(),
         )
         // A strip in the theme's surface keeps the status bar icons readable over the tiles. Padding, not a fixed
@@ -206,6 +208,11 @@ fun MapScreen(
                     .align(Alignment.TopStart)
                     .fillMaxWidth(),
             ) {
+                PlaceCategoryChips(
+                    categories = state.placeCategories,
+                    hidden = state.hiddenCategories,
+                    onToggle = viewModel::onPlaceCategoryToggled,
+                )
                 if (state.showDwellTools) {
                     DwellModeChip(
                         mode = state.dwellMode,

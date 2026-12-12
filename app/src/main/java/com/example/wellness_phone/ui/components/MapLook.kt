@@ -49,6 +49,8 @@ internal object MapLook {
     // Circle radii are in dp. 11 dp gives the 22 dp pin; taps are caught 24 dp around it (a 48 dp target).
     const val PIN_RADIUS = 11f
     const val SELECTED_PIN_RADIUS = PIN_RADIUS * 1.3f
+    // Places from the map search are a size smaller than the user's own tasks (#38), so size tells them apart in gray too.
+    const val PLACE_PIN_RADIUS = PIN_RADIUS * 0.8f
     const val PIN_HALO_WIDTH = 2.5f
     const val COMPLETED_RING_WIDTH = 3f
     // The pictogram inside a pin, in dp: it leaves a ring of pin colour around it.

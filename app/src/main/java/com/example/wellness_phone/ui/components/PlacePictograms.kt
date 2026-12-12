@@ -12,6 +12,8 @@ fun PlaceCategory.pictogram(): Int = when (this) {
     PlaceCategory.PARK -> R.drawable.ic_place_park
     PlaceCategory.LIBRARY -> R.drawable.ic_place_library
     PlaceCategory.CAFE -> R.drawable.ic_place_cafe
+    PlaceCategory.MUSEUM -> R.drawable.ic_place_museum
+    PlaceCategory.CINEMA -> R.drawable.ic_place_cinema
     PlaceCategory.OWN_PIN -> R.drawable.ic_flag
     PlaceCategory.GENERIC -> R.drawable.ic_place_generic
 }

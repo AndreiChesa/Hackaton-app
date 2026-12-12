@@ -17,10 +17,13 @@ import com.example.wellness_phone.data.location.LocationFix
 import com.example.wellness_phone.data.location.LocationProvider
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
+import com.example.wellness_phone.data.model.PlaceCategory
 import com.example.wellness_phone.data.model.placeCategoryOf
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.repository.QuestRepository
+import com.example.wellness_phone.data.repository.SearchablePlaceCategories
+import com.example.wellness_phone.data.repository.roundToArea
 import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.util.DEFAULT_QUEST_RADIUS_METERS
 import com.example.wellness_phone.util.DwellMode
@@ -41,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -63,12 +67,20 @@ class MapViewModel(
     // The dwell timer chip is a stage-demo tool: it shows only while demo mode is on.
     private val demoActive: Flow<Boolean> = flowOf(false),
     private val usageDayTicks: Flow<Instant> = usageDayStarts(clock),
+    // Places near the map centre that match the user's interests (#38).
+    private val findPlaces: suspend (center: GeoPoint) -> List<Quest> = { emptyList() },
+    private val placesEnabled: Flow<Boolean> = flowOf(true),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
     private val catalogPlaces = MutableStateFlow<List<Quest>>(emptyList())
+    private val nearbyPlaces = MutableStateFlow<List<Quest>>(emptyList())
+    private val hiddenCategories = MutableStateFlow<Set<PlaceCategory>>(emptySet())
+    private var lastMapCenter: GeoPoint? = null
+    private var searchedArea: GeoPoint? = null
+    private var placesSearchJob: Job? = null
 
     private var isMapVisible = false
     private var focusToken = 0L
@@ -82,6 +94,7 @@ class MapViewModel(
 
     init {
         observeTasksAndPins()
+        observePlaceCategories()
         observeDemoMode()
         clearCheckOnNewUsageDay()
         loadQuests()
@@ -99,7 +112,7 @@ class MapViewModel(
             combine(
                 tasksRepository.observeActiveTasks(),
                 tasksRepository.observeCompletionsSince(Instant.EPOCH),
-                catalogPlaces,
+                shownPlaces(),
                 usageDayTicks,
             ) { tasks, completions, places, _ ->
                 val completedTaskIds = completedToday(completions)
@@ -121,6 +134,49 @@ class MapViewModel(
                     )
                 }
             }
+        }
+    }
+
+    // The gyms from #37 and the places near the map area; none when Places is off in Profile.
+    private fun allPlaces(): Flow<List<Quest>> =
+        combine(catalogPlaces, nearbyPlaces, placesEnabled) { gyms, nearby, enabled ->
+            if (enabled) (gyms + nearby).distinctBy { it.id } else emptyList()
+        }
+
+    // Minus the categories switched off with the chips.
+    private fun shownPlaces(): Flow<List<Quest>> =
+        combine(allPlaces(), hiddenCategories) { places, hidden -> places.filter { it.category !in hidden } }
+
+    private fun observePlaceCategories() {
+        viewModelScope.launch {
+            combine(allPlaces(), hiddenCategories) { places, hidden ->
+                places.map { it.category }.filter { it in SearchablePlaceCategories }.distinct().sorted() to hidden
+            }.collect { (available, hidden) ->
+                _uiState.update { it.copy(placeCategories = available, hiddenCategories = hidden) }
+            }
+        }
+    }
+
+    fun onPlaceCategoryToggled(category: PlaceCategory) {
+        hiddenCategories.update { if (category in it) it - category else it + category }
+    }
+
+    /** The map settled on [center]: places are searched again only for a new ~1 km area. */
+    fun onMapCenterChanged(center: GeoPoint) {
+        lastMapCenter = center
+        searchPlacesIfNewArea()
+    }
+
+    // Only while the Map is on screen, so no search runs from a hidden tab.
+    private fun searchPlacesIfNewArea() {
+        val center = lastMapCenter ?: return
+        if (!isMapVisible) return
+        val area = roundToArea(center)
+        if (area == searchedArea) return
+        searchedArea = area
+        placesSearchJob?.cancel()
+        placesSearchJob = viewModelScope.launch {
+            nearbyPlaces.value = findPlaces(center)
         }
     }
 
@@ -345,7 +401,11 @@ class MapViewModel(
         isMapVisible = visible
         if (!visible) {
             cancelLocationWork()
+            return
         }
+        // Searched again on every return to the Map (a day's searches are cached), so edited interests show at once.
+        searchedArea = null
+        searchPlacesIfNewArea()
     }
 
     /** Reads one location fix on demand and verifies the user is within 150 m of [questId]. */
@@ -582,6 +642,8 @@ class MapViewModel(
                     locationProvider = container.locationProvider,
                     clock = container.clock,
                     demoActive = container.demoMode.isDemoDataLoaded,
+                    findPlaces = container.placesRepository::placesAround,
+                    placesEnabled = container.settingsRepository.observeSettings().map { it.placesEnabled },
                 )
             }
         }

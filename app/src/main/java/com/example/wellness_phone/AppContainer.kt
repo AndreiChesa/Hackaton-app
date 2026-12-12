@@ -19,6 +19,7 @@ import com.example.wellness_phone.data.location.LocationProvider
 import com.example.wellness_phone.data.location.PlatformLocationProvider
 import com.example.wellness_phone.data.remote.AzureMapsSearchClient
 import com.example.wellness_phone.data.repository.GymQuestRepository
+import com.example.wellness_phone.data.repository.PlacesRepository
 import com.example.wellness_phone.data.repository.PreferencesRepository
 import com.example.wellness_phone.data.repository.QuestRepository
 import com.example.wellness_phone.data.repository.SettingsPreferencesRepository
@@ -62,8 +63,12 @@ class AppContainer(private val context: Context) {
     val usageHistoryChanges = UsageHistoryChanges()
     val learnedRiskyWindows: LearnedRiskyWindows by lazy { LearnedRiskyWindows(usageRepository, settingsRepository, clock) }
 
-    val questRepository: QuestRepository by lazy {
-        GymQuestRepository(AzureMapsSearchClient(BuildConfig.AZURE_MAPS_KEY))
+    private val azureMapsSearchClient: AzureMapsSearchClient by lazy { AzureMapsSearchClient(BuildConfig.AZURE_MAPS_KEY) }
+
+    val questRepository: QuestRepository by lazy { GymQuestRepository(azureMapsSearchClient) }
+
+    val placesRepository: PlacesRepository by lazy {
+        PlacesRepository(azureMapsSearchClient, apiCacheRepository, settingsRepository, clock)
     }
 
     val locationProvider: LocationProvider by lazy { PlatformLocationProvider(context) }
@@ -91,7 +96,10 @@ class AppContainer(private val context: Context) {
     val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository, streakRepository) }
     val appOpens = AppOpenTracker()
     val headsUp: HeadsUpScheduler by lazy {
-        HeadsUpScheduler(context, learnedRiskyWindows, settingsRepository, tasksRepository, notificationBudget, clock)
+        HeadsUpScheduler(
+            context, learnedRiskyWindows, settingsRepository, tasksRepository, notificationBudget, clock,
+            lastSeenPlaces = placesRepository::lastSeenPlaceNames,
+        )
     }
     val windDown: WindDownController by lazy { createWindDownController(context, this) }
     val nudgeDetector: NudgeDetector by lazy {

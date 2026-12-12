@@ -10,6 +10,7 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.PlaceCategory
 import com.example.wellness_phone.data.model.Quest
+import com.example.wellness_phone.viewmodel.USER_TASK_PIN_PREFIX
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.all
@@ -51,6 +52,7 @@ internal object QuestMapLayers {
     private const val PROP_COMPLETED = "completed"
     private const val PROP_SELECTED = "selected"
     private const val PROP_PICTOGRAM = "pictogram"
+    private const val PROP_PLACE = "place"
 
     // The images live in the style, so they are added again whenever a style is installed (a theme change recreates the map).
     fun install(style: Style, recipe: MapRecipe, context: Context) {
@@ -103,9 +105,16 @@ internal object QuestMapLayers {
     private fun addPinLayer(style: Style, recipe: MapRecipe) {
         val selected = toBool(get(PROP_SELECTED))
         val completedOnly = all(toBool(get(PROP_COMPLETED)), not(selected))
+        val placeOnly = all(toBool(get(PROP_PLACE)), not(selected))
         style.addLayer(
             CircleLayer(QUEST_PIN_LAYER, QUEST_SOURCE).withProperties(
-                circleRadius(switchCase(selected, literal(MapLook.SELECTED_PIN_RADIUS), literal(MapLook.PIN_RADIUS))),
+                circleRadius(
+                    switchCase(
+                        selected, literal(MapLook.SELECTED_PIN_RADIUS),
+                        placeOnly, literal(MapLook.PLACE_PIN_RADIUS),
+                        literal(MapLook.PIN_RADIUS),
+                    ),
+                ),
                 circleColor(pinFill(selected, completedOnly, recipe)),
                 circleStrokeWidth(switchCase(completedOnly, literal(MapLook.COMPLETED_RING_WIDTH), literal(MapLook.PIN_HALO_WIDTH))),
                 circleStrokeColor(switchCase(completedOnly, color(recipe.pin.toArgb()), color(recipe.pinHalo.toArgb()))),
@@ -116,10 +125,17 @@ internal object QuestMapLayers {
     // A done place shows a check instead of its pictogram, on top of the hollow ring: shape again, not only colour.
     private fun addPictogramLayer(style: Style) {
         val selected = toBool(get(PROP_SELECTED))
+        val placeOnly = all(toBool(get(PROP_PLACE)), not(selected))
         style.addLayer(
             SymbolLayer(PICTOGRAM_LAYER, QUEST_SOURCE).withProperties(
                 iconImage(get(PROP_PICTOGRAM)),
-                iconSize(switchCase(selected, literal(MapLook.SELECTED_PIN_RADIUS / MapLook.PIN_RADIUS), literal(1f))),
+                iconSize(
+                    switchCase(
+                        selected, literal(MapLook.SELECTED_PIN_RADIUS / MapLook.PIN_RADIUS),
+                        placeOnly, literal(MapLook.PLACE_PIN_RADIUS / MapLook.PIN_RADIUS),
+                        literal(1f),
+                    ),
+                ),
                 iconAllowOverlap(true),
                 iconIgnorePlacement(true),
             ),
@@ -133,11 +149,13 @@ internal object QuestMapLayers {
     )
 
     fun updateQuests(style: Style, quests: List<Quest>, selectedQuestId: String?) {
-        val features = quests.map { quest ->
+        // Later features draw on top, so places go first and never hide the user's own tasks.
+        val features = quests.sortedBy { it.id.startsWith(USER_TASK_PIN_PREFIX) }.map { quest ->
             Feature.fromGeometry(Point.fromLngLat(quest.longitude, quest.latitude)).apply {
                 addStringProperty(PROP_ID, quest.id)
                 addBooleanProperty(PROP_COMPLETED, quest.isCompleted)
                 addBooleanProperty(PROP_SELECTED, quest.id == selectedQuestId)
+                addBooleanProperty(PROP_PLACE, !quest.id.startsWith(USER_TASK_PIN_PREFIX))
                 addStringProperty(PROP_PICTOGRAM, pictogramImageFor(quest, selected = quest.id == selectedQuestId))
             }
         }

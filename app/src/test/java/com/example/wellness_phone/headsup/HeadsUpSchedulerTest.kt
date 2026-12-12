@@ -64,8 +64,9 @@ class HeadsUpSchedulerTest {
         database.close()
     }
 
-    private fun scheduler() = HeadsUpScheduler(
+    private fun scheduler(lastSeenPlaces: List<String> = emptyList()) = HeadsUpScheduler(
         app, LearnedRiskyWindows(UsageRepository(database.usageDao()), settings, clock), settings, tasks, budget, clock,
+        lastSeenPlaces = { lastSeenPlaces },
     )
 
     private fun turnOn() = runBlocking { settings.updateSettings { it.copy(headsUpEnabled = true) } }
@@ -147,6 +148,15 @@ class HeadsUpSchedulerTest {
 
         val expected = PLACEHOLDER_TASKS.take(2).map { it.title } + "Not now"
         assertEquals(expected, shownActionTitles())
+    }
+
+    @Test
+    fun offersPlacesFromTheLastMapVisitWhenTheUserHasNoTasks() = runBlocking {
+        turnOn()
+
+        scheduler(lastSeenPlaces = listOf("Bianco Milano", "Central Park")).checkNow()
+
+        assertEquals(listOf("Go to Bianco Milano", "Go to Central Park", "Not now"), shownActionTitles())
     }
 
     @Test

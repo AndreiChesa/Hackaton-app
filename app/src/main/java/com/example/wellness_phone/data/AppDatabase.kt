@@ -20,7 +20,7 @@ import androidx.room.RoomDatabase
         WeeklyCheckInEntity::class,
         ApiCacheEntity::class,
     ],
-    version = 3,
+    version = 4,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun usageDao(): UsageDao

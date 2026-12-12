@@ -2,6 +2,7 @@ package com.example.wellness_phone.viewmodel
 
 import com.example.wellness_phone.data.TaskPlace
 import com.example.wellness_phone.data.model.GeoPoint
+import com.example.wellness_phone.data.model.PlaceCategory
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestSource
 import com.example.wellness_phone.util.DwellMode
@@ -53,6 +54,9 @@ data class MapUiState(
     val cameraFocus: CameraFocus? = null,
     val dwellMode: DwellMode = DwellMode.REAL,
     val dwell: DwellProgress? = null,
+    /** Kinds of places on the map now, for the filter chips; the ones in [hiddenCategories] are switched off. */
+    val placeCategories: List<PlaceCategory> = emptyList(),
+    val hiddenCategories: Set<PlaceCategory> = emptySet(),
     /** One-shot snackbar message; cleared by UI via `onMessageShown()`. */
     val message: MapMessage? = null,
     /** The outcome of the last "I'm here" check, shown in the place sheet while it stays open. */

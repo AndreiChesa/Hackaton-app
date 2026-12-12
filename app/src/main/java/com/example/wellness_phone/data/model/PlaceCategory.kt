@@ -4,7 +4,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 /** What kind of place a pin is, so the map can draw a pictogram in it. Kept in memory only, never stored. */
-enum class PlaceCategory { HACKATHON, GYM, PARK, LIBRARY, CAFE, OWN_PIN, GENERIC }
+enum class PlaceCategory { HACKATHON, GYM, PARK, LIBRARY, CAFE, MUSEUM, CINEMA, OWN_PIN, GENERIC }
 
 // Whole words, checked in this order, so "Hackathon at the library" is the hackathon. English and Romanian, no diacritics.
 private val CategoryKeywords: List<Pair<PlaceCategory, Set<String>>> = listOf(
@@ -13,6 +13,8 @@ private val CategoryKeywords: List<Pair<PlaceCategory, Set<String>>> = listOf(
     PlaceCategory.PARK to setOf("park", "parks", "parc", "parcul", "garden", "gradina", "walk", "walking", "plimbare", "forest", "padure"),
     PlaceCategory.LIBRARY to setOf("library", "biblioteca", "book", "books", "carte", "carti", "read", "reading", "lectura"),
     PlaceCategory.CAFE to setOf("cafe", "coffee", "cafenea", "food", "restaurant", "bistro", "bakery", "brutarie", "brunch"),
+    PlaceCategory.MUSEUM to setOf("museum", "muzeu", "muzeul", "gallery", "galeria", "exhibition", "expozitie"),
+    PlaceCategory.CINEMA to setOf("cinema", "movie", "movies", "film", "filme"),
 )
 
 private val Word = Regex("""[\p{L}\p{N}]+""")

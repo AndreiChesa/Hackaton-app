@@ -219,7 +219,11 @@ fun leftWithoutChoosing(finishing: Boolean, changingConfigurations: Boolean, scr
 
 private suspend fun tasksNotDoneToday(container: AppContainer): List<NudgeTask> {
     val clock = container.clock
-    return activeTasksOrPlaceholders(container.tasksRepository, usageDayStart(clock.instant(), clock.zone))
+    return activeTasksOrPlaceholders(
+        container.tasksRepository,
+        usageDayStart(clock.instant(), clock.zone),
+        container.placesRepository::lastSeenPlaceNames,
+    )
 }
 
 private class PauseActions(

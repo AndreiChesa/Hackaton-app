@@ -72,7 +72,7 @@ fun QuestBottomSheet(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 PlaceTitle(quest)
-                PlaceDetails(quest.address, isUserTask)
+                PlaceDetails(quest, isUserTask)
             }
             CheckStatusLine(
                 status = checkStatus,
@@ -105,10 +105,12 @@ private fun PlaceTitle(quest: Quest) {
 
 // "Your task" is a word in the quiet line under the title, not a tinted badge.
 @Composable
-private fun PlaceDetails(address: String, isUserTask: Boolean) {
+// "Your task" for the user's own tasks, the kind of place (Café, Park, ...) for places from the map search.
+private fun PlaceDetails(quest: Quest, isUserTask: Boolean) {
+    val kindRes = if (isUserTask) R.string.quest_badge_my_task else quest.category.labelRes()
     val details = listOfNotNull(
-        stringResource(R.string.quest_badge_my_task).takeIf { isUserTask },
-        address.takeIf { it.isNotBlank() },
+        kindRes?.let { stringResource(it) },
+        quest.address.takeIf { it.isNotBlank() },
     )
     if (details.isEmpty()) return
     Text(

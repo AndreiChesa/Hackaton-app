@@ -26,6 +26,7 @@ enum class Feature(@get:StringRes val title: Int, @get:StringRes val description
     WIND_DOWN(R.string.profile_wind_down, R.string.profile_wind_down_text),
     RISKY_GRAYSCALE(R.string.profile_risky_grayscale, R.string.profile_risky_grayscale_text),
     STREAK(R.string.profile_streak, R.string.profile_streak_text),
+    PLACES(R.string.profile_places, R.string.profile_places_text),
 }
 
 // The switches the wind-down controller reads; changing one must reach the screen at once.
@@ -37,6 +38,7 @@ fun SettingsEntity.isOn(feature: Feature): Boolean = when (feature) {
     Feature.WIND_DOWN -> windDownEnabled
     Feature.RISKY_GRAYSCALE -> riskyGrayscaleEnabled
     Feature.STREAK -> streakEnabled
+    Feature.PLACES -> placesEnabled
 }
 
 fun SettingsEntity.withFeature(feature: Feature, on: Boolean): SettingsEntity = when (feature) {
@@ -45,6 +47,7 @@ fun SettingsEntity.withFeature(feature: Feature, on: Boolean): SettingsEntity = 
     Feature.WIND_DOWN -> copy(windDownEnabled = on)
     Feature.RISKY_GRAYSCALE -> copy(riskyGrayscaleEnabled = on)
     Feature.STREAK -> copy(streakEnabled = on)
+    Feature.PLACES -> copy(placesEnabled = on)
 }
 
 // Profile shows the switches grouped by the feature they belong to, so each group gets its own list.

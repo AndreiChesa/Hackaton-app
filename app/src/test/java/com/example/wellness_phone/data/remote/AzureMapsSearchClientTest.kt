@@ -116,6 +116,35 @@ class AzureMapsSearchClientTest {
     }
 
     @Test
+    fun `POI category search sends the category ids and the given centre, with the key only in the header`() = runTest {
+        enqueueJson(AzureFixtures.poiCafeJson)
+
+        val results = client().searchPoiCategory("cafe", listOf(9376002, 9376006), GeoPoint(46.77, 23.59), 1_500, 8).getOrThrow()
+
+        assertEquals(6, results.size)
+        val request = server.takeRequest()
+        val url = request.requestUrl!!
+        assertEquals("/search/poi/category/json", url.encodedPath)
+        assertEquals("1.0", url.queryParameter("api-version"))
+        assertEquals("cafe", url.queryParameter("query"))
+        assertEquals("9376002,9376006", url.queryParameter("categorySet"))
+        assertEquals("46.77", url.queryParameter("lat"))
+        assertEquals("23.59", url.queryParameter("lon"))
+        assertEquals("1500", url.queryParameter("radius"))
+        assertEquals("8", url.queryParameter("limit"))
+        assertEquals(testKey, request.getHeader("subscription-key"))
+        assertFalse(url.toString().contains(testKey))
+    }
+
+    @Test
+    fun `POI category search without a key fails without any network call`() = runTest {
+        val result = client(key = "").searchPoiCategory("park", listOf(9362008), GeoPoint(46.77, 23.59), 1_500, 8)
+
+        assertTrue(result.exceptionOrNull() is MissingApiKeyException)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
     fun `malformed JSON returns a failure instead of crashing`() = runTest {
         enqueueJson("<html>nu e JSON</html>")
 

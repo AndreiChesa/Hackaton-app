@@ -13,6 +13,7 @@ class FeatureSwitchesTest {
         windDownEnabled = false,
         riskyGrayscaleEnabled = false,
         streakEnabled = false,
+        placesEnabled = false,
     )
 
     @Test
@@ -22,11 +23,12 @@ class FeatureSwitchesTest {
         assertEquals(setOf(Feature.WIND_DOWN), switchesOn(allOff.copy(windDownEnabled = true)))
         assertEquals(setOf(Feature.RISKY_GRAYSCALE), switchesOn(allOff.copy(riskyGrayscaleEnabled = true)))
         assertEquals(setOf(Feature.STREAK), switchesOn(allOff.copy(streakEnabled = true)))
+        assertEquals(setOf(Feature.PLACES), switchesOn(allOff.copy(placesEnabled = true)))
     }
 
     @Test
     fun newInstallHasEveryFeatureOnExceptTheOptInHeadsUp() {
-        val expected = setOf(Feature.PAUSE_SCREEN, Feature.WIND_DOWN, Feature.RISKY_GRAYSCALE, Feature.STREAK)
+        val expected = setOf(Feature.PAUSE_SCREEN, Feature.WIND_DOWN, Feature.RISKY_GRAYSCALE, Feature.STREAK, Feature.PLACES)
 
         assertEquals(expected, switchesOn(SettingsEntity(installId = "test")))
     }
