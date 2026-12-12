@@ -1,5 +1,8 @@
 package com.example.wellness_phone.ui.onboarding
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,10 +105,12 @@ fun AppsStep(state: OnboardingUiState, onLoad: suspend () -> Unit, onToggle: (St
 @Composable
 private fun AppRow(app: InstalledApp, checked: Boolean, onToggle: (String) -> Unit) {
     // One toggleable row, so a screen reader reads the label and the tick together as one checkbox.
+    // The sideways drag is taken first, so a swipe across the row cancels the tap instead of ticking the app.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = APP_ROW_HEIGHT)
+            .draggable(rememberDraggableState {}, Orientation.Horizontal)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle(app.packageName) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
