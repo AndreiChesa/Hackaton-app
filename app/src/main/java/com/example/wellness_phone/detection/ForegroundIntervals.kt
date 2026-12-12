@@ -1,0 +1,62 @@
+package com.example.wellness_phone.detection
+
+import java.time.Duration
+import java.time.Instant
+
+data class ForegroundInterval(val packageName: String, val start: Instant, val end: Instant) {
+    val length: Duration get() = Duration.between(start, end)
+}
+
+fun buildForegroundIntervals(events: List<UsageEvent>, now: Instant): List<ForegroundInterval> {
+    val builder = IntervalBuilder()
+    events.sortedBy { it.at }.forEach(builder::apply)
+    builder.closeAt(now)
+    return builder.intervals
+}
+
+fun ForegroundInterval.clippedTo(from: Instant, to: Instant): ForegroundInterval? {
+    val clipped = copy(start = maxOf(start, from), end = minOf(end, to))
+    return if (clipped.end > clipped.start) clipped else null
+}
+
+/** The instant at which the summed length of these chronological intervals reaches [target]. */
+fun List<ForegroundInterval>.instantWhenTotalReaches(target: Duration): Instant? {
+    var remaining = target
+    for (interval in this) {
+        if (interval.length >= remaining) return interval.start.plus(remaining)
+        remaining = remaining.minus(interval.length)
+    }
+    return null
+}
+
+private class IntervalBuilder {
+    val intervals = mutableListOf<ForegroundInterval>()
+    private var openPackage: String? = null
+    private var openSince: Instant? = null
+
+    fun apply(event: UsageEvent) {
+        when (event.type) {
+            UsageEventType.APP_FOREGROUND -> open(event)
+            // Android delivers the next app's resume before the previous app's pause, so a late pause is ignored.
+            UsageEventType.APP_BACKGROUND -> if (event.packageName == openPackage) closeAt(event.at)
+            UsageEventType.SCREEN_OFF, UsageEventType.KEYGUARD_SHOWN -> closeAt(event.at)
+            UsageEventType.SCREEN_ON, UsageEventType.KEYGUARD_HIDDEN -> Unit
+        }
+    }
+
+    fun closeAt(end: Instant) {
+        val packageName = openPackage ?: return
+        val start = openSince ?: return
+        if (end > start) intervals += ForegroundInterval(packageName, start, end)
+        openPackage = null
+        openSince = null
+    }
+
+    private fun open(event: UsageEvent) {
+        val packageName = event.packageName ?: return
+        if (packageName == openPackage) return
+        closeAt(event.at)
+        openPackage = packageName
+        openSince = event.at
+    }
+}
