@@ -1,7 +1,8 @@
-# Design: warm sand and sage, with a dusk hour
+# Design: warm peach and clay, with a dusk hour
 
-A wellbeing app should feel warm, calm and reassuring, and never crowded. Warm sand (light) or cocoa (dark) surfaces,
-one calm sage accent for actions, and a muted rose-clay "dusk" tone only at a few chosen moments.
+A wellbeing app should feel warm, calm and reassuring, and never crowded. Peach-tinted sand (light) or cocoa (dark) surfaces,
+one baked-clay accent for actions, and a soft mauve "dusk" tone only at a few chosen moments. Every hue sits on the
+warm side; the only green is the small "done" mark.
 The colours live in `ui/theme/Color.kt`; colours without a Material 3 role (over plan, success, dusk gradient)
 are read through `ExtendedTheme.colors`. Dynamic (wallpaper) colour is off, so a loud wallpaper cannot make the app loud.
 
@@ -23,18 +24,18 @@ Every screen should serve one of these. Everything else (map, streak, interests,
 
 | Role | Dark | Light |
 |---|---|---|
-| surface, background | `#1A1614` | `#F6EEE3` |
-| surfaceContainer / surfaceContainerHigh | `#231E1B` / `#2D2723` | `#EFE5D7` / `#E7DCCB` |
-| onSurface | `#EDE6DF` | `#2A2420` |
-| onSurfaceVariant | `#B5AAA0` | `#5E554D` |
-| primary (sage) / onPrimary | `#AFC4A6` / `#1B2A1C` | `#48634B` / `#FFFFFF` |
-| secondary (warm taupe) | `#D4C4B5` | `#6B5E53` |
-| tertiary (dusk rose-clay) | `#E0A99B` | `#91524A` |
-| over plan (honey, extended) | `#E6BE84` | `#8A5A14` |
-| success (extended) | `#B4D3A6` | `#3A6235` |
+| surface, background | `#1C1512` | `#FBEDDF` |
+| surfaceContainer / surfaceContainerHigh | `#271E19` / `#322721` | `#F5E1CF` / `#EFD8C3` |
+| onSurface | `#F1E4D9` | `#2E1F17` |
+| onSurfaceVariant | `#BCA899` | `#5F4B3E` |
+| primary (clay) / onPrimary | `#F2B594` / `#4A2310` | `#8F4A2B` / `#FFFFFF` |
+| secondary (warm brown) | `#DCC3AE` | `#6F5846` |
+| tertiary (dusk mauve) | `#E5B3CA` | `#7A4763` |
+| over plan (honey, extended) | `#E9BE7F` | `#7D5200` |
+| success (extended) | `#B4D3A6` | `#35602F` |
 | error (real failures only) | `#F2B8B5` | `#B3261E` |
 
-The light sage, rose-clay and success are a little deeper than first planned so they reach 4.5:1 on the sand containers.
+The light clay, mauve and success are deep enough to reach 4.5:1 on the sand containers; `ContrastTest` checks every pair.
 
 Dusk gradient, decorative only, vertical, drawn at 35% over the surface: `#3A2A3A` → `#B9807F` → `#E6B585`.
 
@@ -48,11 +49,11 @@ Sentence case everywhere: no all-caps labels, no middle-dot meta strings, no arr
 
 ## Rules
 
-1. **Calm everyday.** Warm surfaces, sage for the one main action on each screen; other actions are tonal, outlined
+1. **Calm everyday.** Warm surfaces, clay for the one main action on each screen; other actions are tonal, outlined
    or text buttons.
 2. **Uncrowded.** A 16/24 dp rhythm. Cards only where they group something (the streak, the task list); suggestions
    and settings are plain rows under a heading. No labels above obvious content and no counters that repeat the list.
-3. **Colour has a meaning.** Sage = act or chosen. Rose-clay = dusk moment. Honey = over your plan. Success = done.
+3. **Colour has a meaning.** Clay = act or chosen. Mauve = dusk moment. Honey = over your plan. Success = done.
    Error red = something failed (a lost permission, a failed save), never "you did something wrong".
 4. **State is never shown by colour alone.** Wind-down turns the screen grayscale and every accent becomes the same
    grey, so each state also has an icon, a label, or filled-versus-outlined.
@@ -74,10 +75,10 @@ follow the theme. Starting points to tune on a device:
 
 - Tiles: keep `microsoft.base.darkgrey` raster tiles.
 - Raster layer: `raster-saturation` -1, `raster-contrast` about -0.25, `raster-brightness-max` about 0.75,
-  `raster-opacity` 0.85, over a warm `#1A1614` background layer.
+  `raster-opacity` 0.85, over a warm `#1C1512` background layer.
 - Min zoom about 12.
-- Pin: sage `#AFC4A6` circle about 22 dp inside a 48 dp touch target, dark `#1B2A1C` halo.
-- Selected pin: 1.3× larger with an off-white `#F2EDE4` fill.
-- Completed pin: a hollow sage ring (dark fill), so done and to-do differ by shape, not only colour.
+- Pin: apricot `#F2B594` circle about 22 dp inside a 48 dp touch target, dark `#4A2310` halo.
+- Selected pin: 1.3× larger with an off-white `#FBEDDF` fill.
+- Completed pin: a hollow apricot ring (dark fill), so done and to-do differ by shape, not only colour.
 - The values live in `ui/components/MapLook.kt`.
 - No pulsing or other endless animation.

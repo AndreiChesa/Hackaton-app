@@ -5,8 +5,8 @@ import com.example.wellness_phone.data.remote.AzureMapsConfig
 import com.example.wellness_phone.ui.theme.MapCanvas
 import com.example.wellness_phone.ui.theme.MapPinSelected
 import com.example.wellness_phone.ui.theme.OnCocoaVariant
-import com.example.wellness_phone.ui.theme.OnSageDark
-import com.example.wellness_phone.ui.theme.SageDark
+import com.example.wellness_phone.ui.theme.OnClayDark
+import com.example.wellness_phone.ui.theme.ClayDark
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.PropertyFactory.rasterBrightnessMax
 import org.maplibre.android.style.layers.PropertyFactory.rasterContrast
@@ -35,8 +35,8 @@ internal object MapLook {
     const val USER_HALO_RADIUS = 16f
     const val USER_HALO_OPACITY = 0.2f
 
-    val pin = SageDark.toArgb()
-    val pinHalo = OnSageDark.toArgb()
+    val pin = ClayDark.toArgb()
+    val pinHalo = OnClayDark.toArgb()
     val selectedPin = MapPinSelected.toArgb()
     val attributionTint = OnCocoaVariant.toArgb()
 
