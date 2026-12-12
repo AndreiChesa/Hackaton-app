@@ -30,11 +30,11 @@ fun suggestionsRequest(interests: List<InterestEntity>, availableMinutes: Int): 
 
 // The one place that knows the Room check-in columns; #45's rename to the contract keys changes only this.
 fun checkInFrom(entity: WeeklyCheckInEntity): CheckIn = CheckIn(
-    feltControl = entity.answer1,
-    focus = entity.answer2,
-    nightsSleepDelayed = entity.answer3,
-    weekMood = entity.answer4,
-    offlineSatisfaction = entity.answer5,
+    feltControl = entity.feltControl,
+    focus = entity.focus,
+    nightsSleepDelayed = entity.nightsSleepDelayed,
+    weekMood = entity.weekMood,
+    offlineSatisfaction = entity.offlineSatisfaction,
 )
 
 // Monday of the usage week that contains now; a usage day runs 04:00 to 03:59.
