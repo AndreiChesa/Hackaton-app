@@ -64,10 +64,10 @@ class StreakTextTest {
     @Test
     fun progressSoFarShowsTheBestAndTotal() {
         assertEquals(
-            "Best streak: 6 weeks · 42 active days so far",
+            "Best streak: 6 weeks. 42 active days so far",
             progressSoFarText(summary(currentWeeks = 2, bestWeeks = 6, totalActiveDays = 42)),
         )
-        assertEquals("Best streak: 1 week · 1 active day so far", progressSoFarText(summary(bestWeeks = 1, totalActiveDays = 1)))
+        assertEquals("Best streak: 1 week. 1 active day so far", progressSoFarText(summary(bestWeeks = 1, totalActiveDays = 1)))
     }
 
     @Test

@@ -15,6 +15,12 @@
     <string name="nudge_reason_over_budget">Over your plan for today</string>
     <string name="nudge_reason_wind_down">Quiet evening</string>
     <string name="nudge_reason_long_session">Long session</string>
+    <string name="usual_hours_none">Your usual hours show up here after a few days</string>
+    <string name="usual_hours_weekdays">Your phone time usually stretches around %1$s on weekdays</string>
+    <string name="usual_hours_weekends">Your phone time usually stretches around %1$s at the weekend</string>
+    <string name="usual_hours_most_days">Your phone time usually stretches around %1$s most days</string>
+    <string name="usual_hours_one_day">Your phone time usually stretches around %1$s on %2$s</string>
+    <string name="usual_hours_some_days">Your phone time usually stretches around %1$s on some days</string>
     <string name="dusk_hour_header">Your quiet evening starts at %1$s</string>
 
     <!-- Bottom navigation -->
@@ -23,32 +29,30 @@
     <string name="tab_profile">Profile</string>
 
     <!-- Tasks screen -->
-    <string name="tasks_eyebrow">YOUR TASKS</string>
     <string name="tasks_title">Tasks</string>
-    <string name="tasks_completed_count">%1$d done today · %2$d to do</string>
-    <string name="tasks_im_here_hint">Add your own tasks or tap any pin on the Map tab to turn a place into a task.</string>
-    <string name="tasks_view_on_map">View on map →</string>
-    <string name="tasks_status_active">Active</string>
-    <string name="tasks_status_completed">Completed ✓</string>
+    <string name="tasks_view_on_map">View on map</string>
+    <string name="tasks_status_completed">Completed</string>
     <string name="tasks_empty_title">No tasks yet</string>
-    <string name="tasks_empty_body">Tap Add task above or open the Map tab and tap a pin to add a place task.</string>
+    <string name="tasks_empty_body">Add something you enjoy, or tap a place on the Map tab to turn it into a task.</string>
     <string name="tasks_add_button">Add task</string>
     <string name="tasks_add_dialog_title">New task</string>
     <string name="tasks_add_dialog_placeholder">e.g. 20-minute walk, Read 10 pages</string>
     <string name="tasks_add_dialog_duration">Duration (minutes)</string>
-    <string name="tasks_mark_done">Mark done</string>
     <string name="tasks_edit">Edit</string>
-    <string name="tasks_suggestions_title">SUGGESTED FOR YOU</string>
-    <string name="tasks_suggestion_details">%1$d min · %2$s</string>
+    <string name="tasks_suggestions_title">Suggested for you</string>
+    <string name="tasks_suggestion_details">%2$s (%1$d min)</string>
     <string name="tasks_suggestion_add_cd">Add %1$s to your tasks</string>
     <string name="tasks_edit_dialog_title">Edit task</string>
     <string name="tasks_save">Save</string>
-    <string name="tasks_delete_cd">Delete %1$s</string>
+    <string name="tasks_mark_done_cd">Mark %1$s done</string>
+    <string name="tasks_more_cd">More for %1$s</string>
+    <string name="tasks_delete">Delete</string>
+    <string name="tasks_meta_place">%1$s at %2$s</string>
     <string name="tasks_duration_min">%1$d min</string>
 
     <!-- Map screen & bottom sheet -->
     <string name="map_gyms_completed">place tasks done</string>
-    <string name="map_recenter">◎  My location</string>
+    <string name="map_recenter">My location</string>
     <string name="map_retry_title">Could not load places</string>
     <string name="map_retry_button">Retry</string>
     <string name="map_missing_key">The map is not configured in this build.</string>
@@ -58,23 +62,22 @@
     <string name="map_permission_not_now">Not now</string>
 
     <!-- Quest bottom sheet -->
-    <string name="quest_badge_18gym">18 GYM</string>
-    <string name="quest_badge_my_task">MY TASK</string>
+    <string name="quest_badge_18gym">18 Gym</string>
+    <string name="quest_badge_my_task">My task</string>
     <string name="quest_distance_unavailable">Tap \"I\'m here\" to check your distance</string>
     <string name="quest_distance_in_range">You are within range (%1$s)</string>
     <string name="quest_distance_away">%1$s away</string>
-    <string name="quest_completed_label">Completed ✓</string>
+    <string name="quest_completed_label">Completed</string>
     <string name="quest_im_here_button">I\'m here</string>
     <string name="quest_add_as_task_button">Add as task</string>
     <string name="quest_checking_location">Checking location…</string>
     <string name="quest_im_here_hint">Get within %1$d m and tap \"I\'m here\" to verify your visit.</string>
-    <string name="dwell_banner_header">IN PROGRESS · STAY AT THE GYM</string>
-    <string name="dwell_in_progress_sheet">In progress · stay at the gym</string>
+    <string name="dwell_banner_header">Stay at the gym to finish</string>
+    <string name="dwell_in_progress_sheet">In progress, stay at the gym</string>
     <string name="dwell_chip_cd_format">Debug timer: %1$s</string>
     <string name="dwell_chip_action_label">Toggle debug mode</string>
 
     <!-- Interests (Profile) -->
-    <string name="prefs_profile_eyebrow">PROFILE</string>
     <string name="prefs_profile_title">Your interests</string>
     <string name="prefs_profile_subtitle">Tap to toggle, add new ones, or remove what you no longer need.</string>
     <string name="prefs_profile_primary">Save changes</string>
@@ -82,7 +85,7 @@
     <string name="prefs_none_active">No active interests.</string>
     <string name="prefs_one_active">1 active interest.</string>
     <string name="prefs_many_active">%1$d active interests.</string>
-    <string name="prefs_saved_confirmation">✓  Interests saved</string>
+    <string name="prefs_saved_confirmation">Interests saved</string>
     <string name="prefs_unsaved_changes">You have unsaved changes</string>
     <string name="prefs_add_chip">Add interest</string>
     <string name="prefs_delete_cd">Delete %1$s</string>
@@ -94,8 +97,13 @@
     <string name="add_pref_error_too_long">Maximum %1$d characters.</string>
     <string name="add_pref_confirm">Add</string>
     <string name="add_pref_cancel">Cancel</string>
-    <string name="profile_features_title">Features</string>
-    <string name="profile_grid_title">When you use your chosen apps</string>
+    <string name="profile_grid_title">Your usual hours</string>
+    <string name="profile_grid_why">Knowing your usual hours lets the app step in before them, not after.</string>
+    <string name="profile_wind_down_title">Evening wind-down</string>
+    <string name="profile_wind_down_why">A gray screen is less pulling, which makes it easier to put the phone down.</string>
+    <string name="profile_wind_down_time">Starts at %1$s</string>
+    <string name="profile_pause_title">Pause screen</string>
+    <string name="profile_pause_why">A short pause before opening gives you a moment to choose.</string>
     <string name="profile_review_title">Weekly check-in</string>
     <string name="profile_review_text">Five quick questions about your week, then your weekly review and one plan for next week.</string>
     <string name="profile_review_open">Start weekly check-in</string>
@@ -107,9 +115,9 @@
     <string name="profile_interests_open">Edit your interests</string>
     <string name="profile_heads_up">Heads-up</string>
     <string name="profile_heads_up_text">A notification shortly before an hour when time on your chosen apps usually stretches out. At most one a day.</string>
-    <string name="profile_pause_screen">Pause screen</string>
-    <string name="profile_pause_screen_text">A short pause when you open a chosen app, with one of your tasks to do instead.</string>
-    <string name="profile_wind_down">Wind-down</string>
+    <string name="profile_pause_screen">Pause when you open a chosen app</string>
+    <string name="profile_pause_screen_text">Offers one of your own tasks to do instead.</string>
+    <string name="profile_wind_down">Gray, quiet evening</string>
     <string name="profile_wind_down_text">From your wind-down time through the night, the screen is gray and notifications are quiet. Calls still come through.</string>
     <string name="profile_risky_grayscale">Gray screen in your usual hours</string>
     <string name="profile_risky_grayscale_text">In the hours when phone time usually stretches out, the screen turns gray for a while. Notifications work as usual.</string>
@@ -146,7 +154,7 @@
     <string name="onboarding_tasks_text">Write down a few things you\'d like to do instead of a long session on your phone.</string>
     <string name="onboarding_task_hint">For example: a short walk</string>
     <string name="onboarding_task_duration">%1$d min</string>
-    <string name="onboarding_task_item">%1$s · %2$d min</string>
+    <string name="onboarding_task_item">%1$s (%2$d min)</string>
 
     <string name="onboarding_evening_title">Your evening</string>
     <string name="onboarding_bedtime_label">What time would you like to go to bed?</string>

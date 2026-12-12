@@ -77,7 +77,7 @@ private val REASON_TAGS = mapOf(
 class NudgeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Bar icons follow the system light or dark setting, like the screen below them.
+        // Bar icons follow the system light or dark setting, like the app's theme.
         enableEdgeToEdge()
         val nudgeId = intent.getLongExtra(EXTRA_NUDGE_ID, 0)
         val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()

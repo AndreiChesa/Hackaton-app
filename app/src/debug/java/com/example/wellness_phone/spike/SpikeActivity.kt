@@ -3,6 +3,8 @@ package com.example.wellness_phone.spike
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -15,7 +17,10 @@ class SpikeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             WellnessphoneTheme {
-                SpikeScreen(refreshCount = refreshCount, onRefresh = { refreshCount++ })
+                // The Surface gives the text the theme's content colour over the dark window background.
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    SpikeScreen(refreshCount = refreshCount, onRefresh = { refreshCount++ })
+                }
             }
         }
     }

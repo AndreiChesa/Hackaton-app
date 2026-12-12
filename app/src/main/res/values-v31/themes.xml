@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Android 12+: match the system splash screen background to the dark map theme. -->
-    <style name="Theme.Wellnessphone" parent="android:Theme.Material.NoActionBar">
+    <!-- Android 12+: the system splash screen uses the same light or dark surface as the app. -->
+    <style name="Theme.Wellnessphone" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:windowSplashScreenBackground">@color/app_background</item>
     </style>

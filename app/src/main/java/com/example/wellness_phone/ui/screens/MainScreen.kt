@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -22,15 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.wellness_phone.ui.components.NeonBottomBar
+import com.example.wellness_phone.ui.components.MainTabBar
 import com.example.wellness_phone.ui.home.DuskHourHeader
+import com.example.wellness_phone.ui.home.UsualHoursLine
 import com.example.wellness_phone.ui.profile.ProfileRoute
 import com.example.wellness_phone.ui.streak.StreakRoute
-import com.example.wellness_phone.ui.theme.MapBackground
-import com.example.wellness_phone.ui.theme.SheetBackground
 import com.example.wellness_phone.viewmodel.MainTab
 import com.example.wellness_phone.viewmodel.MainViewModel
 import com.example.wellness_phone.viewmodel.MapViewModel
@@ -72,14 +70,10 @@ fun MainScreen(
     BackHandler(enabled = mainViewModel.handlesBack) { mainViewModel.onBackPressed() }
 
     Scaffold(
-        containerColor = MapBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState) { data ->
-                Snackbar(snackbarData = data, containerColor = SheetBackground, contentColor = Color.White)
-            }
-        },
-        bottomBar = { NeonBottomBar(selectedTab = selectedTab, onTabSelected = mainViewModel::onTabSelected) },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = { MainTabBar(selectedTab = selectedTab, onTabSelected = mainViewModel::onTabSelected) },
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
@@ -97,6 +91,7 @@ fun MainScreen(
                         state = mapState,
                         header = {
                             DuskHourHeader()
+                            UsualHoursLine(onOpen = { mainViewModel.onTabSelected(MainTab.PROFILE) })
                             StreakRoute()
                         },
                         suggestions = tasksState.suggestions,

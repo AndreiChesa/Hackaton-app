@@ -26,7 +26,7 @@ fun repairText(summary: StreakSummary): String? {
 fun progressSoFarText(summary: StreakSummary): String? = when {
     summary.totalActiveDays == 0 -> null
     summary.bestWeeks == 0 -> "${activeDaysText(summary.totalActiveDays)} so far"
-    else -> "Best streak: ${weeksText(summary.bestWeeks)} · ${activeDaysText(summary.totalActiveDays)} so far"
+    else -> "Best streak: ${weeksText(summary.bestWeeks)}. ${activeDaysText(summary.totalActiveDays)} so far"
 }
 
 private fun activeDaysText(days: Int): String = if (days == 1) "1 active day" else "$days active days"

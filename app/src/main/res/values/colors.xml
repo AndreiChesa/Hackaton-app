@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="app_background">#FF0A0A12</color>
+    <!-- Warm sand surface of the light theme (ui/theme/Color.kt Sand); values-night has the cocoa one. -->
+    <color name="app_background">#FFF6EEE3</color>
 </resources>

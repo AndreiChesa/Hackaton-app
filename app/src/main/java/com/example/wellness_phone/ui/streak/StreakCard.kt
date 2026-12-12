@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,11 +23,16 @@ import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 @Composable
 fun StreakCard(summary: StreakSummary, modifier: Modifier = Modifier) {
     val weekProgress = (summary.thisWeekActiveDays.toFloat() / summary.thisWeekTarget).coerceAtMost(1f)
-    Card(modifier.fillMaxWidth()) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(streakHeadline(summary), style = MaterialTheme.typography.titleMedium)
             Text(thisWeekText(summary), style = MaterialTheme.typography.bodyLarge)
-            LinearProgressIndicator(progress = { weekProgress }, modifier = Modifier.fillMaxWidth())
+            // The default track is too close to the card colour in the light theme.
+            LinearProgressIndicator(
+                progress = { weekProgress },
+                trackColor = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.fillMaxWidth(),
+            )
             repairText(summary)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             progressSoFarText(summary)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }

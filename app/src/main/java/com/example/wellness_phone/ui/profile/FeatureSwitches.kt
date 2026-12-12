@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,10 +48,16 @@ fun SettingsEntity.withFeature(feature: Feature, on: Boolean): SettingsEntity = 
     Feature.STREAK -> copy(streakEnabled = on)
 }
 
+// Profile shows the switches grouped by the feature they belong to, so each group gets its own list.
 @Composable
-fun FeatureSwitches(settings: SettingsEntity, onSwitch: (Feature, Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun FeatureSwitches(
+    settings: SettingsEntity,
+    features: List<Feature>,
+    onSwitch: (Feature, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier) {
-        Feature.entries.forEach { feature ->
+        features.forEach { feature ->
             FeatureSwitchRow(feature, settings.isOn(feature)) { on -> onSwitch(feature, on) }
         }
     }
@@ -63,8 +74,18 @@ private fun FeatureSwitchRow(feature: Feature, on: Boolean, onChange: (Boolean) 
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(stringResource(feature.title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(feature.description), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(feature.description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Switch(checked = on, onCheckedChange = null)
+        // The check in the thumb marks "on" without relying on the track colour.
+        Switch(checked = on, onCheckedChange = null, thumbContent = if (on) { { SwitchCheck() } } else null)
     }
+}
+
+@Composable
+private fun SwitchCheck() {
+    Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize))
 }

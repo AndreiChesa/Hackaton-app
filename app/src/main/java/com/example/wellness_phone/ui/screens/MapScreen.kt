@@ -11,12 +11,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,11 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -48,11 +51,7 @@ import com.example.wellness_phone.ui.components.QuestProgressBadge
 import com.example.wellness_phone.ui.components.RecenterButton
 import com.example.wellness_phone.ui.components.RetryCard
 import com.example.wellness_phone.ui.components.rememberQuestMapState
-import com.example.wellness_phone.ui.theme.MapBackground
-import com.example.wellness_phone.ui.theme.NeonCyan
-import com.example.wellness_phone.ui.theme.NeonMagenta
-import com.example.wellness_phone.ui.theme.SheetBackground
-import com.example.wellness_phone.ui.theme.TextSecondary
+import com.example.wellness_phone.ui.theme.MapCanvas
 import com.example.wellness_phone.viewmodel.MapViewModel
 
 private val LocationPermissions = arrayOf(
@@ -151,7 +150,7 @@ fun MapScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MapBackground),
+            .background(MapCanvas),
     ) {
         QuestMap(
             quests = state.quests,
@@ -161,6 +160,13 @@ fun MapScreen(
             mapState = mapState,
             onQuestClick = viewModel::onQuestSelected,
             modifier = Modifier.fillMaxSize(),
+        )
+        // The tiles stay dark in both themes; a strip in the theme's surface keeps the status bar icons readable.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(MaterialTheme.colorScheme.surface),
         )
 
         Box(
@@ -187,20 +193,22 @@ fun MapScreen(
                 if (state.isDebugBuild && dwellQuest != null && dwell != null) {
                     DwellBanner(gymName = dwellQuest.title, progress = dwell)
                 }
-                if (mapsKey.isBlank()) {
+                // The snackbar already tells users about the built-in list; this note is for developers.
+                if (state.isDebugBuild && mapsKey.isBlank()) {
                     Text(
                         text = stringResource(R.string.map_missing_key),
-                        color = NeonMagenta,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
-                            .background(SheetBackground)
-                            .padding(8.dp),
+                            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
 
             when {
-                state.isLoading -> CircularProgressIndicator(color = NeonCyan, modifier = Modifier.align(Alignment.Center))
+                state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 state.loadFailed -> RetryCard(onRetry = viewModel::loadQuests, modifier = Modifier.align(Alignment.Center))
             }
 
@@ -246,19 +254,16 @@ private fun LocationPermissionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SheetBackground,
-        titleContentColor = Color.White,
-        textContentColor = TextSecondary,
-        title = { Text(stringResource(R.string.map_permission_rationale_title), fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.map_permission_rationale_title)) },
         text = { Text(stringResource(R.string.map_permission_rationale_body)) },
         confirmButton = {
             TextButton(onClick = onAllow) {
-                Text(stringResource(R.string.map_permission_allow), color = NeonCyan, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.map_permission_allow))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.map_permission_not_now), color = TextSecondary)
+                Text(stringResource(R.string.map_permission_not_now))
             }
         },
     )

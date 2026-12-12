@@ -1,11 +1,9 @@
 package com.example.wellness_phone
 
 import android.content.Context
-import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -47,15 +45,12 @@ private const val TAG = "MainActivity"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app is dark everywhere (map, tabs), so the system bars always use light icons.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        // Bar icons follow the system light or dark setting, like the app's theme.
+        enableEdgeToEdge()
         val settingsFlow = appContainer.settingsRepository.observeSettings()
         val onboarding = ViewModelProvider(this, OnboardingViewModel.factory(this))[OnboardingViewModel::class.java]
         setContent {
-            WellnessphoneTheme(darkTheme = true) {
+            WellnessphoneTheme {
                 val settings by settingsFlow.collectAsState(initial = null)
                 val onboardingState by onboarding.state.collectAsState()
                 // Onboarding stays on screen after it is saved while the monitor start can still be retried.

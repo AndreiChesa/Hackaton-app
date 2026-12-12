@@ -54,6 +54,10 @@ class ContrastTest {
         "inverseOnSurface/inverseSurface" to (scheme.inverseOnSurface to scheme.inverseSurface),
         "overPlan/surfaceContainer" to (extended.overPlan to scheme.surfaceContainer),
         "success/surfaceContainerHighest" to (extended.success to scheme.surfaceContainerHighest),
+        "success/surfaceContainer" to (extended.success to scheme.surfaceContainer),
+        "primary/surfaceContainer" to (scheme.primary to scheme.surfaceContainer),
+        "tertiary/surface" to (scheme.tertiary to scheme.surface),
+        "onSurfaceVariant/surfaceContainerHigh" to (scheme.onSurfaceVariant to scheme.surfaceContainerHigh),
     )
 
     private fun assertAllReadable(pairs: List<Pair<String, Pair<Color, Color>>>) {

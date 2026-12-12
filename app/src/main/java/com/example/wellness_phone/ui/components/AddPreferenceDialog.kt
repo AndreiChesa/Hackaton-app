@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -15,17 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
-import com.example.wellness_phone.ui.theme.NeonCyan
-import com.example.wellness_phone.ui.theme.NeonMagenta
-import com.example.wellness_phone.ui.theme.SheetBackground
-import com.example.wellness_phone.ui.theme.TextSecondary
 import com.example.wellness_phone.util.MAX_PREFERENCE_NAME_LENGTH
 import com.example.wellness_phone.util.PreferenceNameError
 import com.example.wellness_phone.viewmodel.AddPreferenceDialogState
@@ -48,11 +43,7 @@ fun AddPreferenceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SheetBackground,
-        titleContentColor = Color.White,
-        textContentColor = TextSecondary,
-        shape = RoundedCornerShape(24.dp),
-        title = { Text(stringResource(R.string.add_pref_title), fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.add_pref_title)) },
         text = {
             OutlinedTextField(
                 value = state.name,
@@ -69,23 +60,12 @@ fun AddPreferenceDialog(
                 ),
                 keyboardActions = KeyboardActions(onDone = { onConfirm() }),
                 shape = RoundedCornerShape(14.dp),
+                // A name that cannot be added is not a failure, so its hint is neutral rather than red.
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedContainerColor = SheetBackground,
-                    unfocusedContainerColor = SheetBackground,
-                    focusedBorderColor = NeonCyan,
-                    unfocusedBorderColor = TextSecondary.copy(alpha = 0.35f),
-                    focusedPlaceholderColor = TextSecondary.copy(alpha = 0.6f),
-                    unfocusedPlaceholderColor = TextSecondary.copy(alpha = 0.6f),
-                    focusedSupportingTextColor = TextSecondary,
-                    unfocusedSupportingTextColor = TextSecondary,
-                    errorBorderColor = NeonMagenta,
-                    errorSupportingTextColor = NeonMagenta,
-                    errorContainerColor = SheetBackground,
-                    errorTextColor = Color.White,
-                    errorCursorColor = NeonMagenta,
-                    cursorColor = NeonCyan,
+                    errorBorderColor = MaterialTheme.colorScheme.onSurface,
+                    errorSupportingTextColor = MaterialTheme.colorScheme.onSurface,
+                    errorCursorColor = MaterialTheme.colorScheme.primary,
+                    errorTrailingIconColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -94,16 +74,12 @@ fun AddPreferenceDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = state.canConfirm) {
-                Text(
-                    text = stringResource(R.string.add_pref_confirm),
-                    color = if (state.canConfirm) NeonCyan else TextSecondary.copy(alpha = 0.5f),
-                    fontWeight = FontWeight.Bold,
-                )
+                Text(stringResource(R.string.add_pref_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.add_pref_cancel), color = TextSecondary)
+                Text(stringResource(R.string.add_pref_cancel))
             }
         },
     )

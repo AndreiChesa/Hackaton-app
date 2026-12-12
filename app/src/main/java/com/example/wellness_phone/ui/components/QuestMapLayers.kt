@@ -1,20 +1,17 @@
 package com.example.wellness_phone.ui.components
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
-import com.example.wellness_phone.ui.theme.NeonCyan
-import com.example.wellness_phone.ui.theme.NeonGreen
-import com.example.wellness_phone.ui.theme.NeonMagenta
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.expressions.Expression.all
 import org.maplibre.android.style.expressions.Expression.color
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.literal
+import org.maplibre.android.style.expressions.Expression.not
 import org.maplibre.android.style.expressions.Expression.switchCase
 import org.maplibre.android.style.expressions.Expression.toBool
 import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.PropertyFactory.circleBlur
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleOpacity
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
@@ -25,16 +22,15 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
-/** MapLibre layers for the place pins and the user's position (neon style). */
+/** MapLibre layers for the place pins and the user's position. Colours and sizes come from [MapLook]. */
 internal object QuestMapLayers {
 
     const val QUEST_PIN_LAYER = "quest-pin"
-    const val QUEST_GLOW_LAYER = "quest-glow"
     const val PROP_ID = "id"
 
     private const val QUEST_SOURCE = "quests"
     private const val USER_SOURCE = "user-location"
-    private const val USER_GLOW_LAYER = "user-glow"
+    private const val USER_HALO_LAYER = "user-halo"
     private const val USER_DOT_LAYER = "user-dot"
     private const val PROP_COMPLETED = "completed"
     private const val PROP_SELECTED = "selected"
@@ -42,47 +38,48 @@ internal object QuestMapLayers {
     fun install(style: Style) {
         style.addSource(GeoJsonSource(QUEST_SOURCE))
         style.addSource(GeoJsonSource(USER_SOURCE))
-
-        val completed = toBool(get(PROP_COMPLETED))
-        val selected = toBool(get(PROP_SELECTED))
-        // Cyan for active places, dim green for completed ones.
-        val questColor = switchCase(completed, color(NeonGreen.argb), color(NeonCyan.argb))
-
         // The user's position sits below the pins so it never hides the place they are at.
+        addUserLayers(style)
+        addPinLayer(style)
+    }
+
+    private fun addUserLayers(style: Style) {
         style.addLayer(
-            CircleLayer(USER_GLOW_LAYER, USER_SOURCE).withProperties(
-                circleRadius(22f),
-                circleColor(NeonMagenta.argb),
-                circleOpacity(0.3f),
-                circleBlur(1f),
+            CircleLayer(USER_HALO_LAYER, USER_SOURCE).withProperties(
+                circleRadius(MapLook.USER_HALO_RADIUS),
+                circleColor(MapLook.selectedPin),
+                circleOpacity(MapLook.USER_HALO_OPACITY),
             ),
         )
         style.addLayer(
             CircleLayer(USER_DOT_LAYER, USER_SOURCE).withProperties(
-                circleRadius(7f),
-                circleColor(NeonMagenta.argb),
-                circleStrokeWidth(2.5f),
-                circleStrokeColor(Color.White.argb),
-            ),
-        )
-        style.addLayer(
-            CircleLayer(QUEST_GLOW_LAYER, QUEST_SOURCE).withProperties(
-                circleRadius(switchCase(selected, literal(30f), literal(20f))),
-                circleColor(questColor),
-                circleOpacity(switchCase(completed, literal(0.12f), literal(0.35f))),
-                circleBlur(0.9f),
-            ),
-        )
-        style.addLayer(
-            CircleLayer(QUEST_PIN_LAYER, QUEST_SOURCE).withProperties(
-                circleRadius(switchCase(selected, literal(11f), literal(8f))),
-                circleColor(questColor),
-                circleOpacity(switchCase(completed, literal(0.5f), literal(1f))),
-                circleStrokeWidth(2f),
-                circleStrokeColor(switchCase(selected, color(NeonMagenta.argb), color(Color.White.argb))),
+                circleRadius(MapLook.USER_DOT_RADIUS),
+                circleColor(MapLook.selectedPin),
+                circleStrokeWidth(MapLook.PIN_HALO_WIDTH),
+                circleStrokeColor(MapLook.pinHalo),
             ),
         )
     }
+
+    // Filled sage = to do, hollow sage ring = done, larger off-white = selected: the shape tells them apart in gray too.
+    private fun addPinLayer(style: Style) {
+        val selected = toBool(get(PROP_SELECTED))
+        val completedOnly = all(toBool(get(PROP_COMPLETED)), not(selected))
+        style.addLayer(
+            CircleLayer(QUEST_PIN_LAYER, QUEST_SOURCE).withProperties(
+                circleRadius(switchCase(selected, literal(MapLook.SELECTED_PIN_RADIUS), literal(MapLook.PIN_RADIUS))),
+                circleColor(pinFill(selected, completedOnly)),
+                circleStrokeWidth(switchCase(completedOnly, literal(MapLook.COMPLETED_RING_WIDTH), literal(MapLook.PIN_HALO_WIDTH))),
+                circleStrokeColor(switchCase(completedOnly, color(MapLook.pin), color(MapLook.pinHalo))),
+            ),
+        )
+    }
+
+    private fun pinFill(selected: Expression, completedOnly: Expression): Expression = switchCase(
+        selected, color(MapLook.selectedPin),
+        completedOnly, color(MapLook.pinHalo),
+        color(MapLook.pin),
+    )
 
     fun updateQuests(style: Style, quests: List<Quest>, selectedQuestId: String?) {
         val features = quests.map { quest ->
@@ -101,6 +98,4 @@ internal object QuestMapLayers {
         )
         style.getSourceAs<GeoJsonSource>(USER_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
-
-    private val Color.argb: Int get() = toArgb()
 }
