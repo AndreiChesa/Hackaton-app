@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,10 @@ import java.util.Locale
 private val MAX_HEAT_LEVEL = ProfileThresholds.HEAT_STEPS_MINUTES.size
 private const val HOURS_PER_LABEL = 6
 private val DAY_LABEL_WIDTH = 36.dp
+private val CELL_GAP = 1.dp
+// A wider dark gap inside the outline keeps a risky cell framed even when grayscale makes outline and fill alike.
+private val RISKY_OUTLINE_WIDTH = 1.5.dp
+private val RISKY_INNER_GAP = 2.dp
 private val hourFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 fun heatLevel(minutes: Double): Int = ProfileThresholds.HEAT_STEPS_MINUTES.count { minutes >= it }
@@ -88,15 +93,15 @@ private fun DayRow(day: DayOfWeek, grid: RiskGrid, risky: Set<Pair<DayOfWeek, In
 
 @Composable
 private fun HeatCell(level: Int, risky: Boolean, modifier: Modifier = Modifier) {
-    val outline = if (risky) Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary) else Modifier
-    Box(modifier.then(outline).padding(1.dp).background(heatColor(level)))
+    val outline = if (risky) Modifier.border(RISKY_OUTLINE_WIDTH, MaterialTheme.colorScheme.tertiary) else Modifier
+    val gap = if (risky) RISKY_INNER_GAP else CELL_GAP
+    Box(modifier.then(outline).padding(gap).background(heatColor(level)))
 }
 
+// One neutral-to-teal ramp: each step is also lighter, so the shades still order themselves in grayscale.
 @Composable
-private fun heatColor(level: Int): Color {
-    if (level == 0) return MaterialTheme.colorScheme.surfaceVariant
-    return MaterialTheme.colorScheme.primary.copy(alpha = level.toFloat() / MAX_HEAT_LEVEL)
-}
+private fun heatColor(level: Int): Color =
+    lerp(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.primary, level.toFloat() / MAX_HEAT_LEVEL)
 
 @Composable
 private fun HeatLegend() {

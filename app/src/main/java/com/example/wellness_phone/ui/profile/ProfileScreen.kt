@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +71,8 @@ private fun WeeklyReviewEntry(done: Boolean, onOpen: () -> Unit) {
 private fun InterestsEntry(onOpen: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.profile_interests_text), style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        // The weekly review is the screen's one main (filled) action; this one is tonal.
+        FilledTonalButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.profile_interests_open))
         }
     }

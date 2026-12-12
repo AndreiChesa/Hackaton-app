@@ -18,23 +18,17 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.PreferenceItem
-import com.example.wellness_phone.ui.theme.NeonCyan
-import com.example.wellness_phone.ui.theme.NeonMagenta
-import com.example.wellness_phone.ui.theme.SheetBackground
-import com.example.wellness_phone.ui.theme.TextSecondary
 
 private val ChipShape = RoundedCornerShape(50)
 private val ChipHeight = 44.dp
@@ -48,17 +42,18 @@ fun PreferenceChip(
     modifier: Modifier = Modifier,
 ) {
     val selected = item.isEnabled
+    // Chosen interests are filled teal with a check; the others are outlined, so the state survives gray.
+    val look = if (selected) {
+        Modifier.background(MaterialTheme.colorScheme.primaryContainer)
+    } else {
+        Modifier.border(1.dp, MaterialTheme.colorScheme.outline, ChipShape)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .height(ChipHeight)
             .clip(ChipShape)
-            .background(if (selected) NeonCyan.copy(alpha = 0.14f) else SheetBackground)
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) NeonCyan else TextSecondary.copy(alpha = 0.35f),
-                shape = ChipShape,
-            ),
+            .then(look),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -68,14 +63,13 @@ fun PreferenceChip(
                 .padding(start = 16.dp, end = 6.dp),
         ) {
             if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
             }
             Text(
                 text = item.name,
-                color = if (selected) NeonCyan else Color.White,
-                fontSize = 15.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelLarge,
             )
         }
         Box(
@@ -88,7 +82,7 @@ fun PreferenceChip(
             Icon(
                 imageVector = Icons.Filled.Close,
                 contentDescription = stringResource(R.string.prefs_delete_cd, item.name),
-                tint = TextSecondary,
+                tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -106,12 +100,13 @@ fun AddPreferenceChip(
         modifier = modifier
             .height(ChipHeight)
             .clip(ChipShape)
-            .border(1.dp, NeonMagenta.copy(alpha = if (enabled) 0.9f else 0.3f), ChipShape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, ChipShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
     ) {
-        Icon(Icons.Filled.Add, contentDescription = null, tint = NeonMagenta, modifier = Modifier.size(18.dp))
+        val tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(Icons.Filled.Add, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.prefs_add_chip), color = NeonMagenta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.prefs_add_chip), color = tint, style = MaterialTheme.typography.labelLarge)
     }
 }

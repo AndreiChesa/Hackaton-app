@@ -12,11 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -27,12 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wellness_phone.R
@@ -40,12 +37,9 @@ import com.example.wellness_phone.data.model.PreferenceItem
 import com.example.wellness_phone.ui.components.AddPreferenceChip
 import com.example.wellness_phone.ui.components.AddPreferenceDialog
 import com.example.wellness_phone.ui.components.PreferenceChip
-import com.example.wellness_phone.ui.theme.MapBackground
-import com.example.wellness_phone.ui.theme.NeonCyan
-import com.example.wellness_phone.ui.theme.NeonGreen
-import com.example.wellness_phone.ui.theme.NeonMagenta
-import com.example.wellness_phone.ui.theme.SheetBackground
-import com.example.wellness_phone.ui.theme.TextSecondary
+import com.example.wellness_phone.ui.components.StatusRow
+import com.example.wellness_phone.ui.theme.ExtendedTheme
+import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 import com.example.wellness_phone.viewmodel.PreferencesUiState
 import com.example.wellness_phone.viewmodel.PreferencesViewModel
 
@@ -80,7 +74,7 @@ fun PreferencesScreen(
                 .safeDrawingPadding()
                 .padding(bottom = 140.dp),
         ) { data ->
-            Snackbar(snackbarData = data, containerColor = SheetBackground, contentColor = Color.White)
+            Snackbar(snackbarData = data)
         }
     }
 
@@ -109,7 +103,7 @@ private fun PreferencesContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MapBackground)
+            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
@@ -119,17 +113,7 @@ private fun PreferencesContent(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(
-                text = stringResource(R.string.prefs_profile_eyebrow),
-                color = NeonMagenta,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 3.sp,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Text(stringResource(R.string.prefs_profile_title), color = Color.White, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.prefs_profile_subtitle), color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp)
-
+            PreferencesHeader()
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -144,33 +128,45 @@ private fun PreferencesContent(
                 }
                 AddPreferenceChip(enabled = state.canEdit, onClick = actions.onAdd)
             }
-
             ActiveCountLabel(state)
         }
-
-        Button(
-            onClick = actions.onSave,
-            enabled = state.canSave,
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = NeonCyan,
-                contentColor = SheetBackground,
-                disabledContainerColor = SheetBackground,
-                disabledContentColor = TextSecondary.copy(alpha = 0.6f),
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .height(54.dp),
-        ) {
-            if (state.isSaving) {
-                CircularProgressIndicator(color = SheetBackground, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
-            } else {
-                Text(stringResource(R.string.prefs_profile_primary), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
-        }
-
+        SaveButton(state, actions.onSave)
         SaveStatus(state)
+    }
+}
+
+@Composable
+private fun PreferencesHeader() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        Text(
+            text = stringResource(R.string.prefs_profile_eyebrow),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Text(stringResource(R.string.prefs_profile_title), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            stringResource(R.string.prefs_profile_subtitle),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+@Composable
+private fun SaveButton(state: PreferencesUiState, onSave: () -> Unit) {
+    Button(
+        onClick = onSave,
+        enabled = state.canSave,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .height(54.dp),
+    ) {
+        if (state.isSaving) {
+            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+        } else {
+            Text(stringResource(R.string.prefs_profile_primary))
+        }
     }
 }
 
@@ -183,33 +179,35 @@ private fun ActiveCountLabel(state: PreferencesUiState) {
         state.enabledCount == 1 -> stringResource(R.string.prefs_one_active)
         else -> stringResource(R.string.prefs_many_active, state.enabledCount)
     }
-    Text(
-        text = label,
-        color = TextSecondary.copy(alpha = 0.8f),
-        fontSize = 14.sp,
-    )
+    Text(text = label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
 private fun SaveStatus(state: PreferencesUiState) {
-    val (text, color) = when {
-        state.showSavedConfirmation -> stringResource(R.string.prefs_saved_confirmation) to NeonGreen
-        state.hasUnsavedChanges && !state.isLoading -> stringResource(R.string.prefs_unsaved_changes) to TextSecondary
-        else -> "" to TextSecondary
-    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp),
     ) {
-        Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        when {
+            state.showSavedConfirmation -> StatusRow(
+                icon = painterResource(R.drawable.ic_check_circle),
+                text = stringResource(R.string.prefs_saved_confirmation),
+                tint = ExtendedTheme.colors.success,
+            )
+            state.hasUnsavedChanges && !state.isLoading -> Text(
+                stringResource(R.string.prefs_unsaved_changes),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 
 private val PreviewActions = PreferencesActions({}, {}, {}, {})
 
-@Preview(showBackground = true, backgroundColor = 0xFF0A0A12, heightDp = 800)
+@Preview(heightDp = 800)
 @Composable
 private fun PreferencesProfilePreview() {
     val items = listOf(
@@ -217,13 +215,15 @@ private fun PreferencesProfilePreview() {
         PreferenceItem("2", "Reading"),
         PreferenceItem("3", "Boxing", isEnabled = true),
     )
-    PreferencesContent(
-        state = PreferencesUiState(
-            isLoading = false,
-            items = items,
-            savedItems = items,
-            showSavedConfirmation = true,
-        ),
-        actions = PreviewActions,
-    )
+    WellnessphoneTheme {
+        PreferencesContent(
+            state = PreferencesUiState(
+                isLoading = false,
+                items = items,
+                savedItems = items,
+                showSavedConfirmation = true,
+            ),
+            actions = PreviewActions,
+        )
+    }
 }
