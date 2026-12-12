@@ -11,9 +11,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
-private const val CHECK_INTERVAL_MS = 60_000L
+private val CHECK_INTERVAL = Duration.ofMinutes(1)
 private const val TAG = "WindDown"
 
 /** Color correction values: enabled flag and mode; null where the phone has no value, which is put back as none. */
@@ -55,6 +59,15 @@ private enum class ScreenGray { OFF, ON, LEFT_ON }
 // What the rules were last switched for; a change in either is a reason to switch them again.
 private data class RulesInput(val decision: Decision, val dndAccess: Boolean)
 
+/** The wait before the next pass: at most the interval, and never past a wind-down start or a full hour. */
+fun untilNextPass(now: Instant, windDown: LocalTime, zone: ZoneId): Duration {
+    val local = now.atZone(zone)
+    val nextHour = local.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+    val windDownToday = local.with(windDown)
+    val nextWindDown = if (windDownToday.isAfter(local)) windDownToday else windDownToday.plusDays(1)
+    return minOf(CHECK_INTERVAL, Duration.between(local, nextHour), Duration.between(local, nextWindDown))
+}
+
 /**
  * Applies the wanted display state and puts back what was there before. The Do Not Disturb part is an
  * app-owned rule, so turning it off never touches a Do Not Disturb the user switched on themselves.
@@ -80,11 +93,12 @@ class WindDownController(
     /** Something the app switched on and cannot switch off until a permission comes back. */
     val stillOn: StateFlow<StillOn?> = leftOn.asStateFlow()
 
+    // The first pass runs at once, so a start after a force-stop puts the screen back straight away.
     suspend fun runWhile(active: () -> Boolean) {
         val onFailure = logLoopFailure(TAG)
         while (active()) {
             runLoopStep(onFailure) { update() }
-            delay(CHECK_INTERVAL_MS)
+            delay(untilNextPass(clock.instant(), nudgeSettings.current().windDown, clock.zone).toMillis())
         }
     }
 

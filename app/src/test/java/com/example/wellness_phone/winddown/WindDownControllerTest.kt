@@ -5,7 +5,10 @@ import com.example.wellness_phone.detection.ZONE
 import com.example.wellness_phone.detection.at
 import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.time.MovableClock
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -313,4 +316,13 @@ class WindDownControllerTest {
         assertEquals(notSet, grayscale.values)
     }
 
+    @Test
+    fun theFirstPassRunsAsSoonAsTheLoopStarts() = runTest {
+        val controller = controller(FakeGrayscale(USER_OFF))
+        moveTo(at("22:30"))
+        val loop = launch { controller.runWhile { true } }
+        runCurrent()
+        assertEquals(listOf(DisplayState.WIND_DOWN), dnd.applied)
+        loop.cancel()
+    }
 }
