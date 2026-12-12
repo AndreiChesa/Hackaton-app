@@ -16,18 +16,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.wellness_phone.R
 import com.example.wellness_phone.ui.components.MainTabBar
 import com.example.wellness_phone.ui.home.DuskHourHeader
 import com.example.wellness_phone.ui.home.UsualHoursLine
+import com.example.wellness_phone.ui.onboarding.appDetailsIntent
+import com.example.wellness_phone.ui.onboarding.openSettingsScreen
 import com.example.wellness_phone.ui.profile.ProfileRoute
+import com.example.wellness_phone.ui.review.WeeklyCheckInPrompt
+import com.example.wellness_phone.ui.review.WithWeeklyReview
 import com.example.wellness_phone.ui.streak.StreakRoute
 import com.example.wellness_phone.viewmodel.MainTab
 import com.example.wellness_phone.viewmodel.MainViewModel
@@ -60,11 +68,19 @@ fun MainScreen(
         )
     }
 
-    LaunchedEffect(mapState.message) {
-        mapState.message?.let {
-            snackbarHostState.showSnackbar(it)
-            mapViewModel.onMessageShown()
-        }
+    // A notice about the map itself waits until the Map tab is shown.
+    val shownMessage = mapState.message?.takeIf { !it.mapOnly || selectedTab == MainTab.MAP }
+    val context = LocalContext.current
+    val settingsLabel = stringResource(R.string.map_msg_location_settings)
+    LaunchedEffect(shownMessage) {
+        val message = shownMessage ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = message.text(context.resources),
+            actionLabel = settingsLabel.takeIf { message.opensSettings },
+            withDismissAction = message.opensSettings,
+        )
+        mapViewModel.onMessageShown()
+        if (result == SnackbarResult.ActionPerformed) openSettingsScreen(context, appDetailsIntent(context))
     }
 
     BackHandler(enabled = mainViewModel.handlesBack) { mainViewModel.onBackPressed() }
@@ -87,24 +103,27 @@ fun MainScreen(
         ) { page ->
             Box(Modifier.focusOnlyWhenVisible(visible = page == selectedTab.ordinal)) {
                 when (MainTab.entries[page]) {
-                    MainTab.TASKS -> TasksScreen(
-                        state = mapState,
-                        header = {
-                            DuskHourHeader()
-                            UsualHoursLine(onOpen = { mainViewModel.onTabSelected(MainTab.PROFILE) })
-                            StreakRoute()
-                        },
-                        suggestions = tasksState.suggestions,
-                        onAddSuggestion = tasksViewModel::addSuggestion,
-                        onAddTask = mapViewModel::addUserTask,
-                        onEditTask = mapViewModel::editUserTask,
-                        onMarkDone = mapViewModel::completeUserTaskManually,
-                        onArchiveTask = mapViewModel::archiveUserTask,
-                        onOpenOnMap = { taskId ->
-                            mapViewModel.focusOnTask(taskId)
-                            mainViewModel.onTaskOpened()
-                        },
-                    )
+                    MainTab.TASKS -> WithWeeklyReview(isActive = selectedTab == MainTab.TASKS) { openReview ->
+                        TasksScreen(
+                            state = mapState,
+                            header = {
+                                DuskHourHeader()
+                                UsualHoursLine(onOpen = { mainViewModel.onTabSelected(MainTab.PROFILE) })
+                                WeeklyCheckInPrompt(onOpen = openReview)
+                                StreakRoute()
+                            },
+                            suggestions = tasksState.suggestions,
+                            onAddSuggestion = tasksViewModel::addSuggestion,
+                            onAddTask = mapViewModel::addUserTask,
+                            onEditTask = mapViewModel::editUserTask,
+                            onMarkDone = mapViewModel::completeUserTaskManually,
+                            onArchiveTask = mapViewModel::archiveUserTask,
+                            onOpenOnMap = { taskId ->
+                                mapViewModel.focusOnTask(taskId)
+                                mainViewModel.onTaskOpened()
+                            },
+                        )
+                    }
                     MainTab.MAP -> MapScreen(
                         viewModel = mapViewModel,
                         isActive = selectedTab == MainTab.MAP && pagerState.settledPage == MainTab.MAP.ordinal,

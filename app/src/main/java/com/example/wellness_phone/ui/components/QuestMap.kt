@@ -109,7 +109,7 @@ internal data class Padding(val left: Int, val top: Int, val right: Int, val bot
 @Composable
 fun rememberQuestMapState(): QuestMapState = remember { QuestMapState() }
 
-/** MapLibre map with dark Azure Maps tiles, place pins and the user's position. */
+/** MapLibre map with dark tiles (Azure Maps, or CARTO without a key), place pins and the user's position. */
 @Composable
 fun QuestMap(
     quests: List<Quest>,
@@ -144,7 +144,7 @@ fun QuestMap(
                 attributionGravity = Gravity.TOP or Gravity.END
                 setAttributionTintColor(MapLook.attributionTint)
             }
-            map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(MapLook.canvasHex))) { loaded ->
+            map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(MapLook.canvasHex, AzureMapsConfig.tileSourceFor(subscriptionKey)))) { loaded ->
                 MapLook.applyBaseLook(loaded)
                 QuestMapLayers.install(loaded)
                 style = loaded

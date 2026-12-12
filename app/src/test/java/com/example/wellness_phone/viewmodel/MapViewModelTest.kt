@@ -8,10 +8,13 @@ import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.model.QuestSource
 import com.example.wellness_phone.data.repository.ClujGymsFallback
+import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.time.MovableClock
 import com.example.wellness_phone.util.DwellMode
 import com.example.wellness_phone.util.EARTH_RADIUS_METERS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -28,6 +31,7 @@ import org.junit.Test
 import java.io.IOException
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelTest {
@@ -42,17 +46,26 @@ class MapViewModelTest {
 
     private lateinit var taskDao: FakeTaskDao
     private lateinit var locationProvider: FakeLocationProvider
+    private lateinit var usageDay: MutableStateFlow<Instant>
 
     private fun TestScope.createViewModel(
         questRepo: FakeQuestRepository = FakeQuestRepository(),
         location: FakeLocationProvider = FakeLocationProvider(),
         clock: Clock = SchedulerClock(testScheduler),
-        isDebugBuild: Boolean = false,
+        demoActive: Boolean = false,
     ): MapViewModel {
         taskDao = FakeTaskDao()
         locationProvider = location
+        usageDay = MutableStateFlow(usageDayStart(clock.instant(), clock.zone))
         val tasksRepo = TasksRepository(taskDao, clock)
-        val vm = MapViewModel(tasksRepo, questRepo, location, clock, isDebugBuild = isDebugBuild)
+        val vm = MapViewModel(
+            tasksRepo,
+            questRepo,
+            location,
+            clock,
+            demoActive = flowOf(demoActive),
+            usageDayTicks = usageDay,
+        )
         runCurrent()
         return vm
     }
@@ -124,7 +137,7 @@ class MapViewModelTest {
         runCurrent()
 
         assertTrue(vm.uiState.value.userTasks.isEmpty())
-        assertEquals("That spot can't be used. Please try another one.", vm.uiState.value.message)
+        assertEquals(MapMessage.SpotUnusable, vm.uiState.value.message)
     }
 
     @Test
@@ -141,7 +154,7 @@ class MapViewModelTest {
         assertEquals("Leg day", edited.title)
         assertEquals(240, edited.durationMinutes)
         assertEquals(task.place, edited.place)
-        assertEquals("Saved \"Leg day\".", vm.uiState.value.message)
+        assertEquals(MapMessage.TaskSaved("Leg day"), vm.uiState.value.message)
     }
 
     @Test
@@ -235,7 +248,8 @@ class MapViewModelTest {
         val vm = createViewModel(questRepo = repo)
 
         assertTrue(vm.uiState.value.loadFailed)
-        assertNotNull(vm.uiState.value.message)
+        assertEquals(MapMessage.LoadFailed, vm.uiState.value.message)
+        assertTrue(vm.uiState.value.message!!.mapOnly)
     }
 
     @Test
@@ -246,7 +260,19 @@ class MapViewModelTest {
         val vm = createViewModel(questRepo = repo)
 
         assertEquals(QuestSource.LOCAL_FALLBACK, vm.uiState.value.questSource)
-        assertNotNull(vm.uiState.value.message)
+        assertEquals(MapMessage.PlacesUnreachable, vm.uiState.value.message)
+        assertTrue(vm.uiState.value.message!!.mapOnly)
+    }
+
+    @Test
+    fun `without a map key the built-in places load silently`() = runTest {
+        val repo = FakeQuestRepository(
+            QuestCatalog(ClujGymsFallback.gyms, QuestSource.LOCAL_FALLBACK, FallbackReason.MISSING_API_KEY),
+        )
+        val vm = createViewModel(questRepo = repo)
+
+        assertEquals(ClujGymsFallback.gyms.size, vm.uiState.value.quests.size)
+        assertNull(vm.uiState.value.message)
     }
 
     @Test
@@ -275,7 +301,7 @@ class MapViewModelTest {
         assertEquals(1, locationProvider.requestCount)
         assertTrue(vm.uiState.value.userTasks.first().isCompleted)
         assertEquals(CompletionVerification.IM_HERE, taskDao.completions.value.first().verification)
-        assertTrue(vm.uiState.value.message!!.contains("completed"))
+        assertEquals(MapMessage.TaskCompleted(gheorgheni.title), vm.uiState.value.message)
     }
 
     @Test
@@ -303,7 +329,7 @@ class MapViewModelTest {
         advanceUntilIdle()
 
         assertTrue(taskDao.completions.value.isEmpty())
-        assertTrue(vm.uiState.value.message!!.contains("150 m"))
+        assertEquals(150, (vm.uiState.value.message as MapMessage.TooFar).radiusMeters)
     }
 
     @Test
@@ -316,7 +342,7 @@ class MapViewModelTest {
         advanceUntilIdle()
 
         assertTrue(taskDao.completions.value.isEmpty())
-        assertTrue(vm.uiState.value.message!!.contains("too old"))
+        assertEquals(MapMessage.FixTooOld, vm.uiState.value.message)
     }
 
     @Test
@@ -329,7 +355,7 @@ class MapViewModelTest {
         advanceUntilIdle()
 
         assertTrue(taskDao.completions.value.isEmpty())
-        assertTrue(vm.uiState.value.message!!.contains("120 m"))
+        assertEquals(MapMessage.AccuracyLow(120), vm.uiState.value.message)
     }
 
     @Test
@@ -342,7 +368,7 @@ class MapViewModelTest {
         advanceUntilIdle()
 
         assertTrue(taskDao.completions.value.isEmpty())
-        assertFalse(vm.uiState.value.message!!.contains("2147483647"))
+        assertEquals(MapMessage.AccuracyUnknown, vm.uiState.value.message)
     }
 
     @Test
@@ -353,7 +379,7 @@ class MapViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, locationProvider.requestCount)
-        assertNotNull(vm.uiState.value.message)
+        assertEquals(MapMessage.LocationNeeded, vm.uiState.value.message)
     }
 
     @Test
@@ -371,18 +397,18 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `dwell mode toggle is ignored in release builds`() = runTest {
-        val vm = createViewModel(isDebugBuild = false)
+    fun `dwell tools stay hidden and the toggle is ignored outside demo mode`() = runTest {
+        val vm = createViewModel(demoActive = false)
 
         vm.onDwellModeToggled()
 
-        assertFalse(vm.uiState.value.isDebugBuild)
+        assertFalse(vm.uiState.value.showDwellTools)
         assertEquals(DwellMode.REAL, vm.uiState.value.dwellMode)
     }
 
     @Test
     fun `debug dwell stops and clears immediately when map is hidden`() = runTest {
-        val vm = createViewModel(isDebugBuild = true)
+        val vm = createViewModel(demoActive = true)
         vm.onLocationPermissionResult(true)
         vm.onMapVisibilityChanged(true)
         vm.onDwellModeToggled() // DEMO (10s)
@@ -404,7 +430,7 @@ class MapViewModelTest {
 
     @Test
     fun `debug dwell completes after 10s when map stays visible`() = runTest {
-        val vm = createViewModel(isDebugBuild = true)
+        val vm = createViewModel(demoActive = true)
         vm.onLocationPermissionResult(true)
         vm.onMapVisibilityChanged(true)
         vm.onDwellModeToggled() // DEMO (10s)
@@ -433,5 +459,61 @@ class MapViewModelTest {
 
         vm.onCameraFocusHandled()
         assertNull(vm.uiState.value.cameraFocus)
+    }
+
+    @Test
+    fun `a refusal for good asks for Settings, a plain refusal does not`() = runTest {
+        val vm = createViewModel()
+
+        vm.onLocationPermissionResult(granted = false)
+        assertEquals(MapMessage.LocationDenied, vm.uiState.value.message)
+        assertFalse(vm.uiState.value.message!!.opensSettings)
+
+        vm.onLocationPermissionResult(granted = false, blocked = true)
+        assertEquals(MapMessage.LocationBlocked, vm.uiState.value.message)
+        assertTrue(vm.uiState.value.message!!.opensSettings)
+    }
+
+    @Test
+    fun `a double tap on mark done completes the task once`() = runTest {
+        val vm = createViewModel()
+        vm.addUserTask("Read 10 pages", 15)
+        runCurrent()
+        val taskId = vm.uiState.value.userTasks.single().id
+
+        vm.completeUserTaskManually(taskId)
+        vm.completeUserTaskManually(taskId)
+        runCurrent()
+
+        assertEquals(1, taskDao.completions.value.size)
+    }
+
+    @Test
+    fun `a double tap on add as task adds the place once`() = runTest {
+        val vm = createViewModel()
+
+        vm.addPinAsTask(gheorgheni.id)
+        vm.addPinAsTask(gheorgheni.id)
+        runCurrent()
+
+        assertEquals(1, vm.uiState.value.userTasks.size)
+    }
+
+    @Test
+    fun `done today clears when the usage day rolls over without any other change`() = runTest {
+        val movable = MovableClock(SchedulerClock(testScheduler))
+        val vm = createViewModel(clock = movable)
+        vm.addUserTask("Read 10 pages", 15)
+        runCurrent()
+        val taskId = vm.uiState.value.userTasks.single().id
+        vm.completeUserTaskManually(taskId)
+        runCurrent()
+        assertTrue(vm.uiState.value.userTasks.single().isCompleted)
+
+        movable.offset = Duration.ofDays(1)
+        usageDay.value = usageDayStart(movable.instant(), movable.zone)
+        runCurrent()
+
+        assertFalse(vm.uiState.value.userTasks.single().isCompleted)
     }
 }
