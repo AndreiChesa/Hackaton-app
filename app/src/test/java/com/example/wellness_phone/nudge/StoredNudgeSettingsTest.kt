@@ -53,4 +53,11 @@ class StoredNudgeSettingsTest {
         )
         assertEquals(expected, source.current())
     }
+
+    @Test
+    fun malformedWindDownTimeFallsBackToTheDefault() = runBlocking {
+        repository.updateSettings { it.copy(windDownTime = "not a time") }
+
+        assertEquals(DefaultNudgeSettings.current().windDown, source.current().windDown)
+    }
 }
