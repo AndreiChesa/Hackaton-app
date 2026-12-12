@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.wellness_phone.appContainer
-import com.example.wellness_phone.data.model.DefaultPreferences
 import com.example.wellness_phone.data.model.PreferenceItem
 import com.example.wellness_phone.data.repository.PreferencesRepository
 import com.example.wellness_phone.util.MAX_PREFERENCE_NAME_LENGTH
@@ -23,28 +22,27 @@ import java.util.UUID
 
 /**
  * Manages the user's interest list (toggle, add without duplicates, delete).
- * Edits stay local until Continue (onboarding) or Save changes (Profile).
+ * Edits stay local until Save changes.
  */
 class PreferencesViewModel(
     private val repository: PreferencesRepository,
-    mode: PreferencesMode = PreferencesMode.ONBOARDING,
     private val newId: () -> String = { "custom-${UUID.randomUUID()}" },
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(PreferencesUiState(mode = mode))
+    private val _uiState = MutableStateFlow(PreferencesUiState())
     val uiState: StateFlow<PreferencesUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
             repository.observePreferences()
-                .catch { emit(null) }
+                .catch { emit(emptyList()) }
                 .collect { existing ->
                     _uiState.update { current ->
                         val shouldSyncItems = current.isLoading || !current.hasUnsavedChanges
                         current.copy(
                             isLoading = false,
                             savedItems = existing,
-                            items = if (shouldSyncItems) existing ?: DefaultPreferences.items else current.items,
+                            items = if (shouldSyncItems) existing else current.items,
                         )
                     }
                 }
@@ -88,27 +86,10 @@ class PreferencesViewModel(
         _uiState.update { it.copy(addDialog = null) }
     }
 
-    fun onContinue() {
-        val state = _uiState.value
-        if (state.mode != PreferencesMode.ONBOARDING || !state.canContinue) return
-        save(state.items)
-    }
-
-    /** Saves the default list (none enabled) so onboarding does not reappear on next launch. */
-    fun onSkip() {
-        val state = _uiState.value
-        if (state.mode != PreferencesMode.ONBOARDING || !state.canEdit) return
-        save(DefaultPreferences.items)
-    }
-
     fun onSaveChanges() {
         val state = _uiState.value
-        if (state.mode != PreferencesMode.PROFILE || !state.canSave) return
+        if (!state.canSave) return
         save(state.items)
-    }
-
-    fun onDoneHandled() {
-        _uiState.update { it.copy(isDone = false) }
     }
 
     fun onMessageShown() {
@@ -126,14 +107,7 @@ class PreferencesViewModel(
             repository.savePreferences(items)
                 .onSuccess {
                     _uiState.update {
-                        val isProfile = it.mode == PreferencesMode.PROFILE
-                        it.copy(
-                            isSaving = false,
-                            items = items,
-                            savedItems = items,
-                            isDone = !isProfile,
-                            showSavedConfirmation = isProfile,
-                        )
+                        it.copy(isSaving = false, items = items, savedItems = items, showSavedConfirmation = true)
                     }
                 }
                 .onFailure {
@@ -145,9 +119,9 @@ class PreferencesViewModel(
     }
 
     companion object {
-        fun factory(mode: PreferencesMode): ViewModelProvider.Factory = viewModelFactory {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                PreferencesViewModel(checkNotNull(this[APPLICATION_KEY]).appContainer.preferencesRepository, mode)
+                PreferencesViewModel(checkNotNull(this[APPLICATION_KEY]).appContainer.preferencesRepository)
             }
         }
     }

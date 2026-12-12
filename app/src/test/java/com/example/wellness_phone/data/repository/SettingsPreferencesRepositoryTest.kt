@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,12 +37,12 @@ class SettingsPreferencesRepositoryTest {
     }
 
     @Test
-    fun `first launch emits null before onboarding_done is set`() = runTest {
-        assertNull(repository.observePreferences().first())
+    fun `first launch emits an empty list`() = runTest {
+        assertEquals(emptyList<PreferenceItem>(), repository.observePreferences().first())
     }
 
     @Test
-    fun `saved interests persist in Room and set onboarding_done`() = runTest {
+    fun `saved interests persist in Room`() = runTest {
         val items = listOf(
             PreferenceItem("1", "Boxing", isEnabled = true),
             PreferenceItem("2", "Reading", isEnabled = false),
@@ -51,15 +51,30 @@ class SettingsPreferencesRepositoryTest {
 
         assertTrue(repository.savePreferences(items).isSuccess)
 
-        val stored = repository.observePreferences().first()!!
+        val stored = repository.observePreferences().first()
         assertEquals(listOf("Boxing" to true, "Reading" to false, "Sports" to true), stored.map { it.name to it.isEnabled })
     }
 
     @Test
-    fun `saving an empty list still marks onboarding completed`() = runTest {
+    fun `saving an empty list succeeds`() = runTest {
         assertTrue(repository.savePreferences(emptyList()).isSuccess)
 
         assertEquals(emptyList<PreferenceItem>(), repository.observePreferences().first())
+    }
+
+    // Onboarding (#51) owns onboarding_done; editing interests in Profile must not change it.
+    @Test
+    fun `saving interests leaves onboarding_done untouched`() = runTest {
+        repository.savePreferences(listOf(PreferenceItem("1", "Boxing", isEnabled = true)))
+
+        assertFalse(SettingsRepository(db.settingsDao()).observeSettings().first().onboardingDone)
+    }
+
+    @Test
+    fun `saving after the database is closed returns a failure`() = runTest {
+        db.close()
+
+        assertTrue(repository.savePreferences(listOf(PreferenceItem("1", "Boxing"))).isFailure)
     }
 
     @Test
@@ -73,7 +88,7 @@ class SettingsPreferencesRepositoryTest {
 
         repository.savePreferences(listOf(PreferenceItem("3", "Yoga", isEnabled = true)))
 
-        val stored = repository.observePreferences().first()!!
+        val stored = repository.observePreferences().first()
         assertEquals(listOf("Yoga" to true), stored.map { it.name to it.isEnabled })
     }
 }

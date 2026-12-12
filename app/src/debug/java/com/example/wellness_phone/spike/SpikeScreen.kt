@@ -194,13 +194,13 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
     val scope = rememberCoroutineScope()
     var lastResult by remember { mutableStateOf("") }
     val status = remember(refreshCount) {
-        "Can start: ${MonitorStarter.canStart(context)}\n" +
+        "Can start: ${MonitorStarter.canStart(context, onboardingDone = true)}\n" +
             "Current foreground package: ${context.appContainer.currentForegroundPackage.value}"
     }
     SpikeCard("5. Usage monitor (A4)", status) {
-        Text("Stand-in until onboarding (A3) starts the monitor.")
+        Text("Onboarding starts the monitor when it finishes. These buttons start and stop it by hand.")
         SpikeButton("Start monitor") {
-            lastResult = "Started: ${MonitorStarter.startIfReady(context)}"
+            lastResult = "Started: ${MonitorStarter.startIfReady(context, onboardingDone = true)}"
             onRefresh()
         }
         SpikeButton("Stop monitor") {
@@ -233,7 +233,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
     val dataLoaded by demo.isDemoDataLoaded.collectAsState()
     val travelling by demo.isTimeTravelling.collectAsState()
     val now = remember(refreshCount, travelling) { LocalDateTime.now(container.clock).truncatedTo(ChronoUnit.MINUTES) }
-    val status = "Demo data loaded: $dataLoaded\nTime travel: $travelling (live monitor paused while on)\nClock: $now"
+    val status = "Demo data loaded: $dataLoaded\nTime travel: $travelling (recording paused, pause screen still on)\nClock: $now"
     fun runAndRefresh(action: suspend () -> String) {
         scope.launch {
             lastResult = action()
@@ -251,7 +251,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
         SpikeButton("Into the next risky window") {
             runAndRefresh { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No risky window" }
         }
-        SpikeButton("Back to real time") { runAndRefresh { demo.backToRealTime(); "Real time, monitor resumed" } }
+        SpikeButton("Back to real time") { runAndRefresh { demo.backToRealTime(); "Real time, recording resumed" } }
         Text("Triggers: heads-up now, and the pause screen for the app in front 10 s later (uses the last app the monitor saw).")
         SpikeButton("Heads-up now") {
             runAndRefresh {

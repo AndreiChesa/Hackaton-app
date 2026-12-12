@@ -38,7 +38,8 @@ class DemoMode(
 
     val isDemoDataLoaded: StateFlow<Boolean> = demoDataLoaded.asStateFlow()
 
-    // While true the live monitor is paused: system event times are real, mixing them with a moved clock drifts (#20).
+    // While true the monitor records nothing (system event times are real, mixing them with a moved clock drifts, #20)
+    // but still shows the pause screen, judged on the moved clock.
     val isTimeTravelling: StateFlow<Boolean> = timeTravelling.asStateFlow()
 
     suspend fun loadDemoData() {

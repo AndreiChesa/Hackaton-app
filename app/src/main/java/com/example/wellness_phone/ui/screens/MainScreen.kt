@@ -30,7 +30,6 @@ import com.example.wellness_phone.ui.theme.SheetBackground
 import com.example.wellness_phone.viewmodel.MainTab
 import com.example.wellness_phone.viewmodel.MainViewModel
 import com.example.wellness_phone.viewmodel.MapViewModel
-import com.example.wellness_phone.viewmodel.PreferencesMode
 
 private const val TAB_SLIDE_MS = 350
 
@@ -101,7 +100,7 @@ fun MainScreen(
                         viewModel = mapViewModel,
                         isActive = selectedTab == MainTab.MAP && pagerState.settledPage == MainTab.MAP.ordinal,
                     )
-                    MainTab.PROFILE -> PreferencesScreen(mode = PreferencesMode.PROFILE)
+                    MainTab.PROFILE -> PreferencesScreen()
                 }
             }
         }

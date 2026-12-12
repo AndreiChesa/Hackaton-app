@@ -1,6 +1,5 @@
 package com.example.wellness_phone.ui.screens
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,7 +36,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wellness_phone.R
-import com.example.wellness_phone.data.model.DefaultPreferences
 import com.example.wellness_phone.data.model.PreferenceItem
 import com.example.wellness_phone.ui.components.AddPreferenceChip
 import com.example.wellness_phone.ui.components.AddPreferenceDialog
@@ -49,28 +46,16 @@ import com.example.wellness_phone.ui.theme.NeonGreen
 import com.example.wellness_phone.ui.theme.NeonMagenta
 import com.example.wellness_phone.ui.theme.SheetBackground
 import com.example.wellness_phone.ui.theme.TextSecondary
-import com.example.wellness_phone.viewmodel.PreferencesMode
 import com.example.wellness_phone.viewmodel.PreferencesUiState
 import com.example.wellness_phone.viewmodel.PreferencesViewModel
 
 @Composable
 fun PreferencesScreen(
-    mode: PreferencesMode,
-    onDone: () -> Unit = {},
-    viewModel: PreferencesViewModel = viewModel(
-        key = "preferences-${mode.name}",
-        factory = PreferencesViewModel.factory(mode),
-    ),
+    viewModel: PreferencesViewModel = viewModel(factory = PreferencesViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(state.isDone) {
-        if (state.isDone) {
-            viewModel.onDoneHandled()
-            onDone()
-        }
-    }
     LaunchedEffect(state.message) {
         state.message?.let {
             snackbarHostState.showSnackbar(it)
@@ -85,8 +70,7 @@ fun PreferencesScreen(
                 onToggle = viewModel::onPreferenceToggled,
                 onDelete = viewModel::onPreferenceDeleted,
                 onAdd = viewModel::onAddPreferenceClicked,
-                onPrimary = if (mode == PreferencesMode.ONBOARDING) viewModel::onContinue else viewModel::onSaveChanges,
-                onSkip = viewModel::onSkip,
+                onSave = viewModel::onSaveChanges,
             ),
         )
         SnackbarHost(
@@ -114,41 +98,14 @@ private class PreferencesActions(
     val onToggle: (String) -> Unit,
     val onDelete: (String) -> Unit,
     val onAdd: () -> Unit,
-    val onPrimary: () -> Unit,
-    val onSkip: () -> Unit,
+    val onSave: () -> Unit,
 )
-
-private data class PreferencesTexts(
-    @StringRes val eyebrowRes: Int,
-    @StringRes val titleRes: Int,
-    @StringRes val subtitleRes: Int,
-    @StringRes val primaryRes: Int,
-)
-
-private val PreferencesMode.texts: PreferencesTexts
-    get() = when (this) {
-        PreferencesMode.ONBOARDING -> PreferencesTexts(
-            eyebrowRes = R.string.prefs_onboarding_eyebrow,
-            titleRes = R.string.prefs_onboarding_title,
-            subtitleRes = R.string.prefs_onboarding_subtitle,
-            primaryRes = R.string.prefs_onboarding_primary,
-        )
-        PreferencesMode.PROFILE -> PreferencesTexts(
-            eyebrowRes = R.string.prefs_profile_eyebrow,
-            titleRes = R.string.prefs_profile_title,
-            subtitleRes = R.string.prefs_profile_subtitle,
-            primaryRes = R.string.prefs_profile_primary,
-        )
-    }
 
 @Composable
 private fun PreferencesContent(
     state: PreferencesUiState,
     actions: PreferencesActions,
 ) {
-    val isOnboarding = state.mode == PreferencesMode.ONBOARDING
-    val texts = state.mode.texts
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -163,15 +120,15 @@ private fun PreferencesContent(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(
-                text = stringResource(texts.eyebrowRes),
+                text = stringResource(R.string.prefs_profile_eyebrow),
                 color = NeonMagenta,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 3.sp,
-                modifier = Modifier.padding(top = if (isOnboarding) 24.dp else 8.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
-            Text(stringResource(texts.titleRes), color = Color.White, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(texts.subtitleRes), color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp)
+            Text(stringResource(R.string.prefs_profile_title), color = Color.White, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.prefs_profile_subtitle), color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp)
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -192,8 +149,8 @@ private fun PreferencesContent(
         }
 
         Button(
-            onClick = actions.onPrimary,
-            enabled = if (isOnboarding) state.canContinue else state.canSave,
+            onClick = actions.onSave,
+            enabled = state.canSave,
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = NeonCyan,
@@ -209,23 +166,11 @@ private fun PreferencesContent(
             if (state.isSaving) {
                 CircularProgressIndicator(color = SheetBackground, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
             } else {
-                Text(stringResource(texts.primaryRes), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.prefs_profile_primary), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
 
-        if (isOnboarding) {
-            TextButton(
-                onClick = actions.onSkip,
-                enabled = state.canEdit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-            ) {
-                Text(stringResource(R.string.prefs_onboarding_skip), color = TextSecondary)
-            }
-        } else {
-            SaveStatus(state)
-        }
+        SaveStatus(state)
     }
 }
 
@@ -262,27 +207,18 @@ private fun SaveStatus(state: PreferencesUiState) {
     }
 }
 
-private val PreviewActions = PreferencesActions({}, {}, {}, {}, {})
-
-@Preview(showBackground = true, backgroundColor = 0xFF0A0A12, heightDp = 800)
-@Composable
-private fun PreferencesOnboardingPreview() {
-    PreferencesContent(
-        state = PreferencesUiState(
-            isLoading = false,
-            items = DefaultPreferences.items.map { if (it.id == "sport") it.copy(isEnabled = true) else it },
-        ),
-        actions = PreviewActions,
-    )
-}
+private val PreviewActions = PreferencesActions({}, {}, {}, {})
 
 @Preview(showBackground = true, backgroundColor = 0xFF0A0A12, heightDp = 800)
 @Composable
 private fun PreferencesProfilePreview() {
-    val items = DefaultPreferences.items + PreferenceItem("custom-box", "Boxing", isEnabled = true)
+    val items = listOf(
+        PreferenceItem("1", "Sports", isEnabled = true),
+        PreferenceItem("2", "Reading"),
+        PreferenceItem("3", "Boxing", isEnabled = true),
+    )
     PreferencesContent(
         state = PreferencesUiState(
-            mode = PreferencesMode.PROFILE,
             isLoading = false,
             items = items,
             savedItems = items,

@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.wellness_phone.MainActivity
+import com.example.wellness_phone.NotificationIds
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.detection.RiskyWindow
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val CHANNEL_ID = "heads_up"
-private const val NOTIFICATION_ID = 20
 private const val EXTRA_WINDOW_START = "window_start_millis"
 // Android shows at most three actions, so two tasks share the row with "Not now"; all tasks are listed in the text.
 private const val MAX_TASK_ACTIONS = 2
@@ -46,7 +46,7 @@ object HeadsUpNotifier {
             builder.addAction(0, title, openApp(context, i + 1))
         }
         builder.addAction(0, "Not now", notNow(context, windowStartMillis))
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
+        NotificationManagerCompat.from(context).notify(NotificationIds.HEADS_UP, builder.build())
     }
 
     private fun openApp(context: Context, requestCode: Int) = PendingIntent.getActivity(
@@ -70,7 +70,7 @@ object HeadsUpNotifier {
 class NotNowReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val start = intent.getLongExtra(EXTRA_WINDOW_START, -1L)
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        NotificationManagerCompat.from(context).cancel(NotificationIds.HEADS_UP)
         if (start < 0) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {

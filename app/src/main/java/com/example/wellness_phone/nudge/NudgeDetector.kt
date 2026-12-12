@@ -7,6 +7,7 @@ import com.example.wellness_phone.detection.DAYS_PER_WEEK
 import com.example.wellness_phone.detection.DetectionInput
 import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.FlagReason
+import com.example.wellness_phone.detection.ForegroundInterval
 import com.example.wellness_phone.detection.HourBucket
 import com.example.wellness_phone.detection.RiskFlag
 import com.example.wellness_phone.detection.RiskyWindow
@@ -56,9 +57,10 @@ class NudgeDetector(
         return Nudge(id, flag.packageName, flag.reason, reasonText(flag, input))
     }
 
-    // Logged events can lag the poll by a moment, so a plain open is flagged even before the interval shows up.
+    // Logged events can lag the poll by a moment, and during demo time travel nothing is logged at all,
+    // so the app in front counts as open now even before its interval shows up.
     private fun openFlag(input: DetectionInput, packageName: String, now: Instant): RiskFlag {
-        val reason = evaluateRisk(input, now, zone)?.reason ?: FlagReason.OPENED
+        val reason = evaluateRisk(input.withOpenNow(packageName, now), now, zone)?.reason ?: FlagReason.OPENED
         return RiskFlag(packageName, now, reason)
     }
 
@@ -115,6 +117,12 @@ class NudgeDetector(
 
     private fun liveSessionMinutes(input: DetectionInput): Long =
         buildTaggedSessions(input.intervals, input.tagged).last().activeTime.toMinutes()
+}
+
+private fun DetectionInput.withOpenNow(packageName: String, now: Instant): DetectionInput {
+    val openNow = intervals.lastOrNull { it.start <= now && now <= it.end }
+    if (openNow?.packageName == packageName) return this
+    return copy(intervals = intervals + ForegroundInterval(packageName, now, now))
 }
 
 private data class WindowsKey(val today: LocalDate, val tagged: Set<String>)

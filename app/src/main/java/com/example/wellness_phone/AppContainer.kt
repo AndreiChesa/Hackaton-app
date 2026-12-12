@@ -1,6 +1,7 @@
 package com.example.wellness_phone
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.example.wellness_phone.backend.BackendClient
 import com.example.wellness_phone.backend.BackendRequests
 import com.example.wellness_phone.data.ApiCacheRepository
@@ -67,6 +68,9 @@ class AppContainer(private val context: Context) {
     val preferencesRepository: PreferencesRepository by lazy {
         SettingsPreferencesRepository(settingsRepository)
     }
+
+    // All repository writes inside block commit together or not at all.
+    suspend fun <T> inTransaction(block: suspend () -> T): T = database.withTransaction(block)
 
     // Badge state for the UI (isDemoDataLoaded) and the monitor's pause switch (isTimeTravelling).
     val demoMode: DemoMode by lazy {
