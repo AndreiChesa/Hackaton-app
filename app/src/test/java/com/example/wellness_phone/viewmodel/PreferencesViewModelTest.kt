@@ -321,16 +321,30 @@ class PreferencesViewModelTest {
     }
 
     @Test
-    fun `everything can be deleted and an empty list saved`() = runTest {
+    fun `cannot save when no interest is enabled`() = runTest {
         val repository = FakePreferencesRepository(saved)
         val viewModel = profile(repository)
         saved.forEach { viewModel.onPreferenceDeleted(it.id) }
 
+        assertFalse(viewModel.state().canSave)
         viewModel.onSaveChanges()
         advanceUntilIdle()
 
-        assertEquals(emptyList<PreferenceItem>(), repository.saved)
+        assertEquals(0, repository.saveCount)
+        assertFalse(viewModel.state().showSavedConfirmation)
+    }
+
+    @Test
+    fun `onSavedConfirmationHandled clears the confirmation`() = runTest {
+        val viewModel = profile()
+        viewModel.onPreferenceToggled("reading")
+        viewModel.onSaveChanges()
+        advanceUntilIdle()
         assertTrue(viewModel.state().showSavedConfirmation)
+
+        viewModel.onSavedConfirmationHandled()
+
+        assertFalse(viewModel.state().showSavedConfirmation)
     }
 
     @Test

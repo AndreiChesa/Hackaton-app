@@ -82,7 +82,7 @@
     <string name="prefs_profile_subtitle">Tap to toggle, add new ones, or remove what you no longer need.</string>
     <string name="prefs_profile_primary">Save changes</string>
     <string name="prefs_empty_list">No interests yet. Tap Add interest to create one.</string>
-    <string name="prefs_none_active">No active interests.</string>
+    <string name="prefs_none_active">Choose at least one interest to save.</string>
     <string name="prefs_one_active">1 active interest.</string>
     <string name="prefs_many_active">%1$d active interests.</string>
     <string name="prefs_saved_confirmation">Interests saved</string>

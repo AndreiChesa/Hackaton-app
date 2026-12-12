@@ -70,12 +70,27 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun cannotLeaveTheAppsOrEveningStepWithoutAChoice() {
+    fun cannotFinishWithoutAnInterest() = runBlocking {
+        viewModel.loadApps()
+        viewModel.toggleApp(VIDEO.packageName)
+        viewModel.setBedtime(BEDTIME)
+
+        assertFalse(viewModel.finish())
+        assertFalse(settings.settings().onboardingDone)
+    }
+
+    @Test
+    fun cannotLeaveTheAppsInterestsOrEveningStepWithoutAChoice() {
         goTo(OnboardingStep.APPS)
         viewModel.next()
         assertEquals(OnboardingStep.APPS, viewModel.state.value.step)
 
         viewModel.toggleApp(VIDEO.packageName)
+        goTo(OnboardingStep.INTERESTS)
+        viewModel.next()
+        assertEquals(OnboardingStep.INTERESTS, viewModel.state.value.step)
+
+        viewModel.addInterest("sport")
         goTo(OnboardingStep.EVENING)
         viewModel.next()
         assertEquals(OnboardingStep.EVENING, viewModel.state.value.step)
@@ -84,6 +99,7 @@ class OnboardingViewModelTest {
     @Test
     fun permissionsStepContinuesOnceEachRowIsGrantedOrSkipped() {
         viewModel.toggleApp(VIDEO.packageName)
+        viewModel.addInterest("sport")
         viewModel.setBedtime(BEDTIME)
         goTo(OnboardingStep.PERMISSIONS)
         assertFalse(viewModel.state.value.canContinue)
@@ -281,6 +297,7 @@ class OnboardingViewModelTest {
     private fun chooseRequired() = runBlocking {
         viewModel.loadApps()
         viewModel.toggleApp(VIDEO.packageName)
+        viewModel.addInterest("sport")
         viewModel.setBedtime(BEDTIME)
     }
 

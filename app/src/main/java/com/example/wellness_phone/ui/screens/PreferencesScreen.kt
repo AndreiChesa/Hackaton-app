@@ -45,10 +45,18 @@ import com.example.wellness_phone.viewmodel.PreferencesViewModel
 
 @Composable
 fun PreferencesScreen(
+    onSaved: () -> Unit = {},
     viewModel: PreferencesViewModel = viewModel(factory = PreferencesViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.showSavedConfirmation) {
+        if (state.showSavedConfirmation) {
+            viewModel.onSavedConfirmationHandled()
+            onSaved()
+        }
+    }
 
     LaunchedEffect(state.message) {
         state.message?.let {

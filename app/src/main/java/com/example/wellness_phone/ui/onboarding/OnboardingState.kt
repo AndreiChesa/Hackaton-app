@@ -38,11 +38,12 @@ data class OnboardingUiState(
             PermissionKind.NOTIFICATIONS !in grantedPermissions &&
             !canShowRationale
 
-    val hasRequiredChoices: Boolean get() = taggedPackages.isNotEmpty() && bedtime != null
+    val hasRequiredChoices: Boolean get() = taggedPackages.isNotEmpty() && interests.isNotEmpty() && bedtime != null
 
     val canContinue: Boolean
         get() = when (step) {
             OnboardingStep.APPS -> taggedPackages.isNotEmpty()
+            OnboardingStep.INTERESTS -> interests.isNotEmpty()
             OnboardingStep.EVENING -> bedtime != null
             OnboardingStep.PERMISSIONS -> PermissionKind.entries.all { it in grantedPermissions || it in skippedPermissions }
             else -> true

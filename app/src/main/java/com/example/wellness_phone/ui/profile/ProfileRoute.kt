@@ -37,7 +37,7 @@ fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true) {
     }
     if (showInterests) {
         BackHandler(enabled = isActive) { showInterests = false }
-        PreferencesScreen()
+        PreferencesScreen(onSaved = { showInterests = false })
         return
     }
     val container = LocalContext.current.appContainer
