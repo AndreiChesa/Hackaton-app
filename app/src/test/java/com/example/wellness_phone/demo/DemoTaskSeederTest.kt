@@ -77,6 +77,8 @@ class DemoTaskSeederTest {
         assertEquals(5, seeded.size)
         assertTrue(seeded.all { it.durationMinutes > 0 && it.title.isNotBlank() })
         assertTrue(seeded.any { it.title == "Read 10 pages" })
+        // Plain to-do wording, like the backend suggestions: at most 5 words and 40 characters.
+        assertTrue(seeded.all { it.title.length <= 40 && it.title.split(" ").size <= 5 })
     }
 
     @Test
