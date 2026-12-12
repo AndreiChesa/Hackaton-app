@@ -88,6 +88,46 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `long-press adds a place task at that point, shows its pin and reads no location`() = runTest {
+        val vm = createViewModel()
+        val spot = GeoPoint(46.7712, 23.6236)
+
+        vm.addTaskAtPoint("  Sketch the old church ", 30, spot)
+        runCurrent()
+
+        val task = vm.uiState.value.userTasks.single()
+        assertEquals("Sketch the old church", task.title)
+        assertEquals(30, task.durationMinutes)
+        assertEquals(spot.latitude, task.place!!.latitude, 0.0)
+        assertEquals(spot.longitude, task.place!!.longitude, 0.0)
+        assertEquals("$USER_TASK_PIN_PREFIX${task.id}", vm.uiState.value.selectedQuestId)
+        assertTrue(vm.uiState.value.quests.any { it.id == "$USER_TASK_PIN_PREFIX${task.id}" })
+        assertEquals(0, locationProvider.requestCount)
+    }
+
+    @Test
+    fun `long-press with a blank title adds nothing`() = runTest {
+        val vm = createViewModel()
+
+        vm.addTaskAtPoint("   ", 30, GeoPoint(46.77, 23.62))
+        runCurrent()
+
+        assertTrue(vm.uiState.value.userTasks.isEmpty())
+    }
+
+    @Test
+    fun `long-press at invalid coordinates adds nothing and explains why`() = runTest {
+        val vm = createViewModel()
+
+        vm.addTaskAtPoint("Walk", 30, GeoPoint(91.0, 23.62))
+        vm.addTaskAtPoint("Walk", 30, GeoPoint(46.77, -181.0))
+        runCurrent()
+
+        assertTrue(vm.uiState.value.userTasks.isEmpty())
+        assertEquals("That spot can't be used. Please try another one.", vm.uiState.value.message)
+    }
+
+    @Test
     fun `editing a task saves the trimmed title and duration in Room`() = runTest {
         val vm = createViewModel()
         vm.addPinAsTask(gheorgheni.id)

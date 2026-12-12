@@ -33,7 +33,7 @@
     <string name="tasks_view_on_map">View on map</string>
     <string name="tasks_status_completed">Completed</string>
     <string name="tasks_empty_title">No tasks yet</string>
-    <string name="tasks_empty_body">Add something you enjoy, or tap a place on the Map tab to turn it into a task.</string>
+    <string name="tasks_empty_body">Add something you enjoy, or tap a place on the Map tab (or long-press the map) to turn it into a task.</string>
     <string name="tasks_add_button">Add task</string>
     <string name="tasks_add_dialog_title">New task</string>
     <string name="tasks_add_dialog_placeholder">e.g. 20-minute walk, Read 10 pages</string>
@@ -52,6 +52,7 @@
 
     <!-- Map screen & bottom sheet -->
     <string name="map_gyms_completed">place tasks done</string>
+    <string name="map_long_press_dialog_title">New task here</string>
     <string name="map_recenter">My location</string>
     <string name="map_retry_title">Could not load places</string>
     <string name="map_retry_button">Retry</string>

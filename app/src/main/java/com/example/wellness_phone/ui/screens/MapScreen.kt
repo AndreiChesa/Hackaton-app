@@ -43,6 +43,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.wellness_phone.BuildConfig
 import com.example.wellness_phone.R
+import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.ui.components.DwellBanner
 import com.example.wellness_phone.ui.components.DwellModeChip
 import com.example.wellness_phone.ui.components.QuestBottomSheet
@@ -50,6 +51,7 @@ import com.example.wellness_phone.ui.components.QuestMap
 import com.example.wellness_phone.ui.components.QuestProgressBadge
 import com.example.wellness_phone.ui.components.RecenterButton
 import com.example.wellness_phone.ui.components.RetryCard
+import com.example.wellness_phone.ui.components.TaskDialog
 import com.example.wellness_phone.ui.components.rememberQuestMapState
 import com.example.wellness_phone.ui.theme.MapCanvas
 import com.example.wellness_phone.viewmodel.MapViewModel
@@ -81,6 +83,7 @@ fun MapScreen(
     var isLifecycleStarted by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<PendingLocationAction?>(null) }
     var showPermissionRationale by remember { mutableStateOf(false) }
+    var longPressPoint by remember { mutableStateOf<GeoPoint?>(null) }
 
     fun runLocationAction(action: PendingLocationAction) {
         when (action) {
@@ -159,6 +162,7 @@ fun MapScreen(
             subscriptionKey = mapsKey,
             mapState = mapState,
             onQuestClick = viewModel::onQuestSelected,
+            onMapLongPress = { longPressPoint = it },
             modifier = Modifier.fillMaxSize(),
         )
         // The tiles stay dark in both themes; a strip in the theme's surface keeps the status bar icons readable.
@@ -217,6 +221,18 @@ fun MapScreen(
                 modifier = Modifier.align(Alignment.BottomEnd),
             )
         }
+    }
+
+    longPressPoint?.let { point ->
+        TaskDialog(
+            dialogTitle = stringResource(R.string.map_long_press_dialog_title),
+            confirmLabel = stringResource(R.string.add_pref_confirm),
+            onConfirm = { title, duration ->
+                longPressPoint = null
+                viewModel.addTaskAtPoint(title, duration, point)
+            },
+            onDismiss = { longPressPoint = null },
+        )
     }
 
     if (showPermissionRationale) {
