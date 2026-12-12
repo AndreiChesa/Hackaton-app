@@ -6,9 +6,9 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.model.DefaultPreferences
 import com.example.wellness_phone.data.model.PreferenceItem
-import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.repository.PreferencesRepository
 import com.example.wellness_phone.util.MAX_PREFERENCE_NAME_LENGTH
 import com.example.wellness_phone.util.cleanPreferenceName
@@ -17,14 +17,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 
 /**
- * Lista dinamică de preferințe: activare / dezactivare, adăugare (fără duplicate sau text gol) și ștergere.
- * Modificările rămân locale până la „Continuă spre hartă” (onboarding) sau „Salvează modificările” (profil).
+ * Manages the user's interest list (toggle, add without duplicates, delete).
+ * Edits stay local until Continue (onboarding) or Save changes (Profile).
  */
 class PreferencesViewModel(
     private val repository: PreferencesRepository,
@@ -37,14 +36,18 @@ class PreferencesViewModel(
 
     init {
         viewModelScope.launch {
-            val existing = repository.observePreferences().catch { emit(null) }.first()
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    savedItems = existing,
-                    items = existing ?: DefaultPreferences.items,
-                )
-            }
+            repository.observePreferences()
+                .catch { emit(null) }
+                .collect { existing ->
+                    _uiState.update { current ->
+                        val shouldSyncItems = current.isLoading || !current.hasUnsavedChanges
+                        current.copy(
+                            isLoading = false,
+                            savedItems = existing,
+                            items = if (shouldSyncItems) existing ?: DefaultPreferences.items else current.items,
+                        )
+                    }
+                }
         }
     }
 
@@ -69,7 +72,6 @@ class PreferencesViewModel(
         }
     }
 
-    /** Adaugă preferința nouă, direct activată. Nume gol sau duplicat → nu se adaugă, dialogul rămâne deschis. */
     fun onAddPreferenceConfirmed() {
         val state = _uiState.value
         val dialog = state.addDialog ?: return
@@ -86,21 +88,19 @@ class PreferencesViewModel(
         _uiState.update { it.copy(addDialog = null) }
     }
 
-    /** Onboarding: „Continuă spre hartă”. */
     fun onContinue() {
         val state = _uiState.value
         if (state.mode != PreferencesMode.ONBOARDING || !state.canContinue) return
         save(state.items)
     }
 
-    /** Onboarding: salvează lista implicită (nimic activat), ca onboarding-ul să nu mai apară la fiecare pornire. */
+    /** Saves the default list (none enabled) so onboarding does not reappear on next launch. */
     fun onSkip() {
         val state = _uiState.value
         if (state.mode != PreferencesMode.ONBOARDING || !state.canEdit) return
         save(DefaultPreferences.items)
     }
 
-    /** Profil: „Salvează modificările”. Rămâne pe ecran și afișează confirmarea. */
     fun onSaveChanges() {
         val state = _uiState.value
         if (state.mode != PreferencesMode.PROFILE || !state.canSave) return
@@ -138,7 +138,7 @@ class PreferencesViewModel(
                 }
                 .onFailure {
                     _uiState.update {
-                        it.copy(isSaving = false, message = "Nu am putut salva preferințele. Încearcă din nou.")
+                        it.copy(isSaving = false, message = "Could not save interests. Please try again.")
                     }
                 }
         }

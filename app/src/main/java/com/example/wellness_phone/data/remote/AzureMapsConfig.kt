@@ -6,8 +6,8 @@ import okhttp3.OkHttpClient
 /**
  * Configurarea tile-urilor Azure Maps (Render API) pentru harta MapLibre.
  *
- * Cheia nu apare niciodată în URL-uri sau în stilul hărții: o adaugă [authInterceptor] ca header
- * `subscription-key`, doar pentru cererile către [HOST]. Astfel nu ajunge nici în log-uri.
+ * The key is never embedded in URLs or the map style; [authInterceptor] attaches it as a
+ * `subscription-key` header only for requests to [HOST].
  */
 object AzureMapsConfig {
 

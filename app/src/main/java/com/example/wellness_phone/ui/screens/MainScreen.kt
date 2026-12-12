@@ -12,15 +12,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wellness_phone.ui.components.NeonBottomBar
 import com.example.wellness_phone.ui.theme.MapBackground
+import com.example.wellness_phone.ui.theme.SheetBackground
 import com.example.wellness_phone.viewmodel.MainTab
 import com.example.wellness_phone.viewmodel.MainViewModel
 import com.example.wellness_phone.viewmodel.MapViewModel
@@ -29,11 +35,9 @@ import com.example.wellness_phone.viewmodel.PreferencesMode
 private const val TAB_SLIDE_MS = 350
 
 /**
- * Ecranul principal: 3 tab-uri (Task-uri, Hartă, Profil) cu slide orizontal între ele.
- *
- * Toate tab-urile rămân compuse (beyondViewportPageCount), deci harta, camera ei și GPS-ul nu se
- * reîncarcă la schimbarea tab-ului. MapViewModel e comun pentru Task-uri și Hartă.
- * Swipe-ul manual e oprit, ca să nu intre în conflict cu pan/zoom pe hartă: tab-urile se schimbă din bară.
+ * Main screen with 3 tabs (Tasks, Map, Profile) in a horizontal pager.
+ * All tabs stay composed so the map camera does not reload when switching tabs;
+ * swipe is disabled so horizontal gestures belong to map pan/zoom.
  */
 @Composable
 fun MainScreen(
@@ -43,6 +47,7 @@ fun MainScreen(
     val selectedTab by mainViewModel.selectedTab.collectAsStateWithLifecycle()
     val mapState by mapViewModel.uiState.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = selectedTab.ordinal) { MainTab.entries.size }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(selectedTab) {
         pagerState.animateScrollToPage(
@@ -51,11 +56,23 @@ fun MainScreen(
         )
     }
 
+    LaunchedEffect(mapState.message) {
+        mapState.message?.let {
+            snackbarHostState.showSnackbar(it)
+            mapViewModel.onMessageShown()
+        }
+    }
+
     BackHandler(enabled = mainViewModel.handlesBack) { mainViewModel.onBackPressed() }
 
     Scaffold(
         containerColor = MapBackground,
-        contentWindowInsets = WindowInsets(0), // fiecare tab își tratează singur bara de status
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(snackbarData = data, containerColor = SheetBackground, contentColor = Color.White)
+            }
+        },
         bottomBar = { NeonBottomBar(selectedTab = selectedTab, onTabSelected = mainViewModel::onTabSelected) },
     ) { innerPadding ->
         HorizontalPager(
@@ -66,7 +83,6 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                // Bara de jos a consumat deja insets-ul de navigare: tab-urile nu îl mai adaugă o dată.
                 .consumeWindowInsets(innerPadding),
         ) { page ->
             Box(Modifier.focusOnlyWhenVisible(visible = page == selectedTab.ordinal)) {
@@ -90,11 +106,7 @@ fun MainScreen(
     }
 }
 
-/**
- * Tab-urile ascunse rămân compuse, dar nu pot primi focus. Altfel, cu o tastatură fizică (ex: emulatorul
- * folosit de pe laptop), Compose dă focus inițial primului element focusabil, chiar și dintr-un tab ascuns,
- * iar pager-ul derulează până la el: bara arăta „Profil”, dar pe ecran apărea harta.
- */
+/** Prevents hidden pager pages from capturing initial hardware-keyboard focus. */
 private fun Modifier.focusOnlyWhenVisible(visible: Boolean): Modifier =
     focusProperties { onEnter = { if (!visible) cancelFocusChange() } }
         .focusGroup()

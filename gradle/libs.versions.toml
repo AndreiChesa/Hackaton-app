@@ -4,7 +4,7 @@ coreKtx = "1.10.1"
 junit = "4.13.2"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
-lifecycleRuntimeKtx = "2.11.1"
+lifecycleRuntimeKtx = "2.6.1"
 activityCompose = "1.8.0"
 kotlin = "2.2.10"
 composeBom = "2026.02.01"
@@ -12,12 +12,8 @@ ksp = "2.3.15"
 room = "2.8.5"
 robolectric = "4.18.1"
 maplibre = "13.8.0"
-playServicesLocation = "21.4.0"
-mockk = "1.14.13"
 coroutines = "1.10.2"
 okhttp = "4.12.0"
-datastore = "1.3.0"
-navigationCompose = "2.10.2"
 kotlinxSerialization = "1.9.0"
 
 [libraries]
@@ -44,11 +40,7 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 maplibre-android = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
-play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
-mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
-androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
-androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
 

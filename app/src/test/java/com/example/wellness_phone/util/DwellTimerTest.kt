@@ -19,21 +19,19 @@ class DwellTimerTest {
 
     private fun Quest.metersNorth(meters: Double) = GeoPoint(latitude + meters * degreesPerMeter, longitude)
 
-    // --- Ce sală e în rază ---
-
     @Test
     fun `user inside the gym is in its radius`() {
         assertEquals(gheorgheni, findQuestInRadius(gheorgheni.metersNorth(0.0), gyms))
     }
 
     @Test
-    fun `100 m radius tolerates indoor GPS drift`() {
-        assertEquals(gheorgheni, findQuestInRadius(gheorgheni.metersNorth(95.0), gyms))
+    fun `150 m radius accepts fixes within 145 m`() {
+        assertEquals(gheorgheni, findQuestInRadius(gheorgheni.metersNorth(145.0), gyms))
     }
 
     @Test
-    fun `user just outside 100 m is not in any radius`() {
-        assertNull(findQuestInRadius(gheorgheni.metersNorth(105.0), gyms))
+    fun `user just outside 150 m is not in any radius`() {
+        assertNull(findQuestInRadius(gheorgheni.metersNorth(155.0), gyms))
     }
 
     @Test
@@ -61,12 +59,10 @@ class DwellTimerTest {
     @Test
     fun `when two gyms are in radius the nearest one wins`() {
         val nearby = gheorgheni.copy(id = "nearby", latitude = gheorgheni.latitude + 60 * degreesPerMeter)
-        val user = gheorgheni.metersNorth(40.0) // 40 m de Gheorgheni, 20 m de „nearby”
+        val user = gheorgheni.metersNorth(40.0)
 
         assertEquals(nearby, findQuestInRadius(user, listOf(gheorgheni, nearby)))
     }
-
-    // --- Pornire / continuare / resetare ---
 
     @Test
     fun `entering the radius starts a session now`() {
@@ -92,8 +88,6 @@ class DwellTimerTest {
         assertEquals(DwellSession(dorobanti.id, 60_000), next)
     }
 
-    // --- Prag: 15 minute real, 10 secunde demo ---
-
     @Test
     fun `real mode completes after exactly 15 minutes`() {
         val session = DwellSession(gheorgheni.id, startedAtMillis = 0)
@@ -115,8 +109,6 @@ class DwellTimerTest {
         assertEquals(0L, DwellSession(gheorgheni.id, startedAtMillis = 5_000).elapsedMillis(nowMillis = 1_000))
     }
 
-    // --- Afișare ---
-
     @Test
     fun `fraction is clamped between 0 and 1`() {
         assertEquals(0.5f, dwellFraction(5_000, 10_000), 1e-6f)
@@ -134,10 +126,16 @@ class DwellTimerTest {
     }
 
     @Test
-    fun `durations are written in Romanian words`() {
-        assertEquals("15 minute", formatDurationWords(DwellMode.REAL.requiredMillis))
-        assertEquals("10 secunde", formatDurationWords(DwellMode.DEMO.requiredMillis))
-        assertEquals("1 minut", formatDurationWords(60_000))
-        assertEquals("1 secundă", formatDurationWords(1_000))
+    fun `durations are written in English words`() {
+        assertEquals("15 minutes", formatDurationWords(DwellMode.REAL.requiredMillis))
+        assertEquals("10 seconds", formatDurationWords(DwellMode.DEMO.requiredMillis))
+        assertEquals("1 minute", formatDurationWords(60_000))
+        assertEquals("1 second", formatDurationWords(1_000))
+    }
+
+    @Test
+    fun `chip labels are derived from DwellMode`() {
+        assertEquals("Real: 15m", DwellMode.REAL.chipLabel)
+        assertEquals("Demo: 10s", DwellMode.DEMO.chipLabel)
     }
 }

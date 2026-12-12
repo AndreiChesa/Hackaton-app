@@ -10,10 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.ui.navigation.icon
-import com.example.wellness_phone.ui.navigation.label
+import com.example.wellness_phone.ui.navigation.labelRes
 import com.example.wellness_phone.ui.theme.NeonCyan
 import com.example.wellness_phone.ui.theme.NeonMagenta
 import com.example.wellness_phone.ui.theme.SheetBackground
@@ -22,10 +23,6 @@ import com.example.wellness_phone.viewmodel.MainTab
 
 private val TopBorder = Brush.horizontalGradient(listOf(NeonCyan.copy(alpha = 0.6f), NeonMagenta.copy(alpha = 0.6f)))
 
-/**
- * Bara de navigare jos, dark/neon. NavigationBar își aplică singur insets-urile barei de sistem
- * (echivalent navigationBarsPadding()), deci nu se suprapune cu butoanele/gesturile Android.
- */
 @Composable
 fun NeonBottomBar(
     selectedTab: MainTab,
@@ -45,7 +42,7 @@ fun NeonBottomBar(
                 selected = selected,
                 onClick = { onTabSelected(tab) },
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(tab.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+                label = { Text(stringResource(tab.labelRes), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = NeonCyan,
                     selectedTextColor = NeonCyan,

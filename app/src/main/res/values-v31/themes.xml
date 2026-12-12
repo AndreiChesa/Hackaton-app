@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Android 12+: și splash screen-ul sistemului folosește fundalul dark al aplicației. -->
+    <!-- Android 12+: match the system splash screen background to the dark map theme. -->
     <style name="Theme.Wellnessphone" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:windowSplashScreenBackground">@color/app_background</item>

@@ -10,16 +10,16 @@ enum class PreferenceNameError { EMPTY, TOO_LONG, DUPLICATE }
 private val Whitespace = Regex("""\s+""")
 private val CombiningMarks = Regex("""\p{Mn}+""")
 
-/** Fără spații la capete și fără spații multiple: „  Box   tailandez ” → „Box tailandez”. */
+/** Trims and collapses internal whitespace. */
 fun cleanPreferenceName(raw: String): String = raw.trim().replace(Whitespace, " ")
 
-/** Forma folosită la comparare: fără majuscule și fără diacritice, ca „natura” să fie duplicat pentru „Natură”. */
+/** Case- and diacritic-insensitive key used for duplicate detection. */
 fun comparablePreferenceName(name: String): String =
     Normalizer.normalize(cleanPreferenceName(name), Normalizer.Form.NFD)
         .replace(CombiningMarks, "")
         .lowercase(Locale.ROOT)
 
-/** `null` dacă numele poate fi adăugat; altfel motivul pentru care nu poate. */
+/** Returns `null` if [raw] is valid, or the reason it cannot be added. */
 fun validatePreferenceName(raw: String, existingNames: Collection<String>): PreferenceNameError? {
     val name = cleanPreferenceName(raw)
     val comparable = comparablePreferenceName(name)

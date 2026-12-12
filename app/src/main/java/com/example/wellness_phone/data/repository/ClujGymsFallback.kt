@@ -3,9 +3,8 @@ package com.example.wellness_phone.data.repository
 import com.example.wellness_phone.data.model.Quest
 
 /**
- * Câteva săli 18 GYM reale din Cluj-Napoca (date preluate din Azure Maps Search), folosite doar când
- * Azure Maps nu răspunde sau nu găsește nimic. ID-urile sunt cele de la Azure, ca o sală să rămână
- * aceeași indiferent de sursă.
+ * Bundled 18 GYM locations in Cluj-Napoca (from Azure Maps Search), used when Azure Maps is
+ * unreachable or returns no results. IDs match Azure Maps so completions stay consistent.
  */
 object ClujGymsFallback {
     val gyms: List<Quest> = listOf(

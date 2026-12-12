@@ -1,5 +1,6 @@
 package com.example.wellness_phone.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,10 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.QuestSource
 import com.example.wellness_phone.data.repository.ClujGymsFallback
@@ -42,7 +45,6 @@ import com.example.wellness_phone.ui.theme.TextSecondary
 import com.example.wellness_phone.util.DEFAULT_QUEST_RADIUS_METERS
 import com.example.wellness_phone.util.DwellMode
 import com.example.wellness_phone.util.formatDistance
-import com.example.wellness_phone.util.formatDurationWords
 import com.example.wellness_phone.util.formatElapsed
 import com.example.wellness_phone.viewmodel.DwellProgress
 import com.example.wellness_phone.viewmodel.MapUiState
@@ -51,7 +53,6 @@ import com.example.wellness_phone.viewmodel.TaskItem
 
 private val CardShape = RoundedCornerShape(18.dp)
 
-/** Tab-ul Task-uri: lista quest-urilor cu statusul lor. Apăsarea pe un task îl arată pe hartă. */
 @Composable
 fun TasksScreen(
     state: MapUiState,
@@ -95,9 +96,19 @@ fun TasksScreen(
 private fun TasksHeader(state: MapUiState) {
     val total = state.quests.size
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)) {
-        Text("18 GYM · CLUJ-NAPOCA", color = NeonMagenta, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
-        Text("Task-uri", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-        Text("${state.completedCount}/$total săli completate", color = TextSecondary, fontSize = 15.sp)
+        Text(
+            text = stringResource(R.string.tasks_eyebrow),
+            color = NeonMagenta,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 3.sp,
+        )
+        Text(stringResource(R.string.tasks_title), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Text(
+            text = stringResource(R.string.tasks_completed_count, state.completedCount, total),
+            color = TextSecondary,
+            fontSize = 15.sp,
+        )
         LinearProgressIndicator(
             progress = { if (total == 0) 0f else state.completedCount.toFloat() / total },
             color = NeonCyan,
@@ -109,18 +120,17 @@ private fun TasksHeader(state: MapUiState) {
                 .clip(RoundedCornerShape(3.dp)),
         )
         Text(
-            text = "Stai ${formatDurationWords(state.dwellMode.requiredMillis)} într-o sală " +
-                "(rază ${DEFAULT_QUEST_RADIUS_METERS.toInt()} m) și task-ul se completează automat." +
-                if (state.dwellMode == DwellMode.DEMO) " (mod Demo)" else "",
+            text = stringResource(R.string.tasks_im_here_hint, DEFAULT_QUEST_RADIUS_METERS.toInt()),
             color = TextSecondary,
             fontSize = 14.sp,
             lineHeight = 20.sp,
         )
-        if (state.userLocation == null) {
-            Text("Activează locația ca să vezi distanțele.", color = TextSecondary.copy(alpha = 0.7f), fontSize = 13.sp)
-        }
         if (state.questSource == QuestSource.LOCAL_FALLBACK) {
-            Text("Listă locală: Azure Maps nu e disponibil acum.", color = NeonMagenta.copy(alpha = 0.8f), fontSize = 13.sp)
+            Text(
+                text = stringResource(R.string.tasks_fallback_notice),
+                color = NeonMagenta.copy(alpha = 0.8f),
+                fontSize = 13.sp,
+            )
         }
     }
 }
@@ -128,9 +138,10 @@ private fun TasksHeader(state: MapUiState) {
 @Composable
 private fun TaskCard(task: TaskItem, onClick: () -> Unit) {
     val style = task.status.style
+    val baseLabel = stringResource(style.labelRes)
     val statusLabel = task.dwellElapsedMillis
-        ?.let { "${style.label} · ${formatElapsed(it)}" }
-        ?: style.label
+        ?.let { "$baseLabel · ${formatElapsed(it)}" }
+        ?: baseLabel
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
@@ -138,7 +149,7 @@ private fun TaskCard(task: TaskItem, onClick: () -> Unit) {
             .clip(CardShape)
             .background(SheetBackground)
             .border(1.dp, style.color.copy(alpha = style.borderAlpha), CardShape)
-            .clickable(onClickLabel = "Arată pe hartă", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.tasks_show_on_map_cd), onClick = onClick)
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +176,7 @@ private fun TaskCard(task: TaskItem, onClick: () -> Unit) {
         if (task.quest.address.isNotBlank()) {
             Text(task.quest.address, color = TextSecondary, fontSize = 13.sp)
         }
-        Text("Vezi pe hartă  →", color = NeonCyan, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(stringResource(R.string.tasks_view_on_map), color = NeonCyan, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -179,9 +190,9 @@ private fun UpcomingTasksNote() {
             .border(1.dp, TextSecondary.copy(alpha = 0.25f), CardShape)
             .padding(16.dp),
     ) {
-        Text("În curând", color = NeonMagenta, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.tasks_upcoming_title), color = NeonMagenta, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "Task-uri noi vor veni direct de la server, potrivite preferințelor tale din Profil.",
+            text = stringResource(R.string.tasks_upcoming_body),
             color = TextSecondary,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -189,13 +200,13 @@ private fun UpcomingTasksNote() {
     }
 }
 
-private data class StatusStyle(val label: String, val color: Color, val borderAlpha: Float)
+private data class StatusStyle(@StringRes val labelRes: Int, val color: Color, val borderAlpha: Float)
 
 private val QuestStatus.style: StatusStyle
     get() = when (this) {
-        QuestStatus.ACTIVE -> StatusStyle("Activ", NeonCyan, 0.35f)
-        QuestStatus.IN_PROGRESS -> StatusStyle("În curs", NeonMagenta, 1f)
-        QuestStatus.COMPLETED -> StatusStyle("Completat ✓", NeonGreen, 0.3f)
+        QuestStatus.ACTIVE -> StatusStyle(R.string.tasks_status_active, NeonCyan, 0.35f)
+        QuestStatus.IN_PROGRESS -> StatusStyle(R.string.tasks_status_in_progress, NeonMagenta, 1f)
+        QuestStatus.COMPLETED -> StatusStyle(R.string.tasks_status_completed, NeonGreen, 0.3f)
     }
 
 @Preview(showBackground = true, backgroundColor = 0xFF0A0A12, heightDp = 800)

@@ -1,18 +1,20 @@
 package com.example.wellness_phone.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.wellness_phone.R
 import com.example.wellness_phone.viewmodel.MainTab
 
-/** Textul și iconița fiecărui tab din bara de jos. */
-val MainTab.label: String
+@get:StringRes
+val MainTab.labelRes: Int
     get() = when (this) {
-        MainTab.TASKS -> "Task-uri"
-        MainTab.MAP -> "Hartă"
-        MainTab.PROFILE -> "Profil"
+        MainTab.TASKS -> R.string.tab_tasks
+        MainTab.MAP -> R.string.tab_map
+        MainTab.PROFILE -> R.string.tab_profile
     }
 
 val MainTab.icon: ImageVector

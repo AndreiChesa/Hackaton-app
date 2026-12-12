@@ -12,7 +12,7 @@ import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Harta e dark, deci barele de sistem au mereu iconițe deschise la culoare.
+        // Keep light system bar icons over the dark map background.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),

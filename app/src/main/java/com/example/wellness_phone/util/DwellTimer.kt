@@ -4,13 +4,22 @@ import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
 import java.util.Locale
 
-/** Cât trebuie să stea utilizatorul în sală. DEMO e pentru prezentări live. */
-enum class DwellMode(val requiredMillis: Long) {
-    REAL(15 * 60 * 1_000L),
-    DEMO(10 * 1_000L),
+/** Debug-only dwell durations. */
+enum class DwellMode(val requiredMillis: Long, val labelPrefix: String) {
+    REAL(15 * 60 * 1_000L, "Real"),
+    DEMO(10 * 1_000L, "Demo");
+
+    val shortDuration: String
+        get() {
+            val seconds = requiredMillis / 1_000
+            return if (seconds >= 60 && seconds % 60 == 0L) "${seconds / 60}m" else "${seconds}s"
+        }
+
+    val chipLabel: String
+        get() = "$labelPrefix: $shortDuration"
 }
 
-/** Prezența în curs la o sală: din momentul [startedAtMillis] utilizatorul e continuu în rază. */
+/** Active debug dwell session for a single quest. */
 data class DwellSession(
     val questId: String,
     val startedAtMillis: Long,
@@ -20,10 +29,7 @@ data class DwellSession(
     fun isComplete(nowMillis: Long, mode: DwellMode): Boolean = elapsedMillis(nowMillis) >= mode.requiredMillis
 }
 
-/**
- * Cea mai apropiată sală necompletată aflată la cel mult [radiusMeters] de [location], sau `null`.
- * [excludedIds]: săli care nu trebuie să pornească un cronometru (ex: completare în curs de salvare).
- */
+/** Nearest incomplete quest within [radiusMeters] of [location], or `null`. */
 fun findQuestInRadius(
     location: GeoPoint?,
     quests: List<Quest>,
@@ -40,35 +46,28 @@ fun findQuestInRadius(
         ?.first
 }
 
-/**
- * Următoarea stare a cronometrului:
- * - intrare în raza unei săli → sesiune nouă, pornită acum;
- * - tot în raza aceleiași săli → aceeași sesiune (timpul continuă);
- * - ieșire din rază → `null` (cronometrul se oprește și se resetează);
- * - trecere direct în raza altei săli → sesiune nouă pentru noua sală.
- */
+/** Computes the next dwell session when entering, staying in, leaving, or switching a pin's radius. */
 fun nextDwellSession(current: DwellSession?, questInRadius: Quest?, nowMillis: Long): DwellSession? = when {
     questInRadius == null -> null
     current?.questId == questInRadius.id -> current
     else -> DwellSession(questInRadius.id, nowMillis)
 }
 
-/** Progresul între 0 și 1. */
 fun dwellFraction(elapsedMillis: Long, requiredMillis: Long): Float =
     if (requiredMillis <= 0) 1f else (elapsedMillis.toFloat() / requiredMillis).coerceIn(0f, 1f)
 
-/** Ex: 65 000 → „01:05”, 900 000 → „15:00”. */
+/** Formats elapsed millis as `MM:SS`. */
 fun formatElapsed(millis: Long): String {
     val totalSeconds = millis.coerceAtLeast(0) / 1_000
     return String.format(Locale.US, "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
 }
 
-/** Ex: 900 000 → „15 minute”, 10 000 → „10 secunde”, 60 000 → „1 minut”. */
+/** Formats duration in English words, e.g. `15 minutes`, `10 seconds`, `1 minute`. */
 fun formatDurationWords(millis: Long): String {
     val seconds = millis.coerceAtLeast(0) / 1_000
     return when {
-        seconds >= 60 && seconds % 60 == 0L -> (seconds / 60).let { if (it == 1L) "1 minut" else "$it minute" }
-        seconds == 1L -> "1 secundă"
-        else -> "$seconds secunde"
+        seconds >= 60 && seconds % 60 == 0L -> (seconds / 60).let { if (it == 1L) "1 minute" else "$it minutes" }
+        seconds == 1L -> "1 second"
+        else -> "$seconds seconds"
     }
 }

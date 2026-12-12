@@ -15,17 +15,13 @@ import okhttp3.Request
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Cheia Azure Maps lipsește din local.properties: nu facem cererea deloc. */
-class MissingApiKeyException : IllegalStateException("Lipsește AZURE_MAPS_KEY din local.properties")
+class MissingApiKeyException : IllegalStateException("AZURE_MAPS_KEY is missing from local.properties")
 
-/** Azure Maps a răspuns cu un cod HTTP de eroare (ex: 401 cheie invalidă, 429 prea multe cereri). */
-class AzureMapsHttpException(val code: Int) : IOException("Azure Maps a răspuns cu HTTP $code")
+class AzureMapsHttpException(val code: Int) : IOException("Azure Maps returned HTTP $code")
 
 /**
- * Client pentru Azure Maps Search API (`search/fuzzy/json`).
- *
- * Cheia e trimisă doar în header-ul `subscription-key`, niciodată în URL. Orice eroare (cheie lipsă,
- * rețea, timeout, HTTP, JSON invalid) e întoarsă ca [Result.failure], ca aplicația să nu crape.
+ * Client for the Azure Maps Search API (`search/fuzzy/json`).
+ * Sends the key only in the `subscription-key` header and returns failures via [Result].
  */
 class AzureMapsSearchClient(
     private val subscriptionKey: String,

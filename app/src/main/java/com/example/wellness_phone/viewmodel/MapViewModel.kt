@@ -6,15 +6,23 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.wellness_phone.BuildConfig
 import com.example.wellness_phone.appContainer
+import com.example.wellness_phone.data.TaskCompletionEntity
+import com.example.wellness_phone.data.location.LocationFix
 import com.example.wellness_phone.data.location.LocationProvider
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.repository.QuestRepository
+import com.example.wellness_phone.util.DEFAULT_QUEST_RADIUS_METERS
 import com.example.wellness_phone.util.DwellMode
 import com.example.wellness_phone.util.DwellSession
+import com.example.wellness_phone.util.MAX_FIX_ACCURACY_METERS
+import com.example.wellness_phone.util.MAX_FIX_AGE_MILLIS
+import com.example.wellness_phone.util.distanceInMeters
 import com.example.wellness_phone.util.findQuestInRadius
+import com.example.wellness_phone.util.formatDistance
 import com.example.wellness_phone.util.formatDurationWords
 import com.example.wellness_phone.util.isValidCoordinate
 import com.example.wellness_phone.util.nextDwellSession
@@ -23,36 +31,35 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Clock
+import kotlin.math.roundToInt
 
 /**
- * Starea comună pentru tab-urile Hartă și Task-uri: sălile 18 GYM, locația și cronometrul de prezență.
+ * Shared state for the Map and Tasks tabs.
  *
- * Cronometrul: când GPS-ul intră în raza (100 m) unei săli necompletate pornește automat; dacă
- * utilizatorul rămâne în rază până la pragul [DwellMode] ales, sala se completează singură; dacă iese
- * mai devreme, cronometrul se resetează. Timpul se citește doar din [clock], injectat (issue #1).
+ * Location is read strictly on demand (single fix via "I'm here" or "My location") with no
+ * background or continuous GPS tracking. Fixes older than 1 minute or with accuracy worse than
+ * 100 m are rejected. A dwell timer is available only in debug builds while the Map tab is visible.
  */
 class MapViewModel(
     private val questRepository: QuestRepository,
     private val locationProvider: LocationProvider,
     private val clock: Clock,
+    private val isDebugBuild: Boolean = BuildConfig.DEBUG,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(MapUiState())
+    private val _uiState = MutableStateFlow(MapUiState(isDebugBuild = isDebugBuild))
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
-    private var locationJob: Job? = null
-    private var isScreenVisible = false
+    private var isMapVisible = false
     private var focusToken = 0L
+    private var locationRequestJob: Job? = null
 
     private var dwellSession: DwellSession? = null
     private var dwellTicker: Job? = null
-    /** Săli pentru care salvarea completării e în curs: nu pornesc alt cronometru între timp. */
     private val completingIds = mutableSetOf<String>()
 
     init {
@@ -66,7 +73,7 @@ class MapViewModel(
                 .onSuccess(::applyCatalog)
                 .onFailure {
                     _uiState.update {
-                        it.copy(isLoading = false, loadFailed = true, message = "Nu am putut încărca sălile 18 GYM.")
+                        it.copy(isLoading = false, loadFailed = true, message = "Could not load 18 GYM locations.")
                     }
                 }
         }
@@ -74,7 +81,7 @@ class MapViewModel(
 
     fun onQuestSelected(questId: String) {
         if (_uiState.value.quests.none { it.id == questId }) {
-            _uiState.update { it.copy(selectedQuestId = null, message = "Sala nu mai există în listă.") }
+            _uiState.update { it.copy(selectedQuestId = null, message = "That place is no longer in the list.") }
             return
         }
         _uiState.update { it.copy(selectedQuestId = questId) }
@@ -84,11 +91,10 @@ class MapViewModel(
         _uiState.update { it.copy(selectedQuestId = null) }
     }
 
-    /** Apăsare pe un task din listă: selectează sala și cere hărții să se centreze pe ea. */
     fun focusOnQuest(questId: String) {
         val quest = _uiState.value.quests.firstOrNull { it.id == questId }
         if (quest == null) {
-            _uiState.update { it.copy(message = "Sala nu mai există în listă.") }
+            _uiState.update { it.copy(message = "That place is no longer in the list.") }
             return
         }
         focusToken++
@@ -104,11 +110,12 @@ class MapViewModel(
         _uiState.update { it.copy(cameraFocus = null) }
     }
 
-    /** Chip-ul „Demo: 10s / Real: 15m”. Cronometrul pornit continuă, doar pragul se schimbă. */
+    /** Debug-only toggle between Real (15m) and Demo (10s) dwell duration. */
     fun onDwellModeToggled() {
+        if (!isDebugBuild) return
         val next = if (_uiState.value.dwellMode == DwellMode.REAL) DwellMode.DEMO else DwellMode.REAL
         _uiState.update { it.copy(dwellMode = next) }
-        evaluateDwell()
+        evaluateDebugDwell()
     }
 
     fun onLocationPermissionResult(granted: Boolean) {
@@ -116,21 +123,129 @@ class MapViewModel(
             it.copy(
                 locationPermission = if (granted) LocationPermissionStatus.GRANTED else LocationPermissionStatus.DENIED,
                 userLocation = if (granted) it.userLocation else null,
-                message = if (granted) it.message else "Fără acces la locație: sălile nu se pot completa automat.",
+                message = if (granted) it.message else "Location permission denied. Enable it to verify \"I'm here\".",
             )
         }
-        refreshLocationTracking()
-        evaluateDwell()
+        if (!granted) {
+            cancelLocationWork()
+        }
     }
 
-    /** Apelat de UI la ON_START / ON_STOP, ca GPS-ul să nu ruleze cu aplicația în fundal. */
-    fun onScreenVisibilityChanged(visible: Boolean) {
-        isScreenVisible = visible
-        refreshLocationTracking()
+    /**
+     * Called when the Map tab becomes visible or hidden (including app ON_START / ON_STOP).
+     * Cancels any in-flight location check and stops/clears any debug dwell session when hidden.
+     */
+    fun onMapVisibilityChanged(visible: Boolean) {
+        isMapVisible = visible
+        if (!visible) {
+            cancelLocationWork()
+        }
+    }
+
+    /** Reads one location fix on demand and verifies the user is within 150 m of [questId]. */
+    fun onImHereClicked(questId: String) {
+        val quest = _uiState.value.quests.firstOrNull { it.id == questId }
+        if (quest == null) {
+            _uiState.update { it.copy(message = "That place is no longer in the list.") }
+            return
+        }
+        if (quest.isCompleted) return
+        if (_uiState.value.locationPermission != LocationPermissionStatus.GRANTED) {
+            _uiState.update { it.copy(message = "Location permission is required for \"I'm here\".") }
+            return
+        }
+        if (locationRequestJob?.isActive == true) return
+
+        _uiState.update { it.copy(isCheckingLocation = true) }
+        locationRequestJob = viewModelScope.launch {
+            val result = locationProvider.getCurrentLocation()
+            _uiState.update { it.copy(isCheckingLocation = false) }
+            result.fold(
+                onSuccess = { fix -> handleImHereFix(questId, fix) },
+                onFailure = {
+                    _uiState.update { it.copy(message = "Could not get your location. Please try again.") }
+                },
+            )
+        }
+    }
+
+    /** Reads one location fix on demand and centers the map on the user. */
+    fun onRecenterClicked() {
+        if (_uiState.value.locationPermission != LocationPermissionStatus.GRANTED) {
+            _uiState.update { it.copy(message = "Location permission is required to show your location.") }
+            return
+        }
+        if (locationRequestJob?.isActive == true) return
+
+        _uiState.update { it.copy(isCheckingLocation = true) }
+        locationRequestJob = viewModelScope.launch {
+            val result = locationProvider.getCurrentLocation()
+            _uiState.update { it.copy(isCheckingLocation = false) }
+            result.fold(
+                onSuccess = { fix ->
+                    val error = validateFix(fix)
+                    if (error != null) {
+                        _uiState.update { it.copy(message = error) }
+                        return@fold
+                    }
+                    focusToken++
+                    _uiState.update {
+                        it.copy(
+                            userLocation = fix.point,
+                            cameraFocus = CameraFocus(fix.point, focusToken),
+                        )
+                    }
+                    evaluateDebugDwell()
+                },
+                onFailure = {
+                    _uiState.update { it.copy(message = "Could not get your location. Please try again.") }
+                },
+            )
+        }
     }
 
     fun onMessageShown() {
         _uiState.update { it.copy(message = null) }
+    }
+
+    private fun handleImHereFix(questId: String, fix: LocationFix) {
+        val error = validateFix(fix)
+        if (error != null) {
+            _uiState.update { it.copy(message = error) }
+            return
+        }
+
+        val quest = _uiState.value.quests.firstOrNull { it.id == questId } ?: return
+        val distance = distanceInMeters(fix.point.latitude, fix.point.longitude, quest.latitude, quest.longitude)
+        _uiState.update { it.copy(userLocation = fix.point) }
+
+        if (distance <= DEFAULT_QUEST_RADIUS_METERS) {
+            completeQuest(
+                questId = questId,
+                verification = TaskCompletionEntity.VERIFICATION_IM_HERE,
+                successMessage = { title -> "\"$title\" completed!" },
+            )
+        } else {
+            _uiState.update {
+                it.copy(
+                    message = "You are ${formatDistance(distance)} away. Move within ${DEFAULT_QUEST_RADIUS_METERS.toInt()} m and try again.",
+                )
+            }
+        }
+    }
+
+    private fun validateFix(fix: LocationFix): String? {
+        if (!isValidCoordinate(fix.point.latitude, fix.point.longitude)) {
+            return "Invalid location reading. Please try again."
+        }
+        val ageMillis = clock.millis() - fix.timestampMillis
+        if (ageMillis > MAX_FIX_AGE_MILLIS) {
+            return "Location fix is too old. Please try again."
+        }
+        if (fix.accuracyMeters.isNaN() || fix.accuracyMeters > MAX_FIX_ACCURACY_METERS) {
+            return "Location accuracy is too low (${fix.accuracyMeters.roundToInt()} m). Please try again."
+        }
+        return null
     }
 
     private fun applyCatalog(catalog: QuestCatalog) {
@@ -142,61 +257,59 @@ class MapViewModel(
                 questSource = catalog.source,
                 isLoading = false,
                 message = catalog.fallbackReason?.let(::fallbackMessage)
-                    ?: if (skipped > 0) "$skipped săli ignorate: coordonate invalide" else it.message,
+                    ?: if (skipped > 0) "$skipped places skipped: invalid coordinates." else it.message,
             )
         }
-        evaluateDwell()
     }
 
     private fun fallbackMessage(reason: FallbackReason): String = when (reason) {
-        FallbackReason.MISSING_API_KEY -> "Lipsește AZURE_MAPS_KEY: afișăm sălile 18 GYM salvate local."
-        FallbackReason.REQUEST_FAILED -> "Azure Maps nu răspunde: afișăm sălile 18 GYM salvate local."
-        FallbackReason.NO_RESULTS -> "Azure Maps n-a găsit săli 18 GYM: afișăm lista locală."
+        FallbackReason.MISSING_API_KEY -> "AZURE_MAPS_KEY is missing: showing local 18 GYM list."
+        FallbackReason.REQUEST_FAILED -> "Azure Maps is unreachable: showing local 18 GYM list."
+        FallbackReason.NO_RESULTS -> "Azure Maps returned no 18 GYM results: showing local list."
     }
 
-    private fun refreshLocationTracking() {
-        val shouldTrack = isScreenVisible &&
-            _uiState.value.locationPermission == LocationPermissionStatus.GRANTED
+    private fun cancelLocationWork() {
+        locationRequestJob?.cancel()
+        locationRequestJob = null
+        clearDwell()
+        _uiState.update { it.copy(isCheckingLocation = false) }
+    }
 
-        if (!shouldTrack) {
-            locationJob?.cancel()
-            locationJob = null
-            return
-        }
-        if (locationJob?.isActive == true) return
-
-        locationJob = viewModelScope.launch {
-            locationProvider.locationUpdates()
-                .filter { isValidCoordinate(it.latitude, it.longitude) }
-                .catch { _uiState.update { it.copy(message = "Nu am putut obține locația GPS.") } }
-                .collect { point ->
-                    _uiState.update { it.copy(userLocation = point) }
-                    evaluateDwell()
-                }
-        }
+    private fun clearDwell() {
+        dwellSession = null
+        dwellTicker?.cancel()
+        dwellTicker = null
+        _uiState.update { it.copy(dwell = null) }
     }
 
     /**
-     * Recalculează cronometrul după orice schimbare (locație, listă, mod, tick de 1 s).
-     * Fără GPS (aplicația în fundal), folosește ultima poziție cunoscută.
+     * Debug-only dwell evaluation. Never runs in release builds or when the Map tab is hidden.
      */
-    private fun evaluateDwell() {
+    private fun evaluateDebugDwell() {
+        if (!isDebugBuild || !isMapVisible) {
+            clearDwell()
+            return
+        }
         val state = _uiState.value
+        if (state.dwellMode != DwellMode.DEMO) {
+            clearDwell()
+            return
+        }
         val now = clock.millis()
         val questInRadius = findQuestInRadius(state.userLocation, state.quests, excludedIds = completingIds)
         val session = nextDwellSession(dwellSession, questInRadius, now)
         dwellSession = session
 
         when {
-            session == null -> {
-                stopDwellTicker()
-                _uiState.update { it.copy(dwell = null) }
-            }
+            session == null -> clearDwell()
             session.isComplete(now, state.dwellMode) -> {
-                dwellSession = null
-                stopDwellTicker()
-                _uiState.update { it.copy(dwell = null) }
-                completeAfterDwell(session.questId)
+                clearDwell()
+                val duration = formatDurationWords(state.dwellMode.requiredMillis)
+                completeQuest(
+                    questId = session.questId,
+                    verification = TaskCompletionEntity.VERIFICATION_DWELL_DEBUG,
+                    successMessage = { title -> "\"$title\" completed after $duration (debug)." },
+                )
             }
             else -> {
                 _uiState.update {
@@ -212,33 +325,30 @@ class MapViewModel(
         dwellTicker = viewModelScope.launch {
             while (isActive) {
                 delay(DWELL_TICK_MS)
-                evaluateDwell()
+                evaluateDebugDwell()
             }
         }
     }
 
-    private fun stopDwellTicker() {
-        dwellTicker?.cancel()
-        dwellTicker = null
-    }
-
-    private fun completeAfterDwell(questId: String) {
+    private fun completeQuest(
+        questId: String,
+        verification: String,
+        successMessage: (title: String) -> String,
+    ) {
         completingIds += questId
-        val duration = formatDurationWords(_uiState.value.dwellMode.requiredMillis)
         viewModelScope.launch {
-            questRepository.completeQuest(questId)
+            questRepository.completeQuest(questId, verification)
                 .onSuccess { completed ->
                     _uiState.update { state ->
                         state.copy(
                             quests = state.quests.map { if (it.id == completed.id) completed else it },
-                            message = "„${completed.title}” completat! Ai stat $duration în sală.",
+                            message = successMessage(completed.title),
                         )
                     }
                 }
                 .onFailure {
-                    _uiState.update { it.copy(message = "Nu am putut marca sala ca vizitată. Încearcă din nou.") }
+                    _uiState.update { it.copy(message = "Could not save completion. Please try again.") }
                 }
-            // La eșec, cronometrul repornește de la zero la următoarea poziție GPS din rază.
             completingIds -= questId
         }
     }
@@ -253,6 +363,7 @@ class MapViewModel(
                     questRepository = container.questRepository,
                     locationProvider = container.locationProvider,
                     clock = container.clock,
+                    isDebugBuild = BuildConfig.DEBUG,
                 )
             }
         }

@@ -12,26 +12,26 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class StartDestination { ONBOARDING, MAIN }
 
-/** Decide primul ecran: onboarding dacă utilizatorul nu are încă preferințe, altfel ecranul principal cu tab-uri. */
+/** Determines whether to show onboarding or the main tabbed screen, reacting live to Room updates. */
 class AppViewModel(
     private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
     private val _startDestination = MutableStateFlow<StartDestination?>(null)
-
-    /** `null` cât timp citim preferințele (durează câteva milisecunde). */
     val startDestination: StateFlow<StartDestination?> = _startDestination.asStateFlow()
 
     init {
         viewModelScope.launch {
-            val preferences = preferencesRepository.observePreferences().catch { emit(null) }.first()
-            _startDestination.value =
-                if (preferences == null) StartDestination.ONBOARDING else StartDestination.MAIN
+            preferencesRepository.observePreferences()
+                .catch { emit(null) }
+                .collect { preferences ->
+                    _startDestination.value =
+                        if (preferences == null) StartDestination.ONBOARDING else StartDestination.MAIN
+                }
         }
     }
 

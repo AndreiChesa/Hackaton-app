@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Temă dark: fundalul ferestrei are aceeași culoare ca harta, deci la pornire nu apare un ecran alb. -->
+    <!-- Dark window background matches the map so launch has no white flash. -->
     <style name="Theme.Wellnessphone" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/app_background</item>
     </style>

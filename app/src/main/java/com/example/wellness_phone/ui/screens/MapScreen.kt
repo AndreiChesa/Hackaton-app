@@ -11,33 +11,40 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.wellness_phone.BuildConfig
+import com.example.wellness_phone.R
 import com.example.wellness_phone.ui.components.DwellBanner
 import com.example.wellness_phone.ui.components.DwellModeChip
 import com.example.wellness_phone.ui.components.QuestBottomSheet
-import com.example.wellness_phone.ui.components.QuestProgressBadge
 import com.example.wellness_phone.ui.components.QuestMap
+import com.example.wellness_phone.ui.components.QuestProgressBadge
 import com.example.wellness_phone.ui.components.RecenterButton
 import com.example.wellness_phone.ui.components.RetryCard
 import com.example.wellness_phone.ui.components.rememberQuestMapState
@@ -45,7 +52,7 @@ import com.example.wellness_phone.ui.theme.MapBackground
 import com.example.wellness_phone.ui.theme.NeonCyan
 import com.example.wellness_phone.ui.theme.NeonMagenta
 import com.example.wellness_phone.ui.theme.SheetBackground
-import com.example.wellness_phone.viewmodel.LocationPermissionStatus
+import com.example.wellness_phone.ui.theme.TextSecondary
 import com.example.wellness_phone.viewmodel.MapViewModel
 
 private val LocationPermissions = arrayOf(
@@ -55,10 +62,12 @@ private val LocationPermissions = arrayOf(
 
 private const val TASK_FOCUS_ZOOM = 16.0
 
-/**
- * Tab-ul Hartă. [viewModel] vine din MainScreen (comun cu tab-ul Task-uri), ca starea să nu se
- * piardă la schimbarea tab-ului. [isActive] = tab-ul e vizibil; bottom sheet-ul apare doar atunci.
- */
+private sealed interface PendingLocationAction {
+    data object Recenter : PendingLocationAction
+    data class ImHere(val questId: String) : PendingLocationAction
+}
+
+/** Map tab. Location is requested only when the user taps "I'm here" or "My location". */
 @Composable
 fun MapScreen(
     viewModel: MapViewModel,
@@ -66,39 +75,76 @@ fun MapScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val mapState = rememberQuestMapState()
-    val snackbarHostState = remember { SnackbarHostState() }
     val mapsKey = BuildConfig.AZURE_MAPS_KEY
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { results -> viewModel.onLocationPermissionResult(results.values.any { it }) }
+    var isLifecycleStarted by remember { mutableStateOf(false) }
+    var pendingAction by remember { mutableStateOf<PendingLocationAction?>(null) }
+    var showPermissionRationale by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        when {
-            hasLocationPermission(context) -> viewModel.onLocationPermissionResult(true)
-            state.locationPermission == LocationPermissionStatus.NOT_REQUESTED ->
-                permissionLauncher.launch(LocationPermissions)
+    fun runLocationAction(action: PendingLocationAction) {
+        when (action) {
+            PendingLocationAction.Recenter -> viewModel.onRecenterClicked()
+            is PendingLocationAction.ImHere -> viewModel.onImHereClicked(action.questId)
         }
     }
 
-    LifecycleStartEffect(viewModel) {
-        viewModel.onScreenVisibilityChanged(true)
-        onStopOrDispose { viewModel.onScreenVisibilityChanged(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        val granted = results.values.any { it }
+        viewModel.onLocationPermissionResult(granted)
+        val action = pendingAction
+        pendingAction = null
+        if (granted && action != null) {
+            runLocationAction(action)
+        }
     }
 
-    // Apăsare pe un task din tab-ul Task-uri: camera se mută pe quest (chiar în timpul animației de slide).
+    fun requestWithPermission(action: PendingLocationAction) {
+        if (hasLocationPermission(context)) {
+            viewModel.onLocationPermissionResult(true)
+            runLocationAction(action)
+        } else {
+            pendingAction = action
+            showPermissionRationale = true
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    isLifecycleStarted = true
+                    if (hasLocationPermission(context)) {
+                        viewModel.onLocationPermissionResult(true)
+                    }
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (hasLocationPermission(context)) {
+                        viewModel.onLocationPermissionResult(true)
+                    }
+                }
+                Lifecycle.Event.ON_STOP -> isLifecycleStarted = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.onMapVisibilityChanged(false)
+        }
+    }
+
+    LaunchedEffect(isLifecycleStarted, isActive) {
+        viewModel.onMapVisibilityChanged(isLifecycleStarted && isActive)
+    }
+
     LaunchedEffect(state.cameraFocus) {
         state.cameraFocus?.let {
             mapState.animateTo(it.target, TASK_FOCUS_ZOOM)
             viewModel.onCameraFocusHandled()
-        }
-    }
-
-    LaunchedEffect(state.message) {
-        state.message?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.onMessageShown()
         }
     }
 
@@ -132,16 +178,18 @@ fun MapScreen(
                 Row(verticalAlignment = Alignment.Top) {
                     QuestProgressBadge(completed = state.completedCount, total = state.quests.size)
                     Spacer(Modifier.weight(1f))
-                    DwellModeChip(mode = state.dwellMode, onToggle = viewModel::onDwellModeToggled)
+                    if (state.isDebugBuild) {
+                        DwellModeChip(mode = state.dwellMode, onToggle = viewModel::onDwellModeToggled)
+                    }
                 }
                 val dwellQuest = state.dwellQuest
                 val dwell = state.dwell
-                if (dwellQuest != null && dwell != null) {
+                if (state.isDebugBuild && dwellQuest != null && dwell != null) {
                     DwellBanner(gymName = dwellQuest.title, progress = dwell)
                 }
                 if (mapsKey.isBlank()) {
                     Text(
-                        text = "Lipsește AZURE_MAPS_KEY din local.properties",
+                        text = stringResource(R.string.map_missing_key),
                         color = NeonMagenta,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
@@ -156,22 +204,24 @@ fun MapScreen(
                 state.loadFailed -> RetryCard(onRetry = viewModel::loadQuests, modifier = Modifier.align(Alignment.Center))
             }
 
-            state.userLocation?.let { location ->
-                RecenterButton(
-                    onClick = { mapState.animateTo(location) },
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                )
-            }
-
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 72.dp),
-            ) { data ->
-                Snackbar(snackbarData = data, containerColor = SheetBackground, contentColor = Color.White)
-            }
+            RecenterButton(
+                onClick = { requestWithPermission(PendingLocationAction.Recenter) },
+                modifier = Modifier.align(Alignment.BottomEnd),
+            )
         }
+    }
+
+    if (showPermissionRationale) {
+        LocationPermissionDialog(
+            onAllow = {
+                showPermissionRationale = false
+                permissionLauncher.launch(LocationPermissions)
+            },
+            onDismiss = {
+                showPermissionRationale = false
+                pendingAction = null
+            },
+        )
     }
 
     state.selectedQuest?.takeIf { isActive }?.let { quest ->
@@ -179,11 +229,37 @@ fun MapScreen(
             quest = quest,
             distanceMeters = state.distanceToSelectedMeters,
             isUserAtQuest = state.isUserAtSelectedQuest,
-            dwell = state.selectedDwell,
-            dwellMode = state.dwellMode,
+            isCheckingLocation = state.isCheckingLocation,
+            dwell = state.selectedDwell.takeIf { state.isDebugBuild },
+            onImHere = { requestWithPermission(PendingLocationAction.ImHere(quest.id)) },
             onDismiss = viewModel::onQuestDismissed,
         )
     }
+}
+
+@Composable
+private fun LocationPermissionDialog(
+    onAllow: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SheetBackground,
+        titleContentColor = Color.White,
+        textContentColor = TextSecondary,
+        title = { Text(stringResource(R.string.map_permission_rationale_title), fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(R.string.map_permission_rationale_body)) },
+        confirmButton = {
+            TextButton(onClick = onAllow) {
+                Text(stringResource(R.string.map_permission_allow), color = NeonCyan, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.map_permission_not_now), color = TextSecondary)
+            }
+        },
+    )
 }
 
 private fun hasLocationPermission(context: Context): Boolean =

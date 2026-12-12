@@ -8,23 +8,24 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Raza medie a Pământului, folosită de formula Haversine. */
 const val EARTH_RADIUS_METERS = 6_371_000.0
 
-/** Raza în care utilizatorul e considerat „în sală”: 100 m, ca să tolereze deviația GPS din interior. */
-const val DEFAULT_QUEST_RADIUS_METERS = 100.0
+/** Maximum distance from a pin accepted by "I'm here" (issue #13). */
+const val DEFAULT_QUEST_RADIUS_METERS = 150.0
+
+/** Fixes older than 1 minute are rejected (issue #13). */
+const val MAX_FIX_AGE_MILLIS = 60_000L
+
+/** Fixes with accuracy worse than 100 m are rejected (issue #13). */
+const val MAX_FIX_ACCURACY_METERS = 100f
 
 fun isValidCoordinate(latitude: Double, longitude: Double): Boolean =
     latitude in -90.0..90.0 && longitude in -180.0..180.0
 
-/**
- * Distanța pe suprafața Pământului dintre două puncte, în metri (formula Haversine).
- *
- * @throws IllegalArgumentException dacă vreo coordonată e în afara intervalelor valide sau NaN.
- */
+/** Haversine distance between two WGS84 coordinates in meters. */
 fun distanceInMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
-    require(isValidCoordinate(lat1, lng1)) { "Coordonate invalide: ($lat1, $lng1)" }
-    require(isValidCoordinate(lat2, lng2)) { "Coordonate invalide: ($lat2, $lng2)" }
+    require(isValidCoordinate(lat1, lng1)) { "Invalid coordinates: ($lat1, $lng1)" }
+    require(isValidCoordinate(lat2, lng2)) { "Invalid coordinates: ($lat2, $lng2)" }
 
     val dLat = Math.toRadians(lat2 - lat1)
     val dLng = Math.toRadians(lng2 - lng1)
@@ -34,11 +35,7 @@ fun distanceInMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Do
     return EARTH_RADIUS_METERS * c
 }
 
-/**
- * `true` dacă utilizatorul e la cel mult [radiusMeters] de quest (limita e inclusă).
- *
- * @throws IllegalArgumentException pentru coordonate invalide sau rază negativă.
- */
+/** Returns `true` if the user is at most [radiusMeters] from the pin (inclusive). */
 fun isWithinQuestRadius(
     userLat: Double,
     userLng: Double,
@@ -46,11 +43,11 @@ fun isWithinQuestRadius(
     questLng: Double,
     radiusMeters: Double = DEFAULT_QUEST_RADIUS_METERS,
 ): Boolean {
-    require(radiusMeters >= 0.0) { "Raza trebuie să fie pozitivă: $radiusMeters" }
+    require(radiusMeters >= 0.0) { "Radius must be non-negative: $radiusMeters" }
     return distanceInMeters(userLat, userLng, questLat, questLng) <= radiusMeters
 }
 
-/** Ex: 349.6 → „350 m”, 1530.0 → „1.5 km”. */
+/** Formats meters as e.g. `350 m` or `1.5 km`. */
 fun formatDistance(meters: Double): String =
     if (meters < 1_000) "${meters.roundToInt()} m"
     else String.format(Locale.US, "%.1f km", meters / 1_000)

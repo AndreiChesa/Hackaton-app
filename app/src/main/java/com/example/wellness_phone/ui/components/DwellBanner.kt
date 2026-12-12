@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,17 +29,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.wellness_phone.R
 import com.example.wellness_phone.ui.theme.NeonCyan
 import com.example.wellness_phone.ui.theme.NeonMagenta
 import com.example.wellness_phone.ui.theme.SheetBackground
 import com.example.wellness_phone.ui.theme.TextSecondary
 import com.example.wellness_phone.util.DwellMode
+import com.example.wellness_phone.util.formatDurationWords
 import com.example.wellness_phone.viewmodel.DwellProgress
 
 private val BannerShape = RoundedCornerShape(16.dp)
 private val BannerBorder = Brush.horizontalGradient(listOf(NeonMagenta, NeonCyan))
 
-/** Bara de progres neon, folosită în banner, în bottom sheet și în lista de task-uri. */
 @Composable
 fun DwellProgressBar(fraction: Float, modifier: Modifier = Modifier) {
     LinearProgressIndicator(
@@ -53,7 +55,6 @@ fun DwellProgressBar(fraction: Float, modifier: Modifier = Modifier) {
     )
 }
 
-/** Banner compact afișat pe hartă cât timp rulează cronometrul de prezență. */
 @Composable
 fun DwellBanner(
     gymName: String,
@@ -70,7 +71,13 @@ fun DwellBanner(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("ÎN CURS · RĂMÂI ÎN SALĂ", color = NeonMagenta, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                Text(
+                    text = stringResource(R.string.dwell_banner_header),
+                    color = NeonMagenta,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.sp,
+                )
                 Text(
                     text = gymName,
                     color = Color.White,
@@ -99,7 +106,7 @@ fun DwellBanner(
     }
 }
 
-/** Chip discret care comută pragul de auto-completare: Real (15 minute) sau Demo (10 secunde). */
+/** Debug-only chip switching dwell duration. Labels are derived from [DwellMode]. */
 @Composable
 fun DwellModeChip(
     mode: DwellMode,
@@ -109,8 +116,14 @@ fun DwellModeChip(
     val isDemo = mode == DwellMode.DEMO
     val color = if (isDemo) NeonMagenta else TextSecondary
     val shape = RoundedCornerShape(50)
+    val cd = stringResource(
+        R.string.dwell_chip_cd_format,
+        mode.labelPrefix,
+        formatDurationWords(mode.requiredMillis),
+    )
+    val actionLabel = stringResource(R.string.dwell_chip_action_label)
     Text(
-        text = if (isDemo) "Demo: 10s" else "Real: 15m",
+        text = mode.chipLabel,
         color = color,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
@@ -118,10 +131,8 @@ fun DwellModeChip(
             .clip(shape)
             .background(SheetBackground.copy(alpha = 0.92f))
             .border(1.dp, color.copy(alpha = if (isDemo) 1f else 0.5f), shape)
-            .clickable(role = Role.Switch, onClickLabel = "Schimbă durata necesară") { onToggle() }
-            .semantics {
-                contentDescription = if (isDemo) "Mod demo: 10 secunde în sală" else "Mod real: 15 minute în sală"
-            }
+            .clickable(role = Role.Switch, onClickLabel = actionLabel) { onToggle() }
+            .semantics { contentDescription = cd }
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }

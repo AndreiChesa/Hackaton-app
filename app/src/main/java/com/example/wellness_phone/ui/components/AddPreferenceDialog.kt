@@ -16,10 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.example.wellness_phone.R
 import com.example.wellness_phone.ui.theme.NeonCyan
 import com.example.wellness_phone.ui.theme.NeonMagenta
 import com.example.wellness_phone.ui.theme.SheetBackground
@@ -28,7 +30,6 @@ import com.example.wellness_phone.util.MAX_PREFERENCE_NAME_LENGTH
 import com.example.wellness_phone.util.PreferenceNameError
 import com.example.wellness_phone.viewmodel.AddPreferenceDialogState
 
-/** Dialogul „Preferință nouă”. Butonul „Adaugă” e activ doar pentru un nume valid (negol, fără duplicat). */
 @Composable
 fun AddPreferenceDialog(
     state: AddPreferenceDialogState,
@@ -39,10 +40,9 @@ fun AddPreferenceDialog(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    // Pentru un câmp încă gol nu afișăm eroare: butonul e doar inactiv.
     val visibleError = when (state.error) {
-        PreferenceNameError.DUPLICATE -> "Ai deja preferința asta."
-        PreferenceNameError.TOO_LONG -> "Maxim $MAX_PREFERENCE_NAME_LENGTH de caractere."
+        PreferenceNameError.DUPLICATE -> stringResource(R.string.add_pref_error_duplicate)
+        PreferenceNameError.TOO_LONG -> stringResource(R.string.add_pref_error_too_long, MAX_PREFERENCE_NAME_LENGTH)
         PreferenceNameError.EMPTY, null -> null
     }
 
@@ -52,13 +52,13 @@ fun AddPreferenceDialog(
         titleContentColor = Color.White,
         textContentColor = TextSecondary,
         shape = RoundedCornerShape(24.dp),
-        title = { Text("Preferință nouă", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.add_pref_title), fontWeight = FontWeight.Bold) },
         text = {
             OutlinedTextField(
                 value = state.name,
                 onValueChange = onNameChange,
                 singleLine = true,
-                placeholder = { Text("ex: Box, Yoga, Înot") },
+                placeholder = { Text(stringResource(R.string.add_pref_placeholder)) },
                 isError = visibleError != null,
                 supportingText = {
                     Text(visibleError ?: "${state.name.length}/$MAX_PREFERENCE_NAME_LENGTH")
@@ -94,12 +94,16 @@ fun AddPreferenceDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = state.canConfirm) {
-                Text("Adaugă", color = if (state.canConfirm) NeonCyan else TextSecondary.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
+                Text(
+                    text = stringResource(R.string.add_pref_confirm),
+                    color = if (state.canConfirm) NeonCyan else TextSecondary.copy(alpha = 0.5f),
+                    fontWeight = FontWeight.Bold,
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Renunță", color = TextSecondary)
+                Text(stringResource(R.string.add_pref_cancel), color = TextSecondary)
             }
         },
     )

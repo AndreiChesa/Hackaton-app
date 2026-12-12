@@ -11,10 +11,8 @@ import com.example.wellness_phone.util.isWithinQuestRadius
 
 enum class LocationPermissionStatus { NOT_REQUESTED, GRANTED, DENIED }
 
-/** Statusul unui task. IN_PROGRESS = cronometrul de prezență rulează pentru sala respectivă. */
 enum class QuestStatus { ACTIVE, IN_PROGRESS, COMPLETED }
 
-/** Un rând din tab-ul Task-uri. [dwellElapsedMillis] e setat doar pentru task-ul în curs. */
 data class TaskItem(
     val quest: Quest,
     val status: QuestStatus,
@@ -22,13 +20,12 @@ data class TaskItem(
     val dwellElapsedMillis: Long? = null,
 )
 
-/** Cerere unică de mutare a camerei. [token] diferă la fiecare cerere, chiar pentru același loc. */
+/** One-shot camera target request. [token] increments per request so identical targets still trigger. */
 data class CameraFocus(
     val target: GeoPoint,
     val token: Long,
 )
 
-/** Cronometrul de prezență afișat în UI (banner, bottom sheet, Task-uri). */
 data class DwellProgress(
     val questId: String,
     val elapsedMillis: Long,
@@ -47,34 +44,33 @@ data class MapUiState(
     val locationPermission: LocationPermissionStatus = LocationPermissionStatus.NOT_REQUESTED,
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
+    val isCheckingLocation: Boolean = false,
+    val isDebugBuild: Boolean = false,
     val cameraFocus: CameraFocus? = null,
     val dwellMode: DwellMode = DwellMode.REAL,
     val dwell: DwellProgress? = null,
-    /** Mesaj de afișat o singură dată (snackbar); UI-ul confirmă cu `onMessageShown()`. */
+    /** One-shot snackbar message; cleared by UI via `onMessageShown()`. */
     val message: String? = null,
 ) {
     val selectedQuest: Quest?
         get() = selectedQuestId?.let(::questById)
 
-    /** Sala la care rulează acum cronometrul. */
     val dwellQuest: Quest?
         get() = dwell?.questId?.let(::questById)
 
-    /** Distanța până la quest-ul selectat, sau `null` dacă nu știm unde e utilizatorul. */
     val distanceToSelectedMeters: Double?
         get() = selectedQuest?.let(::distanceTo)
 
     val isUserAtSelectedQuest: Boolean
         get() = selectedQuest?.let(::isUserAt) ?: false
 
-    /** Cronometrul, doar dacă rulează pentru quest-ul selectat. */
     val selectedDwell: DwellProgress?
         get() = dwell?.takeIf { it.questId == selectedQuestId }
 
     val completedCount: Int
         get() = quests.count { it.isCompleted }
 
-    /** Lista pentru tab-ul Task-uri: întâi cel în curs, apoi cele active (cele mai apropiate primele), apoi cele completate. */
+    /** Sorted for the Tasks tab: in-progress first, then active (nearest first), then completed. */
     val tasks: List<TaskItem>
         get() = quests
             .map { quest ->

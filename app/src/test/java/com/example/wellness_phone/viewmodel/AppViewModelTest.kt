@@ -2,11 +2,7 @@ package com.example.wellness_phone.viewmodel
 
 import com.example.wellness_phone.data.model.DefaultPreferences
 import com.example.wellness_phone.data.model.PreferenceItem
-import com.example.wellness_phone.data.repository.PreferencesRepository
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -37,8 +33,21 @@ class AppViewModelTest {
     }
 
     @Test
+    fun `completing onboarding transitions live to main screen`() = runTest {
+        val repository = FakePreferencesRepository(initial = null)
+        val viewModel = AppViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(StartDestination.ONBOARDING, viewModel.startDestination.value)
+
+        repository.savePreferences(listOf(PreferenceItem("sport", "Sports", isEnabled = true)))
+        advanceUntilIdle()
+
+        assertEquals(StartDestination.MAIN, viewModel.startDestination.value)
+    }
+
+    @Test
     fun `saved preferences start on the main screen`() = runTest {
-        val viewModel = AppViewModel(FakePreferencesRepository(listOf(PreferenceItem("sport", "Sport", isEnabled = true))))
+        val viewModel = AppViewModel(FakePreferencesRepository(listOf(PreferenceItem("sport", "Sports", isEnabled = true))))
         advanceUntilIdle()
 
         assertEquals(StartDestination.MAIN, viewModel.startDestination.value)
@@ -62,9 +71,7 @@ class AppViewModelTest {
 
     @Test
     fun `read error falls back to onboarding instead of crashing`() = runTest {
-        val repository = mockk<PreferencesRepository> {
-            every { observePreferences() } returns flow { throw IOException("disk") }
-        }
+        val repository = FakePreferencesRepository(readFailure = IOException("disk"))
         val viewModel = AppViewModel(repository)
         advanceUntilIdle()
 

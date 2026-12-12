@@ -24,10 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.PreferenceItem
 import com.example.wellness_phone.ui.theme.NeonCyan
 import com.example.wellness_phone.ui.theme.NeonMagenta
@@ -37,7 +39,6 @@ import com.example.wellness_phone.ui.theme.TextSecondary
 private val ChipShape = RoundedCornerShape(50)
 private val ChipHeight = 44.dp
 
-/** O preferință: tap pe nume o activează / dezactivează, „×” o șterge. */
 @Composable
 fun PreferenceChip(
     item: PreferenceItem,
@@ -86,7 +87,7 @@ fun PreferenceChip(
         ) {
             Icon(
                 imageVector = Icons.Filled.Close,
-                contentDescription = "Șterge ${item.name}",
+                contentDescription = stringResource(R.string.prefs_delete_cd, item.name),
                 tint = TextSecondary,
                 modifier = Modifier.size(16.dp),
             )
@@ -94,7 +95,6 @@ fun PreferenceChip(
     }
 }
 
-/** Ultimul chip din listă: deschide dialogul pentru o preferință nouă. */
 @Composable
 fun AddPreferenceChip(
     enabled: Boolean,
@@ -112,6 +112,6 @@ fun AddPreferenceChip(
     ) {
         Icon(Icons.Filled.Add, contentDescription = null, tint = NeonMagenta, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text("Adaugă preferință", color = NeonMagenta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.prefs_add_chip), color = NeonMagenta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }

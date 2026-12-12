@@ -1,16 +1,18 @@
 package com.example.wellness_phone.data.remote
 
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.slot
+import okhttp3.Call
+import okhttp3.Connection
 import okhttp3.Interceptor
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class AzureMapsConfigTest {
 
@@ -62,14 +64,36 @@ class AzureMapsConfigTest {
         assertNull(sent.header("subscription-key"))
     }
 
-    /** Rulează interceptorul pe o cerere și întoarce cererea trimisă mai departe. */
     private fun intercept(url: String, key: String): Request {
-        val forwarded = slot<Request>()
-        val chain = mockk<Interceptor.Chain> {
-            every { request() } returns Request.Builder().url(url).build()
-            every { proceed(capture(forwarded)) } returns mockk<Response>()
-        }
+        val chain = FakeInterceptorChain(Request.Builder().url(url).build())
         AzureMapsConfig.authInterceptor(key).intercept(chain)
-        return forwarded.captured
+        return requireNotNull(chain.forwarded)
+    }
+
+    private class FakeInterceptorChain(private val initial: Request) : Interceptor.Chain {
+        var forwarded: Request? = null
+            private set
+
+        override fun request(): Request = initial
+
+        override fun proceed(request: Request): Response {
+            forwarded = request
+            return Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body("".toResponseBody())
+                .build()
+        }
+
+        override fun call(): Call = error("unused")
+        override fun connectTimeoutMillis(): Int = 0
+        override fun connection(): Connection? = null
+        override fun readTimeoutMillis(): Int = 0
+        override fun withConnectTimeout(timeout: Int, unit: TimeUnit): Interceptor.Chain = this
+        override fun withReadTimeout(timeout: Int, unit: TimeUnit): Interceptor.Chain = this
+        override fun withWriteTimeout(timeout: Int, unit: TimeUnit): Interceptor.Chain = this
+        override fun writeTimeoutMillis(): Int = 0
     }
 }

@@ -1,5 +1,6 @@
 package com.example.wellness_phone.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,12 +30,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.DefaultPreferences
 import com.example.wellness_phone.data.model.PreferenceItem
 import com.example.wellness_phone.ui.components.AddPreferenceChip
@@ -50,11 +53,6 @@ import com.example.wellness_phone.viewmodel.PreferencesMode
 import com.example.wellness_phone.viewmodel.PreferencesUiState
 import com.example.wellness_phone.viewmodel.PreferencesViewModel
 
-/**
- * Ecranul de preferințe (listă dinamică: activare, adăugare, ștergere), în două moduri:
- * - ONBOARDING: prima pornire, cu „Continuă spre hartă” / „Sari peste”; [onDone] navighează mai departe.
- * - PROFILE: tab-ul Profil, cu „Salvează modificările” și confirmare; rămâne pe loc.
- */
 @Composable
 fun PreferencesScreen(
     mode: PreferencesMode,
@@ -112,7 +110,6 @@ fun PreferencesScreen(
     }
 }
 
-/** Evenimentele ecranului, grupate ca să nu treacă prin 5 parametri separați. */
 private class PreferencesActions(
     val onToggle: (String) -> Unit,
     val onDelete: (String) -> Unit,
@@ -121,28 +118,36 @@ private class PreferencesActions(
     val onSkip: () -> Unit,
 )
 
-private data class PreferencesTexts(val eyebrow: String, val title: String, val subtitle: String, val primary: String)
+private data class PreferencesTexts(
+    @StringRes val eyebrowRes: Int,
+    @StringRes val titleRes: Int,
+    @StringRes val subtitleRes: Int,
+    @StringRes val primaryRes: Int,
+)
 
 private val PreferencesMode.texts: PreferencesTexts
     get() = when (this) {
         PreferencesMode.ONBOARDING -> PreferencesTexts(
-            eyebrow = "WELLNESS QUESTS",
-            title = "Ce ai chef să faci azi în Cluj?",
-            subtitle = "Activează ce ți se potrivește sau adaugă ceva nou. Le poți schimba oricând din tab-ul Profil.",
-            primary = "Continuă spre hartă",
+            eyebrowRes = R.string.prefs_onboarding_eyebrow,
+            titleRes = R.string.prefs_onboarding_title,
+            subtitleRes = R.string.prefs_onboarding_subtitle,
+            primaryRes = R.string.prefs_onboarding_primary,
         )
         PreferencesMode.PROFILE -> PreferencesTexts(
-            eyebrow = "PROFIL",
-            title = "Preferințele tale",
-            subtitle = "Atinge o preferință ca s-o activezi, × ca s-o ștergi. Nu ai nevoie de cont: totul rămâne pe telefon.",
-            primary = "Salvează modificările",
+            eyebrowRes = R.string.prefs_profile_eyebrow,
+            titleRes = R.string.prefs_profile_title,
+            subtitleRes = R.string.prefs_profile_subtitle,
+            primaryRes = R.string.prefs_profile_primary,
         )
     }
 
 @Composable
-private fun PreferencesContent(state: PreferencesUiState, actions: PreferencesActions) {
-    val texts = state.mode.texts
+private fun PreferencesContent(
+    state: PreferencesUiState,
+    actions: PreferencesActions,
+) {
     val isOnboarding = state.mode == PreferencesMode.ONBOARDING
+    val texts = state.mode.texts
 
     Column(
         modifier = Modifier
@@ -158,15 +163,15 @@ private fun PreferencesContent(state: PreferencesUiState, actions: PreferencesAc
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(
-                text = texts.eyebrow,
+                text = stringResource(texts.eyebrowRes),
                 color = NeonMagenta,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 3.sp,
                 modifier = Modifier.padding(top = if (isOnboarding) 24.dp else 8.dp),
             )
-            Text(texts.title, color = Color.White, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
-            Text(texts.subtitle, color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp)
+            Text(stringResource(texts.titleRes), color = Color.White, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(texts.subtitleRes), color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp)
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -183,17 +188,7 @@ private fun PreferencesContent(state: PreferencesUiState, actions: PreferencesAc
                 AddPreferenceChip(enabled = state.canEdit, onClick = actions.onAdd)
             }
 
-            Text(
-                text = when {
-                    state.isLoading -> ""
-                    state.items.isEmpty() -> "Nu ai nicio preferință. Adaugă una nouă."
-                    state.enabledCount == 0 -> "Nicio preferință activă."
-                    state.enabledCount == 1 -> "1 preferință activă."
-                    else -> "${state.enabledCount} preferințe active."
-                },
-                color = TextSecondary.copy(alpha = 0.8f),
-                fontSize = 14.sp,
-            )
+            ActiveCountLabel(state)
         }
 
         Button(
@@ -214,7 +209,7 @@ private fun PreferencesContent(state: PreferencesUiState, actions: PreferencesAc
             if (state.isSaving) {
                 CircularProgressIndicator(color = SheetBackground, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
             } else {
-                Text(texts.primary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(texts.primaryRes), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
 
@@ -226,7 +221,7 @@ private fun PreferencesContent(state: PreferencesUiState, actions: PreferencesAc
                     .fillMaxWidth()
                     .padding(top = 4.dp),
             ) {
-                Text("Sari peste", color = TextSecondary)
+                Text(stringResource(R.string.prefs_onboarding_skip), color = TextSecondary)
             }
         } else {
             SaveStatus(state)
@@ -234,15 +229,29 @@ private fun PreferencesContent(state: PreferencesUiState, actions: PreferencesAc
     }
 }
 
-/** Sub butonul „Salvează”: confirmarea după salvare sau avertismentul de modificări nesalvate. */
+@Composable
+private fun ActiveCountLabel(state: PreferencesUiState) {
+    val label = when {
+        state.isLoading -> ""
+        state.items.isEmpty() -> stringResource(R.string.prefs_empty_list)
+        state.enabledCount == 0 -> stringResource(R.string.prefs_none_active)
+        state.enabledCount == 1 -> stringResource(R.string.prefs_one_active)
+        else -> stringResource(R.string.prefs_many_active, state.enabledCount)
+    }
+    Text(
+        text = label,
+        color = TextSecondary.copy(alpha = 0.8f),
+        fontSize = 14.sp,
+    )
+}
+
 @Composable
 private fun SaveStatus(state: PreferencesUiState) {
     val (text, color) = when {
-        state.showSavedConfirmation -> "✓  Preferințele au fost salvate" to NeonGreen
-        state.hasUnsavedChanges && !state.isLoading -> "Ai modificări nesalvate" to TextSecondary
+        state.showSavedConfirmation -> stringResource(R.string.prefs_saved_confirmation) to NeonGreen
+        state.hasUnsavedChanges && !state.isLoading -> stringResource(R.string.prefs_unsaved_changes) to TextSecondary
         else -> "" to TextSecondary
     }
-    // Înălțime fixă, ca butonul să nu „sară” când apare sau dispare mesajul.
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -270,7 +279,7 @@ private fun PreferencesOnboardingPreview() {
 @Preview(showBackground = true, backgroundColor = 0xFF0A0A12, heightDp = 800)
 @Composable
 private fun PreferencesProfilePreview() {
-    val items = DefaultPreferences.items + PreferenceItem("custom-box", "Box", isEnabled = true)
+    val items = DefaultPreferences.items + PreferenceItem("custom-box", "Boxing", isEnabled = true)
     PreferencesContent(
         state = PreferencesUiState(
             mode = PreferencesMode.PROFILE,
