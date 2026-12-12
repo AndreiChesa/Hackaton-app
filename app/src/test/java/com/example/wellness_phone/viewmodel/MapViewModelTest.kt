@@ -7,6 +7,7 @@ import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.model.QuestSource
 import com.example.wellness_phone.data.repository.ClujGymsFallback
+import com.example.wellness_phone.time.MovableClock
 import com.example.wellness_phone.util.DwellMode
 import com.example.wellness_phone.util.EARTH_RADIUS_METERS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +24,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
+import java.time.Clock
+import java.time.Duration
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelTest {
@@ -41,11 +44,12 @@ class MapViewModelTest {
     private fun TestScope.createViewModel(
         repo: FakeQuestRepository = FakeQuestRepository(),
         location: FakeLocationProvider = FakeLocationProvider(),
+        clock: Clock = SchedulerClock(testScheduler),
         isDebugBuild: Boolean = false,
     ): MapViewModel {
         repository = repo
         locationProvider = location
-        val vm = MapViewModel(repo, location, SchedulerClock(testScheduler), isDebugBuild = isDebugBuild)
+        val vm = MapViewModel(repo, location, clock, isDebugBuild = isDebugBuild)
         runCurrent()
         return vm
     }
@@ -103,7 +107,7 @@ class MapViewModelTest {
         val vm = createViewModel()
         vm.onLocationPermissionResult(true)
         val near = GeoPoint(gheorgheni.latitude + 120.0 * degreesPerMeter, gheorgheni.longitude)
-        locationProvider.setFix(point = near, accuracyMeters = 25f, timestampMillis = testScheduler.currentTime)
+        locationProvider.setFix(point = near, accuracyMeters = 25f, ageMillis = 2_000L)
 
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
@@ -111,14 +115,28 @@ class MapViewModelTest {
         assertEquals(1, locationProvider.requestCount)
         assertTrue(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
         assertEquals(TaskCompletionEntity.VERIFICATION_IM_HERE, repository.completedVerifications[gheorgheni.id])
-        assertTrue(vm.uiState.value.message!!.contains("completed"))
+        assertTrue(vm.uiState.value.message!!.contains("completat"))
+    }
+
+    @Test
+    fun `Im here still works when demo clock is shifted forward by hours`() = runTest {
+        val movable = MovableClock(SchedulerClock(testScheduler))
+        movable.offset = Duration.ofHours(10)
+        val vm = createViewModel(clock = movable)
+        vm.onLocationPermissionResult(true)
+        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 15f, ageMillis = 500L)
+
+        vm.onImHereClicked(gheorgheni.id)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
     }
 
     @Test
     fun `Im here rejects fix outside 150 m`() = runTest {
         val vm = createViewModel()
         vm.onLocationPermissionResult(true)
-        locationProvider.setFix(point = awayFromGyms, accuracyMeters = 15f, timestampMillis = testScheduler.currentTime)
+        locationProvider.setFix(point = awayFromGyms, accuracyMeters = 15f, ageMillis = 1_000L)
 
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
@@ -131,27 +149,39 @@ class MapViewModelTest {
     fun `Im here rejects stale fix older than 1 minute`() = runTest {
         val vm = createViewModel()
         vm.onLocationPermissionResult(true)
-        advanceTimeBy(120_000)
-        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 10f, timestampMillis = testScheduler.currentTime - 61_000)
+        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 10f, ageMillis = 61_000L)
 
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
 
         assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
-        assertTrue(vm.uiState.value.message!!.contains("too old"))
+        assertTrue(vm.uiState.value.message!!.contains("veche"))
     }
 
     @Test
     fun `Im here rejects inaccurate fix worse than 100 m`() = runTest {
         val vm = createViewModel()
         vm.onLocationPermissionResult(true)
-        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 120f, timestampMillis = testScheduler.currentTime)
+        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 120f, ageMillis = 1_000L)
 
         vm.onImHereClicked(gheorgheni.id)
         advanceUntilIdle()
 
         assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
-        assertTrue(vm.uiState.value.message!!.contains("accuracy"))
+        assertTrue(vm.uiState.value.message!!.contains("120 m"))
+    }
+
+    @Test
+    fun `Im here rejects missing accuracy without printing huge numbers`() = runTest {
+        val vm = createViewModel()
+        vm.onLocationPermissionResult(true)
+        locationProvider.setFix(point = atGheorgheni, accuracyMeters = null, ageMillis = 1_000L)
+
+        vm.onImHereClicked(gheorgheni.id)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.quests.first { it.id == gheorgheni.id }.isCompleted)
+        assertFalse(vm.uiState.value.message!!.contains("2147483647"))
     }
 
     @Test
@@ -169,7 +199,7 @@ class MapViewModelTest {
     fun `recenter reads one fix and focuses camera on user`() = runTest {
         val vm = createViewModel()
         vm.onLocationPermissionResult(true)
-        locationProvider.setFix(point = awayFromGyms, accuracyMeters = 20f, timestampMillis = testScheduler.currentTime)
+        locationProvider.setFix(point = awayFromGyms, accuracyMeters = 20f, ageMillis = 1_000L)
 
         vm.onRecenterClicked()
         advanceUntilIdle()
@@ -195,7 +225,7 @@ class MapViewModelTest {
         vm.onLocationPermissionResult(true)
         vm.onMapVisibilityChanged(true)
         vm.onDwellModeToggled() // DEMO (10s)
-        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 10f, timestampMillis = testScheduler.currentTime)
+        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 10f, ageMillis = 1_000L)
 
         vm.onRecenterClicked()
         runCurrent()
@@ -218,7 +248,7 @@ class MapViewModelTest {
         vm.onLocationPermissionResult(true)
         vm.onMapVisibilityChanged(true)
         vm.onDwellModeToggled() // DEMO (10s)
-        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 10f, timestampMillis = testScheduler.currentTime)
+        locationProvider.setFix(point = atGheorgheni, accuracyMeters = 10f, ageMillis = 1_000L)
 
         vm.onRecenterClicked()
         runCurrent()

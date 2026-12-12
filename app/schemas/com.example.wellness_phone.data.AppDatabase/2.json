@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "1f65f0f8b6dbc8c2cac95d97cba26294",
+    "identityHash": "c7e936278edaf6c7a911f1cf65c0d239",
     "entities": [
       {
         "tableName": "usage_events",
@@ -89,44 +89,8 @@
         }
       },
       {
-        "tableName": "interests",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "enabled",
-            "columnName": "enabled",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "sortOrder",
-            "columnName": "sortOrder",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "onboarding_state",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `completed` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "tableName": "nudge_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `package_name` TEXT NOT NULL, `reason` TEXT NOT NULL, `at_millis` INTEGER NOT NULL, `choice` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -135,46 +99,27 @@
             "notNull": true
           },
           {
-            "fieldPath": "completed",
-            "columnName": "completed",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "task_completions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `taskId` TEXT NOT NULL, `completedAtMillis` INTEGER NOT NULL, `verification` TEXT NOT NULL)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "taskId",
-            "columnName": "taskId",
+            "fieldPath": "packageName",
+            "columnName": "package_name",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "completedAtMillis",
-            "columnName": "completedAtMillis",
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atMillis",
+            "columnName": "at_millis",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "verification",
-            "columnName": "verification",
-            "affinity": "TEXT",
-            "notNull": true
+            "fieldPath": "choice",
+            "columnName": "choice",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -185,20 +130,55 @@
         },
         "indices": [
           {
-            "name": "index_task_completions_taskId",
+            "name": "index_nudge_log_at_millis",
             "unique": false,
             "columnNames": [
-              "taskId"
+              "at_millis"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_task_completions_taskId` ON `${TABLE_NAME}` (`taskId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_nudge_log_at_millis` ON `${TABLE_NAME}` (`at_millis`)"
           }
         ]
+      },
+      {
+        "tableName": "notification_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `at_millis` INTEGER NOT NULL, `window_start_millis` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atMillis",
+            "columnName": "at_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "windowStartMillis",
+            "columnName": "window_start_millis",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1f65f0f8b6dbc8c2cac95d97cba26294')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c7e936278edaf6c7a911f1cf65c0d239')"
     ]
   }
 }

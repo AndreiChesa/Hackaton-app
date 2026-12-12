@@ -1,74 +1,85 @@
 <resources>
-    <string name="app_name">Wellness Phone</string>
+    <string name="app_name">wellness-phone</string>
+    <string name="monitor_channel_name">Foreground activ</string>
+    <string name="monitor_notification_title">Foreground e activ</string>
+    <string name="monitor_notification_text">Datele de utilizare rămân doar pe telefonul tău.</string>
+    <string name="nudge_channel_name">Pauze</string>
+    <string name="nudge_title">O pauză scurtă?</string>
+    <string name="nudge_task">%1$s (%2$d min)</string>
+    <string name="nudge_break">Pauză 6 minute</string>
+    <string name="nudge_close_app">Închide aplicația</string>
+    <string name="nudge_open_anyway">Deschide oricum</string>
+    <string name="nudge_open_anyway_countdown">Deschide oricum (%1$d s)</string>
+    <string name="nudge_plan">Planul tău: %1$s</string>
 
     <!-- Bottom navigation -->
-    <string name="tab_tasks">Tasks</string>
-    <string name="tab_map">Map</string>
-    <string name="tab_profile">Profile</string>
+    <string name="tab_tasks">Task-uri</string>
+    <string name="tab_map">Hartă</string>
+    <string name="tab_profile">Profil</string>
 
     <!-- Tasks screen -->
     <string name="tasks_eyebrow">18 GYM · CLUJ-NAPOCA</string>
-    <string name="tasks_title">Tasks</string>
-    <string name="tasks_completed_count">%1$d/%2$d gyms completed</string>
-    <string name="tasks_im_here_hint">Open a gym on the map and tap \"I\'m here\" within %1$d m to verify your visit.</string>
-    <string name="tasks_fallback_notice">Offline list: Azure Maps is currently unavailable.</string>
-    <string name="tasks_view_on_map">View on map →</string>
-    <string name="tasks_show_on_map_cd">Show on map</string>
-    <string name="tasks_status_active">Active</string>
-    <string name="tasks_status_in_progress">In progress</string>
-    <string name="tasks_status_completed">Completed ✓</string>
-    <string name="tasks_upcoming_title">Coming soon</string>
-    <string name="tasks_upcoming_body">Custom tasks and suggestions will appear here once Tasks (#12) is wired up.</string>
+    <string name="tasks_title">Task-uri</string>
+    <string name="tasks_completed_count">%1$d/%2$d săli completate</string>
+    <string name="tasks_im_here_hint">Deschide o sală pe hartă și apasă „Sunt aici” în raza de %1$d m ca să confirmi vizita.</string>
+    <string name="tasks_fallback_notice">Listă locală: harta nu e disponibilă acum.</string>
+    <string name="tasks_view_on_map">Vezi pe hartă →</string>
+    <string name="tasks_show_on_map_cd">Arată pe hartă</string>
+    <string name="tasks_status_active">Activ</string>
+    <string name="tasks_status_in_progress">În curs</string>
+    <string name="tasks_status_completed">Completat ✓</string>
+    <string name="tasks_upcoming_title">În curând</string>
+    <string name="tasks_upcoming_body">Aici vor apărea task-urile tale proprii și sugestiile potrivite intereselor tale.</string>
 
     <!-- Map screen & bottom sheet -->
-    <string name="map_gyms_completed">gyms completed</string>
-    <string name="map_recenter">◎  My location</string>
-    <string name="map_retry_title">Could not load places</string>
-    <string name="map_retry_button">Retry</string>
-    <string name="map_missing_key">AZURE_MAPS_KEY is missing from local.properties</string>
-    <string name="map_permission_rationale_title">Location access</string>
-    <string name="map_permission_rationale_body">Location is read once when you tap \"I\'m here\" or \"My location\" to verify you are near a pin. It is never tracked in the background or sent to the server.</string>
-    <string name="map_permission_allow">Allow</string>
-    <string name="map_permission_not_now">Not now</string>
+    <string name="map_gyms_completed">săli completate</string>
+    <string name="map_recenter">◎  Locația mea</string>
+    <string name="map_retry_title">Locurile nu s-au încărcat</string>
+    <string name="map_retry_button">Reîncearcă</string>
+    <string name="map_missing_key">Harta nu este configurată în acest build.</string>
+    <string name="map_permission_rationale_title">Acces la locație</string>
+    <string name="map_permission_rationale_body">Locația se citește o singură dată când apeși „Sunt aici” sau „Locația mea”, ca să verificăm că ești lângă loc. Nu o urmărim în fundal și nu o trimitem pe server.</string>
+    <string name="map_permission_allow">Permite</string>
+    <string name="map_permission_not_now">Nu acum</string>
 
     <!-- Quest bottom sheet -->
     <string name="quest_badge_18gym">18 GYM</string>
-    <string name="quest_distance_unavailable">Tap \"I\'m here\" to check your distance</string>
-    <string name="quest_distance_in_range">You are within range (%1$s)</string>
-    <string name="quest_distance_away">%1$s away</string>
-    <string name="quest_completed_label">Completed ✓</string>
-    <string name="quest_im_here_button">I\'m here</string>
-    <string name="quest_checking_location">Checking location…</string>
-    <string name="quest_im_here_hint">Get within %1$d m and tap \"I\'m here\" to verify your visit.</string>
-    <string name="dwell_banner_header">IN PROGRESS · STAY AT THE GYM</string>
-    <string name="dwell_in_progress_sheet">In progress · stay at the gym</string>
-    <string name="dwell_chip_cd_format">%1$s mode: %2$s</string>
-    <string name="dwell_chip_action_label">Switch dwell duration</string>
+    <string name="quest_distance_unavailable">Apasă „Sunt aici” pentru a verifica distanța</string>
+    <string name="quest_distance_in_range">Ești în rază (%1$s)</string>
+    <string name="quest_distance_away">La %1$s de tine</string>
+    <string name="quest_completed_label">Completat ✓</string>
+    <string name="quest_im_here_button">Sunt aici</string>
+    <string name="quest_checking_location">Verificăm locația…</string>
+    <string name="quest_im_here_hint">Apropie-te la cel mult %1$d m și apasă „Sunt aici” pentru a confirma vizita.</string>
+    <string name="dwell_banner_header">ÎN CURS · RĂMÂI ÎN SALĂ</string>
+    <string name="dwell_in_progress_sheet">În curs · rămâi în sală</string>
+    <string name="dwell_chip_cd_format">Cronometru debug: %1$s</string>
+    <string name="dwell_chip_action_label">Comută modul debug</string>
 
     <!-- Preferences (Onboarding & Profile) -->
-    <string name="prefs_onboarding_eyebrow">WELCOME</string>
-    <string name="prefs_onboarding_title">What do you enjoy doing?</string>
-    <string name="prefs_onboarding_subtitle">Pick a few interests or add your own. You can change them anytime in Profile.</string>
-    <string name="prefs_onboarding_primary">Continue</string>
-    <string name="prefs_onboarding_skip">Skip</string>
-    <string name="prefs_profile_eyebrow">PROFILE</string>
-    <string name="prefs_profile_title">Your interests</string>
-    <string name="prefs_profile_subtitle">Tap to toggle, add new ones, or remove what you no longer need.</string>
-    <string name="prefs_profile_primary">Save changes</string>
-    <string name="prefs_empty_list">No interests yet. Add one below.</string>
-    <string name="prefs_none_active">No active interests.</string>
-    <string name="prefs_one_active">1 active interest.</string>
-    <string name="prefs_many_active">%1$d active interests.</string>
-    <string name="prefs_saved_confirmation">✓  Interests saved</string>
-    <string name="prefs_unsaved_changes">You have unsaved changes</string>
-    <string name="prefs_add_chip">Add interest</string>
-    <string name="prefs_delete_cd">Delete %1$s</string>
+    <string name="prefs_onboarding_eyebrow">BINE AI VENIT</string>
+    <string name="prefs_onboarding_title">Ce îți place să faci?</string>
+    <string name="prefs_onboarding_subtitle">Alege câteva interese sau adaugă altele. Le poți schimba oricând din Profil.</string>
+    <string name="prefs_onboarding_primary">Continuă</string>
+    <string name="prefs_onboarding_skip">Sari peste</string>
+    <string name="prefs_profile_eyebrow">PROFIL</string>
+    <string name="prefs_profile_title">Interesele tale</string>
+    <string name="prefs_profile_subtitle">Apasă ca să activezi, adaugă altele noi sau șterge ce nu mai folosești.</string>
+    <string name="prefs_profile_primary">Salvează modificările</string>
+    <string name="prefs_empty_list">Nu ai niciun interes încă. Adaugă unul mai jos.</string>
+    <string name="prefs_none_active">Niciun interes activ.</string>
+    <string name="prefs_one_active">1 interes activ.</string>
+    <string name="prefs_many_active">%1$d interese active.</string>
+    <string name="prefs_saved_confirmation">✓  Interesele au fost salvate</string>
+    <string name="prefs_unsaved_changes">Ai modificări nesalvate</string>
+    <string name="prefs_add_chip">Adaugă interes</string>
+    <string name="prefs_delete_cd">Șterge %1$s</string>
 
     <!-- Add preference dialog -->
-    <string name="add_pref_title">New interest</string>
-    <string name="add_pref_placeholder">e.g. Boxing, Yoga, Swimming</string>
-    <string name="add_pref_error_duplicate">You already have this interest.</string>
-    <string name="add_pref_error_too_long">Maximum %1$d characters.</string>
-    <string name="add_pref_confirm">Add</string>
-    <string name="add_pref_cancel">Cancel</string>
+    <string name="add_pref_title">Interes nou</string>
+    <string name="add_pref_placeholder">ex: Box, Yoga, Înot</string>
+    <string name="add_pref_error_duplicate">Ai deja acest interes.</string>
+    <string name="add_pref_error_too_long">Maxim %1$d caractere.</string>
+    <string name="add_pref_confirm">Adaugă</string>
+    <string name="add_pref_cancel">Renunță</string>
 </resources>

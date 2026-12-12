@@ -9,14 +9,18 @@ import androidx.room.RoomDatabase
     entities = [
         UsageEventEntity::class,
         HourlyUsageEntity::class,
+        NudgeLogEntity::class,
+        NotificationLogEntity::class,
         InterestEntity::class,
         OnboardingStateEntity::class,
         TaskCompletionEntity::class,
     ],
-    version = 2,
+    version = 3,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun usageDao(): UsageDao
+    abstract fun nudgeDao(): NudgeDao
+    abstract fun notificationLogDao(): NotificationLogDao
     abstract fun interestDao(): InterestDao
     abstract fun taskCompletionDao(): TaskCompletionDao
 
@@ -25,6 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
+                // Replace with real migrations before the first release.
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }

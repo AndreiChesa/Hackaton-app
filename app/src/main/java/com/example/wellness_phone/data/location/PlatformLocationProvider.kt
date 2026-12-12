@@ -6,8 +6,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
-import android.os.Build
 import android.os.CancellationSignal
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.example.wellness_phone.data.model.GeoPoint
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -28,9 +28,6 @@ class PlatformLocationProvider(context: Context) : LocationProvider {
         if (!hasLocationPermission()) {
             return Result.failure(SecurityException("Location permission not granted"))
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return Result.failure(UnsupportedOperationException("On-demand location requires Android 11+"))
-        }
 
         val provider = selectProvider()
             ?: return Result.failure(IllegalStateException("No enabled location provider"))
@@ -39,17 +36,20 @@ class PlatformLocationProvider(context: Context) : LocationProvider {
             requestSingleFix(provider)
         } ?: return Result.failure(IllegalStateException("Could not obtain a location fix"))
 
-        val accuracy = if (location.hasAccuracy()) location.accuracy else Float.MAX_VALUE
+        val ageMillis = ((SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos)
+            .coerceAtLeast(0L)) / NANOS_PER_MILLI
+        val accuracy = if (location.hasAccuracy()) location.accuracy else null
+
         return Result.success(
             LocationFix(
                 point = GeoPoint(location.latitude, location.longitude),
                 accuracyMeters = accuracy,
-                timestampMillis = location.time,
+                ageMillis = ageMillis,
             ),
         )
     }
 
-    @SuppressLint("MissingPermission", "NewApi")
+    @SuppressLint("MissingPermission")
     private suspend fun requestSingleFix(provider: String): Location? =
         suspendCancellableCoroutine { cont ->
             val signal = CancellationSignal()
@@ -68,13 +68,11 @@ class PlatformLocationProvider(context: Context) : LocationProvider {
         }
 
     private fun selectProvider(): String? {
-        val candidates = buildList {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                add(LocationManager.FUSED_PROVIDER)
-            }
-            add(LocationManager.GPS_PROVIDER)
-            add(LocationManager.NETWORK_PROVIDER)
-        }
+        val candidates = listOf(
+            LocationManager.FUSED_PROVIDER,
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER,
+        )
         return candidates.firstOrNull { provider ->
             runCatching { locationManager.isProviderEnabled(provider) }.getOrDefault(false)
         }
@@ -86,5 +84,6 @@ class PlatformLocationProvider(context: Context) : LocationProvider {
 
     private companion object {
         const val FIX_TIMEOUT_MS = 15_000L
+        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

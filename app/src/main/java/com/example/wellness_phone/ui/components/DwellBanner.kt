@@ -35,7 +35,6 @@ import com.example.wellness_phone.ui.theme.NeonMagenta
 import com.example.wellness_phone.ui.theme.SheetBackground
 import com.example.wellness_phone.ui.theme.TextSecondary
 import com.example.wellness_phone.util.DwellMode
-import com.example.wellness_phone.util.formatDurationWords
 import com.example.wellness_phone.viewmodel.DwellProgress
 
 private val BannerShape = RoundedCornerShape(16.dp)
@@ -116,11 +115,7 @@ fun DwellModeChip(
     val isDemo = mode == DwellMode.DEMO
     val color = if (isDemo) NeonMagenta else TextSecondary
     val shape = RoundedCornerShape(50)
-    val cd = stringResource(
-        R.string.dwell_chip_cd_format,
-        mode.labelPrefix,
-        formatDurationWords(mode.requiredMillis),
-    )
+    val cd = stringResource(R.string.dwell_chip_cd_format, mode.chipLabel)
     val actionLabel = stringResource(R.string.dwell_chip_action_label)
     Text(
         text = mode.chipLabel,

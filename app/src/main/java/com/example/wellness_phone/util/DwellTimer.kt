@@ -4,19 +4,16 @@ import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.Quest
 import java.util.Locale
 
-/** Debug-only dwell durations. */
-enum class DwellMode(val requiredMillis: Long, val labelPrefix: String) {
-    REAL(15 * 60 * 1_000L, "Real"),
-    DEMO(10 * 1_000L, "Demo");
-
-    val shortDuration: String
-        get() {
-            val seconds = requiredMillis / 1_000
-            return if (seconds >= 60 && seconds % 60 == 0L) "${seconds / 60}m" else "${seconds}s"
-        }
+/** Debug-only dwell modes. [REAL] disables auto-dwell; [DEMO] enables a 10s debug dwell timer. */
+enum class DwellMode(val requiredMillis: Long) {
+    REAL(15 * 60 * 1_000L),
+    DEMO(10 * 1_000L);
 
     val chipLabel: String
-        get() = "$labelPrefix: $shortDuration"
+        get() = when (this) {
+            REAL -> "Debug: off"
+            DEMO -> "Demo: ${requiredMillis / 1_000}s"
+        }
 }
 
 /** Active debug dwell session for a single quest. */
@@ -62,12 +59,12 @@ fun formatElapsed(millis: Long): String {
     return String.format(Locale.US, "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
 }
 
-/** Formats duration in English words, e.g. `15 minutes`, `10 seconds`, `1 minute`. */
+/** Formats duration in Romanian words, e.g. `15 minute`, `10 secunde`, `1 minut`. */
 fun formatDurationWords(millis: Long): String {
     val seconds = millis.coerceAtLeast(0) / 1_000
     return when {
-        seconds >= 60 && seconds % 60 == 0L -> (seconds / 60).let { if (it == 1L) "1 minute" else "$it minutes" }
-        seconds == 1L -> "1 second"
-        else -> "$seconds seconds"
+        seconds >= 60 && seconds % 60 == 0L -> (seconds / 60).let { if (it == 1L) "1 minut" else "$it minute" }
+        seconds == 1L -> "1 secundă"
+        else -> "$seconds secunde"
     }
 }

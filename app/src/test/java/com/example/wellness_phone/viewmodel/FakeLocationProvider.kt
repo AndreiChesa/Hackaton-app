@@ -12,10 +12,10 @@ class FakeLocationProvider : LocationProvider {
 
     fun setFix(
         point: GeoPoint,
-        accuracyMeters: Float = 15f,
-        timestampMillis: Long = 0L,
+        accuracyMeters: Float? = 15f,
+        ageMillis: Long = 1_000L,
     ) {
-        nextResult = Result.success(LocationFix(point, accuracyMeters, timestampMillis))
+        nextResult = Result.success(LocationFix(point, accuracyMeters, ageMillis))
     }
 
     fun setFailure(error: Throwable) {

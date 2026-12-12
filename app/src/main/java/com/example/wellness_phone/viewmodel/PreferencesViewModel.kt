@@ -138,7 +138,7 @@ class PreferencesViewModel(
                 }
                 .onFailure {
                     _uiState.update {
-                        it.copy(isSaving = false, message = "Could not save interests. Please try again.")
+                        it.copy(isSaving = false, message = "Nu am putut salva interesele. Încearcă din nou.")
                     }
                 }
         }
