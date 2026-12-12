@@ -40,6 +40,8 @@ object DetectionThresholds {
 
     // Issue #9: the pause screen shows on every open of a tagged app after at least this long away from it.
     val AWAY_BEFORE_NEW_OPEN: Duration = Duration.ofMinutes(1)
+    // After "Close app" the closed app can still be reported in front for about one poll; a reopen after this pauses again.
+    val CLOSING_GRACE: Duration = Duration.ofSeconds(2)
 
     // Issue #1: "Open anyway" becomes active after this countdown, longer when a risk reason is active.
     val OPEN_ANYWAY_COUNTDOWN: Duration = Duration.ofSeconds(5)
