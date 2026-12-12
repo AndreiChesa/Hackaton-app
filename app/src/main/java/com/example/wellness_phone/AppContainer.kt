@@ -23,6 +23,7 @@ import com.example.wellness_phone.nudge.NudgeSettingsSource
 import com.example.wellness_phone.nudge.NudgeSnooze
 import com.example.wellness_phone.nudge.StoredNudgeSettings
 import com.example.wellness_phone.nudge.appDisplayName
+import com.example.wellness_phone.streak.StreakTracker
 import com.example.wellness_phone.time.MovableClock
 import com.example.wellness_phone.winddown.WindDownController
 import com.example.wellness_phone.winddown.createWindDownController
@@ -49,6 +50,7 @@ class AppContainer(private val context: Context) {
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(database.settingsDao()) }
     val tasksRepository: TasksRepository by lazy { TasksRepository(database.taskDao(), clock) }
     val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
+    val streakTracker: StreakTracker by lazy { StreakTracker(tasksRepository, settingsRepository, clock) }
     val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
     val learnedRiskyWindows: LearnedRiskyWindows by lazy { LearnedRiskyWindows(usageRepository, settingsRepository, clock) }
 
