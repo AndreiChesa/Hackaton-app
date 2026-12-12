@@ -1,5 +1,6 @@
 package com.example.wellness_phone.streak
 
+import com.example.wellness_phone.data.StreakWeekStatus
 import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.streak.StreakThresholds.ACTIVE_DAYS_FOR_WEEK
 import com.example.wellness_phone.streak.StreakThresholds.ACTIVE_DAYS_TO_REPAIR
@@ -9,9 +10,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
-enum class WeekStatus { COUNTED, REPAIRED, SHORT }
-
-data class StreakWeek(val start: LocalDate, val activeDays: Int, val status: WeekStatus)
+data class StreakWeek(val start: LocalDate, val activeDays: Int, val status: StreakWeekStatus)
 
 data class StreakSummary(
     val currentWeeks: Int,
@@ -114,13 +113,13 @@ private class StreakCounter {
     }
 
     private fun countWeek(start: LocalDate, activeDays: Int, streakAfter: Int) {
-        finishedWeeks += StreakWeek(start, activeDays, WeekStatus.COUNTED)
+        finishedWeeks += StreakWeek(start, activeDays, StreakWeekStatus.COUNTED)
         streak = streakAfter
         best = maxOf(best, streak)
     }
 
     private fun shortWeek(start: LocalDate, activeDays: Int, repairFailed: Boolean) {
-        finishedWeeks += StreakWeek(start, activeDays, WeekStatus.SHORT)
+        finishedWeeks += StreakWeek(start, activeDays, StreakWeekStatus.SHORT)
         if (repairFailed) streak = 0 else if (streak > 0) streakToRepair = streak
     }
 
@@ -129,4 +128,4 @@ private class StreakCounter {
     }
 }
 
-private fun StreakWeek.repaired() = copy(status = WeekStatus.REPAIRED)
+private fun StreakWeek.repaired() = copy(status = StreakWeekStatus.REPAIRED)
