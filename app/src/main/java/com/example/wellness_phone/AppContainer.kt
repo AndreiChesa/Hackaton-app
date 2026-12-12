@@ -3,6 +3,7 @@ package com.example.wellness_phone
 import android.content.Context
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.NudgeRepository
+import com.example.wellness_phone.data.NotificationBudget
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.nudge.NudgeDetector
@@ -44,6 +45,9 @@ class AppContainer(private val context: Context) {
             appDisplayName(context.packageManager, it)
         }
     }
+
+    // Every app notification goes through this budget (max 3 per usage day, issue #1).
+    val notificationBudget: NotificationBudget by lazy { NotificationBudget(database.notificationLogDao(), clock) }
 
     private val foregroundPackageState = MutableStateFlow<String?>(null)
 
