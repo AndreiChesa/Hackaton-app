@@ -181,13 +181,13 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
     val scope = rememberCoroutineScope()
     var lastResult by remember { mutableStateOf("") }
     val status = remember(refreshCount) {
-        "Can start: ${MonitorStarter.canStart(context)}\n" +
+        "Can start: ${MonitorStarter.canStart(context, onboardingDone = true)}\n" +
             "Current foreground package: ${context.appContainer.currentForegroundPackage.value}"
     }
     SpikeCard("5. Usage monitor (A4)", status) {
         Text("Stand-in until onboarding (A3) starts the monitor.")
         SpikeButton("Start monitor") {
-            lastResult = "Started: ${MonitorStarter.startIfReady(context)}"
+            lastResult = "Started: ${MonitorStarter.startIfReady(context, onboardingDone = true)}"
             onRefresh()
         }
         SpikeButton("Stop monitor") {
