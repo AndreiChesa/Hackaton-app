@@ -5,8 +5,8 @@ import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 
-// Declaration order is the priority when several reasons hold at once.
-enum class FlagReason { AFTER_WIND_DOWN, OVER_BUDGET, RISKY_HOUR, LONG_SESSION }
+// Declaration order is the priority when several reasons hold at once. OPENED is a plain open with no risk reason.
+enum class FlagReason { AFTER_WIND_DOWN, OVER_BUDGET, RISKY_HOUR, LONG_SESSION, OPENED }
 
 data class RiskFlag(val packageName: String, val at: Instant, val reason: FlagReason)
 
@@ -19,21 +19,25 @@ data class DetectionInput(
     val existingFlags: List<RiskFlag>,
 )
 
-/**
- * A risky window is the continuous stretch in which the highest-priority active reason holds.
- * Issue #1 allows one nudge per tagged app per risky window, so an app already flagged for that reason
- * in this stretch gets null.
- */
+/** The highest-priority risk reason active now for the tagged app in the foreground, or null when none holds. */
 fun evaluateRisk(input: DetectionInput, now: Instant, zone: ZoneId): RiskFlag? {
-    val current = input.intervals.lastOrNull { it.start <= now && now <= it.end } ?: return null
-    if (current.packageName !in input.tagged) return null
-
+    val current = currentTaggedApp(input, now) ?: return null
     val activeReasons = activeReasonStarts(input, now, zone)
     val reason = FlagReason.entries.firstOrNull { it in activeReasons } ?: return null
-    val windowStart = activeReasons.getValue(reason)
-    if (input.existingFlags.any { it.isFor(current.packageName, reason) && it.at >= windowStart }) return null
+    return RiskFlag(current, now, reason)
+}
 
-    return RiskFlag(current.packageName, now, reason)
+/** Issue #9: inside a session the pause shows once when it passes 20 minutes, so a logged long-session flag gives null. */
+fun longSessionFlag(input: DetectionInput, now: Instant): RiskFlag? {
+    val current = currentTaggedApp(input, now) ?: return null
+    val sessionRiskyAt = longSessionSince(input, now) ?: return null
+    if (input.existingFlags.any { it.isFor(current, FlagReason.LONG_SESSION) && it.at >= sessionRiskyAt }) return null
+    return RiskFlag(current, now, FlagReason.LONG_SESSION)
+}
+
+private fun currentTaggedApp(input: DetectionInput, now: Instant): String? {
+    val current = input.intervals.lastOrNull { it.start <= now && now <= it.end } ?: return null
+    return current.packageName.takeIf { it in input.tagged }
 }
 
 private fun RiskFlag.isFor(packageName: String, reason: FlagReason) =

@@ -5,6 +5,11 @@ import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.NotificationBudget
 import com.example.wellness_phone.data.UsageRepository
+import com.example.wellness_phone.demo.DemoMode
+import com.example.wellness_phone.headsup.DefaultTaggedApps
+import com.example.wellness_phone.headsup.DefaultHeadsUpSettings
+import com.example.wellness_phone.headsup.HeadsUpSettingsSource
+import com.example.wellness_phone.nudge.AppOpenTracker
 import com.example.wellness_phone.nudge.DefaultNudgeSettings
 import com.example.wellness_phone.nudge.NudgeDetector
 import com.example.wellness_phone.nudge.NudgeSettingsSource
@@ -33,6 +38,12 @@ class AppContainer(private val context: Context) {
     val usageRepository: UsageRepository by lazy { UsageRepository(database.usageDao()) }
     val nudgeRepository: NudgeRepository by lazy { NudgeRepository(database.nudgeDao()) }
 
+    // Badge state for the UI (isDemoDataLoaded) and the monitor's pause switch (isTimeTravelling).
+    val demoMode: DemoMode by lazy {
+        val prefs = context.getSharedPreferences("demo_mode", Context.MODE_PRIVATE)
+        DemoMode(prefs, usageRepository, movableClock, DefaultTaggedApps)
+    }
+
     // For writes that must finish after the screen that started them closes.
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -40,8 +51,10 @@ class AppContainer(private val context: Context) {
     val nudgeSettings: NudgeSettingsSource = DefaultNudgeSettings
     val nudgeTaskSource: NudgeTaskSource = PlaceholderTaskSource
     val nudgeSnooze = NudgeSnooze()
+    val appOpens = AppOpenTracker()
+    val headsUpSettings: HeadsUpSettingsSource = DefaultHeadsUpSettings
     val nudgeDetector: NudgeDetector by lazy {
-        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, clock.zone) {
+        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, appOpens, clock.zone) {
             appDisplayName(context.packageManager, it)
         }
     }

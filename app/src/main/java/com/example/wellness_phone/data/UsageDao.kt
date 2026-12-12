@@ -43,6 +43,19 @@ interface UsageDao {
         incrementMinutes(date, hour, packageName, minutes)
     }
 
+    // Undoes recordPoll's minutes (demo data); a row left with no minutes is deleted, real minutes in the same hour stay.
+    @Transaction
+    suspend fun subtractMinutes(rows: List<HourlyUsageEntity>) {
+        rows.forEach {
+            incrementMinutes(it.date, it.hour, it.packageName, -it.minutes)
+            deleteHourIfEmpty(it.date, it.hour, it.packageName)
+        }
+    }
+
+    // Below a thousandth of a minute counts as empty, so floating-point leftovers do not keep a row alive.
+    @Query("DELETE FROM hourly_usage WHERE date = :date AND hour = :hour AND package_name = :packageName AND minutes < 0.001")
+    suspend fun deleteHourIfEmpty(date: String, hour: Int, packageName: String)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertHourIfMissing(hour: HourlyUsageEntity)
 

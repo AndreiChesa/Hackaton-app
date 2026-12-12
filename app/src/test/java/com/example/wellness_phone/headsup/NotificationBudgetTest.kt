@@ -21,6 +21,8 @@ private class FakeLogDao : NotificationLogDao {
     override suspend fun insert(entry: NotificationLogEntity) { rows += entry }
     override suspend fun countShownSince(fromMillis: Long, silencedKind: String) =
         rows.count { it.kind != silencedKind && it.atMillis >= fromMillis }
+    override suspend fun countOfKindSince(kind: String, fromMillis: Long) =
+        rows.count { it.kind == kind && it.atMillis >= fromMillis }
     override suspend fun windowStartsOfKind(kind: String, fromMillis: Long) =
         rows.filter { it.kind == kind && it.atMillis >= fromMillis }.mapNotNull { it.windowStartMillis }
 }
