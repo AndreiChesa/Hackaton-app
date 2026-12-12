@@ -1,16 +1,58 @@
 package com.example.wellness_phone
 
 import android.content.Context
+import com.example.wellness_phone.data.AppDatabase
+import com.example.wellness_phone.data.NudgeRepository
+import com.example.wellness_phone.data.UsageRepository
+import com.example.wellness_phone.nudge.DefaultNudgeSettings
+import com.example.wellness_phone.nudge.NudgeDetector
+import com.example.wellness_phone.nudge.NudgeSettingsSource
+import com.example.wellness_phone.nudge.NudgeSnooze
+import com.example.wellness_phone.nudge.NudgeTaskSource
+import com.example.wellness_phone.nudge.PlaceholderTaskSource
+import com.example.wellness_phone.nudge.appDisplayName
 import com.example.wellness_phone.time.MovableClock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.time.Clock
 import java.time.ZoneId
 
 private val APP_ZONE: ZoneId = ZoneId.of("Europe/Bucharest")
 
-class AppContainer {
+class AppContainer(private val context: Context) {
     // Demo mode sets movableClock.offset; everything else just reads clock.
     val movableClock = MovableClock(Clock.system(APP_ZONE))
     val clock: Clock = movableClock
+
+    val database: AppDatabase by lazy { AppDatabase.create(context) }
+    val usageRepository: UsageRepository by lazy { UsageRepository(database.usageDao()) }
+    val nudgeRepository: NudgeRepository by lazy { NudgeRepository(database.nudgeDao()) }
+
+    // For writes that must finish after the screen that started them closes.
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Temporary sources: settings come from #4/#5, tasks from #12.
+    val nudgeSettings: NudgeSettingsSource = DefaultNudgeSettings
+    val nudgeTaskSource: NudgeTaskSource = PlaceholderTaskSource
+    val nudgeSnooze = NudgeSnooze()
+    val nudgeDetector: NudgeDetector by lazy {
+        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, nudgeSnooze, clock.zone) {
+            appDisplayName(context.packageManager, it)
+        }
+    }
+
+    private val foregroundPackageState = MutableStateFlow<String?>(null)
+
+    // Package in the foreground while the screen is on, null otherwise or when the monitor is not running.
+    val currentForegroundPackage: StateFlow<String?> = foregroundPackageState.asStateFlow()
+
+    fun reportForegroundPackage(packageName: String?) {
+        foregroundPackageState.value = packageName
+    }
 }
 
 val Context.appContainer: AppContainer

@@ -34,11 +34,14 @@ private class IntervalBuilder {
     private var openPackage: String? = null
     private var openSince: Instant? = null
 
+    // Resume and pause are per activity and UsageEvent has no class name, so count the open app's resumed activities.
+    private var openActivities = 0
+
     fun apply(event: UsageEvent) {
         when (event.type) {
-            UsageEventType.APP_FOREGROUND -> open(event)
+            UsageEventType.APP_FOREGROUND -> resume(event)
             // Android delivers the next app's resume before the previous app's pause, so a late pause is ignored.
-            UsageEventType.APP_BACKGROUND -> if (event.packageName == openPackage) closeAt(event.at)
+            UsageEventType.APP_BACKGROUND -> if (event.packageName == openPackage) pause(event.at)
             UsageEventType.SCREEN_OFF, UsageEventType.KEYGUARD_SHOWN -> closeAt(event.at)
             UsageEventType.SCREEN_ON, UsageEventType.KEYGUARD_HIDDEN -> Unit
         }
@@ -50,13 +53,21 @@ private class IntervalBuilder {
         if (end > start) intervals += ForegroundInterval(packageName, start, end)
         openPackage = null
         openSince = null
+        openActivities = 0
     }
 
-    private fun open(event: UsageEvent) {
+    private fun resume(event: UsageEvent) {
         val packageName = event.packageName ?: return
-        if (packageName == openPackage) return
-        closeAt(event.at)
-        openPackage = packageName
-        openSince = event.at
+        if (packageName != openPackage) {
+            closeAt(event.at)
+            openPackage = packageName
+            openSince = event.at
+        }
+        openActivities++
+    }
+
+    private fun pause(at: Instant) {
+        openActivities--
+        if (openActivities == 0) closeAt(at)
     }
 }
