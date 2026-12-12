@@ -2,7 +2,6 @@ package com.example.wellness_phone.nudge
 
 import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.SettingsRepository
-import com.example.wellness_phone.data.TEST_CLOCK
 import com.example.wellness_phone.data.TaggedAppEntity
 import com.example.wellness_phone.data.inMemoryDatabase
 import kotlinx.coroutines.runBlocking
@@ -25,7 +24,7 @@ class StoredNudgeSettingsTest {
     @Before
     fun setUp() {
         database = inMemoryDatabase()
-        repository = SettingsRepository(database.settingsDao(), TEST_CLOCK) { "install-1" }
+        repository = SettingsRepository(database.settingsDao()) { "install-1" }
         source = StoredNudgeSettings(repository)
     }
 
@@ -53,5 +52,12 @@ class StoredNudgeSettingsTest {
             dailyBudget = Duration.ofMinutes(45),
         )
         assertEquals(expected, source.current())
+    }
+
+    @Test
+    fun malformedWindDownTimeFallsBackToTheDefault() = runBlocking {
+        repository.updateSettings { it.copy(windDownTime = "not a time") }
+
+        assertEquals(DefaultNudgeSettings.current().windDown, source.current().windDown)
     }
 }

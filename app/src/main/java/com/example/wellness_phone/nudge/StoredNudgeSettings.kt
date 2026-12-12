@@ -14,8 +14,11 @@ class StoredNudgeSettings(private val settings: SettingsRepository) : NudgeSetti
         return NudgeSettings(
             enabled = stored.nudgesEnabled,
             taggedApps = tagged.ifEmpty { defaults.taggedApps },
-            windDown = stored.windDownTime?.let(LocalTime::parse) ?: defaults.windDown,
+            windDown = stored.windDownTime?.let(::parseWindDownOrNull) ?: defaults.windDown,
             dailyBudget = stored.dailyBudgetMinutes?.let { Duration.ofMinutes(it.toLong()) } ?: defaults.dailyBudget,
         )
     }
 }
+
+// Runs inside the monitor loop, so a malformed stored time falls back instead of throwing.
+private fun parseWindDownOrNull(text: String): LocalTime? = runCatching { LocalTime.parse(text) }.getOrNull()

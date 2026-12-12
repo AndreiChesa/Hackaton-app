@@ -7,25 +7,25 @@ import java.time.LocalTime
 class NudgeTextTest {
 
     @Test
-    fun minutesFollowRomanianNumberAgreement() {
-        assertEquals("un minut", minutesText(1))
-        assertEquals("5 minute", minutesText(5))
-        assertEquals("19 minute", minutesText(19))
-        assertEquals("20 de minute", minutesText(20))
-        assertEquals("100 de minute", minutesText(100))
-        assertEquals("105 minute", minutesText(105))
-        assertEquals("120 de minute", minutesText(120))
+    fun minutesArePluralisedInEnglish() {
+        assertEquals("1 minute", minutesText(1))
+        assertEquals("5 minutes", minutesText(5))
+        assertEquals("19 minutes", minutesText(19))
+        assertEquals("20 minutes", minutesText(20))
+        assertEquals("100 minutes", minutesText(100))
+        assertEquals("105 minutes", minutesText(105))
+        assertEquals("120 minutes", minutesText(120))
     }
 
     @Test
     fun longSessionSaysAppAndMinutes() {
-        assertEquals("Ai petrecut 24 de minute pe TikTok fără pauză.", longSessionText("TikTok", 24))
+        assertEquals("You've spent 24 minutes on TikTok without a break.", longSessionText("TikTok", 24))
     }
 
     @Test
     fun overBudgetSaysTotalAndLimit() {
         assertEquals(
-            "Azi ai petrecut 64 de minute pe aplicațiile alese, peste limita ta de 60 de minute.",
+            "Today you've spent 64 minutes on your chosen apps, over your limit of 60 minutes.",
             overBudgetText(64, 60),
         )
     }
@@ -33,10 +33,10 @@ class NudgeTextTest {
     @Test
     fun windDownAndRiskyHourShowClockTimes() {
         assertEquals(
-            "E trecut de 22:30, ora la care ți-ai propus să încetinești.",
+            "It's past 22:30, the time you planned to start slowing down.",
             windDownText(LocalTime.of(22, 30)),
         )
-        assertEquals("De obicei, pe la 09:00 timpul pe aplicațiile alese se lungește.", riskyHourText(9))
+        assertEquals("Around 09:00, time on your chosen apps usually stretches out.", riskyHourText(9))
     }
 
     @Test

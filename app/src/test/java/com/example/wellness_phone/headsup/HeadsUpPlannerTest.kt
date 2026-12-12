@@ -42,7 +42,7 @@ class HeadsUpPlannerTest {
     @Test
     fun copyNamesRoundedMinutesAndHours() {
         assertEquals(
-            "De obicei petreci ~35 min pe aplicațiile tale între 21:00 și 22:00.",
+            "You usually spend ~35 min on your apps between 21:00 and 22:00.",
             headsUpText(mondayEvening),
         )
     }
@@ -50,6 +50,6 @@ class HeadsUpPlannerTest {
     @Test
     fun copyWrapsMidnight() {
         val late = RiskyWindow(DayOfWeek.FRIDAY, 22, 24, peakMinutes = 41.0)
-        assertEquals("De obicei petreci ~40 min pe aplicațiile tale între 22:00 și 00:00.", headsUpText(late))
+        assertEquals("You usually spend ~40 min on your apps between 22:00 and 00:00.", headsUpText(late))
     }
 }

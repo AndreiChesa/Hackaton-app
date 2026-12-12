@@ -43,7 +43,7 @@ private const val EXTRA_REASON_TEXT = "reason_text"
 private const val SECOND_MS = 1_000L
 
 /**
- * Full-screen pause (issue #1, "Notifications vs friction"): closing the app is one tap, and "Deschide oricum"
+ * Full-screen pause (issue #1, "Notifications vs friction"): closing the app is one tap, and "Open anyway"
  * becomes active after a short countdown. A delay is friction, not a block.
  */
 class NudgeActivity : ComponentActivity() {
@@ -55,7 +55,7 @@ class NudgeActivity : ComponentActivity() {
         val reasonText = intent.getStringExtra(EXTRA_REASON_TEXT).orEmpty()
         setContent {
             WellnessphoneTheme {
-                // Back leaves the app like "Închide aplicația", so it is not a way around the countdown.
+                // Back leaves the app like "Close app", so it is not a way around the countdown.
                 BackHandler { choose(nudgeId, packageName, NudgeChoice.CLOSED_APP) }
                 val task by produceState<NudgeTask?>(null) {
                     value = pickTask(appContainer.nudgeTaskSource.tasks(), nudgeId)

@@ -33,6 +33,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.headsup.HeadsUpScheduler
 import com.example.wellness_phone.monitor.MonitorStarter
+import com.example.wellness_phone.winddown.DisplayState
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -56,6 +57,7 @@ fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
         ServiceCard(refreshCount, onRefresh)
         MonitorCard(refreshCount, onRefresh)
         DemoCard(refreshCount, onRefresh)
+        WindDownCard(refreshCount, onRefresh)
     }
 }
 
@@ -253,6 +255,34 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
             lastResult = "Pause screen scheduled"
         }
         if (lastResult.isNotEmpty()) Text(lastResult)
+    }
+}
+
+@Composable
+private fun WindDownCard(refreshCount: Int, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    val windDown = context.appContainer.windDown
+    val scope = rememberCoroutineScope()
+    val state by windDown.state.collectAsState()
+    val status = remember(refreshCount, state) {
+        "State: $state\n" +
+            "Do Not Disturb access: ${hasPolicyAccess(context)}\n" +
+            "WRITE_SECURE_SETTINGS: ${hasWriteSecureSettings(context)}, color correction on: ${daltonizerEnabled(context)}"
+    }
+    fun runAndRefresh(action: suspend () -> Unit) {
+        scope.launch {
+            action()
+            onRefresh()
+        }
+    }
+    SpikeCard("7. Wind-down (#10)", status) {
+        Text("Reads the demo clock. Without a permission that part is skipped.")
+        if (state == DisplayState.NONE) {
+            SpikeButton("Start wind-down now") { runAndRefresh { windDown.startNow() } }
+        } else {
+            SpikeButton("Stop") { runAndRefresh { windDown.endNow() } }
+        }
+        SpikeButton("Check now (after time travel)") { runAndRefresh { windDown.update() } }
     }
 }
 

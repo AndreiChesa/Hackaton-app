@@ -6,7 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-enum class CompletionVerification { MANUAL, IM_HERE, PHONE_DOWN }
+enum class CompletionVerification { MANUAL, IM_HERE }
 
 @Entity(
     tableName = "task_completions",

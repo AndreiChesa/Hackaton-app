@@ -21,7 +21,7 @@ class NotificationBudget(private val dao: NotificationLogDao, private val clock:
     suspend fun recordShown(kind: NotificationKind, windowStartMillis: Long? = null) =
         dao.insert(NotificationLogEntity(kind = kind.name, atMillis = clock.millis(), windowStartMillis = windowStartMillis))
 
-    // "Nu acum": not a shown notification, so it does not use up the cap.
+    // "Not now": not a shown notification, so it does not use up the cap.
     suspend fun recordSilenced(windowStartMillis: Long) = recordShown(NotificationKind.HEADS_UP_SILENCED, windowStartMillis)
 
     /** Window starts that already got a heads-up or were silenced; recent ones only, as windows repeat weekly. */

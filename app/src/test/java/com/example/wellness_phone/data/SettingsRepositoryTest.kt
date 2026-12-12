@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +25,7 @@ class SettingsRepositoryTest {
     @Before
     fun setUp() {
         database = inMemoryDatabase()
-        repository = SettingsRepository(database.settingsDao(), TEST_CLOCK) { "install-${++installIdsMade}" }
+        repository = SettingsRepository(database.settingsDao()) { "install-${++installIdsMade}" }
     }
 
     @After
@@ -37,6 +38,25 @@ class SettingsRepositoryTest {
         val settings = repository.settings()
 
         assertEquals(SettingsEntity(installId = "install-1"), settings)
+    }
+
+    @Test
+    fun laterReadsAndUpdatesDoNotMakeAnotherInstallId() = runBlocking {
+        repository.settings()
+        repository.settings()
+        repository.updateSettings { it.copy(windDownTime = "22:30") }
+        repository.observeSettings().first()
+
+        assertEquals(1, installIdsMade)
+    }
+
+    @Test
+    fun headsUpIsOffUntilTheUserTurnsItOn() = runBlocking {
+        assertFalse(repository.settings().headsUpEnabled)
+
+        repository.updateSettings { it.copy(headsUpEnabled = true) }
+
+        assertTrue(repository.settings().headsUpEnabled)
     }
 
     @Test
@@ -117,57 +137,6 @@ class SettingsRepositoryTest {
         repository.setInterestEnabled(id, enabled = false)
 
         assertFalse(repository.observeInterests().first().single().enabled)
-    }
-
-    @Test
-    fun proposeDoesNotChangeTheBudget() = runBlocking {
-        repository.updateSettings { it.copy(dailyBudgetMinutes = 90) }
-
-        val id = repository.proposeBudgetChange(80)
-
-        assertEquals(90, repository.settings().dailyBudgetMinutes)
-        val pending = repository.observePendingBudgetChange().first()
-        assertEquals(id, pending?.id)
-        assertEquals(90, pending?.previousMinutes)
-        assertEquals(TEST_NOW.toEpochMilli(), pending?.proposedAtMillis)
-    }
-
-    @Test
-    fun acceptSetsTheBudgetAndClosesTheProposal() = runBlocking {
-        repository.updateSettings { it.copy(dailyBudgetMinutes = 90) }
-        val id = repository.proposeBudgetChange(80)
-
-        repository.acceptBudgetChange(id)
-
-        assertEquals(80, repository.settings().dailyBudgetMinutes)
-        val latest = repository.observeLatestBudgetChange().first()
-        assertEquals(BudgetChangeStatus.ACCEPTED, latest?.status)
-        assertEquals(TEST_NOW.toEpochMilli(), latest?.decidedAtMillis)
-        assertNull(repository.observePendingBudgetChange().first())
-    }
-
-    @Test
-    fun declineKeepsTheBudget() = runBlocking {
-        repository.updateSettings { it.copy(dailyBudgetMinutes = 90) }
-        val id = repository.proposeBudgetChange(80)
-
-        repository.declineBudgetChange(id)
-
-        assertEquals(90, repository.settings().dailyBudgetMinutes)
-        assertEquals(BudgetChangeStatus.DECLINED, repository.observeLatestBudgetChange().first()?.status)
-        assertNull(repository.observePendingBudgetChange().first())
-    }
-
-    @Test
-    fun acceptAfterDeclineDoesNotChangeTheBudget() = runBlocking {
-        repository.updateSettings { it.copy(dailyBudgetMinutes = 90) }
-        val id = repository.proposeBudgetChange(80)
-
-        repository.declineBudgetChange(id)
-        repository.acceptBudgetChange(id)
-
-        assertEquals(90, repository.settings().dailyBudgetMinutes)
-        assertEquals(BudgetChangeStatus.DECLINED, repository.observeLatestBudgetChange().first()?.status)
     }
 
     private companion object {

@@ -22,16 +22,20 @@ interface SettingsDao {
     @Update
     suspend fun saveSettings(settings: SettingsEntity)
 
-    // newInstallId is only used when the row does not exist yet.
+    // A plain read once the row exists: the nudge detector calls this every few seconds.
+    suspend fun settingsOrCreate(newInstallId: () -> String): SettingsEntity =
+        settings() ?: createSettings(newInstallId())
+
+    // Insert-or-ignore, so if two callers race the first install id wins and both read it back.
     @Transaction
-    suspend fun settingsOrCreate(newInstallId: String): SettingsEntity {
+    suspend fun createSettings(newInstallId: String): SettingsEntity {
         insertSettingsIfMissing(SettingsEntity(installId = newInstallId))
         return checkNotNull(settings())
     }
 
     // The install id never changes and the best streak never goes down (issue #1), whatever the change does.
     @Transaction
-    suspend fun updateSettings(newInstallId: String, change: (SettingsEntity) -> SettingsEntity) {
+    suspend fun updateSettings(newInstallId: () -> String, change: (SettingsEntity) -> SettingsEntity) {
         val current = settingsOrCreate(newInstallId)
         val changed = change(current)
         saveSettings(
@@ -45,9 +49,6 @@ interface SettingsDao {
 
     @Query("UPDATE settings SET best_streak_weeks = MAX(best_streak_weeks, :weeks) WHERE id = ${SettingsEntity.SINGLE_ROW_ID}")
     suspend fun raiseBestStreakWeeks(weeks: Int)
-
-    @Query("UPDATE settings SET daily_budget_minutes = :minutes WHERE id = ${SettingsEntity.SINGLE_ROW_ID}")
-    suspend fun setDailyBudgetMinutes(minutes: Int)
 
     @Query("SELECT * FROM tagged_apps ORDER BY label")
     fun observeTaggedApps(): Flow<List<TaggedAppEntity>>
@@ -81,27 +82,4 @@ interface SettingsDao {
 
     @Query("UPDATE interests SET enabled = :enabled WHERE id = :id")
     suspend fun setInterestEnabled(id: Long, enabled: Boolean)
-
-    @Insert
-    suspend fun insertBudgetChange(change: BudgetChangeEntity): Long
-
-    @Query("SELECT * FROM budget_changes WHERE id = :id")
-    suspend fun budgetChange(id: Long): BudgetChangeEntity?
-
-    // Only a PROPOSED change can be decided; returns 0 when it was already decided.
-    @Query("UPDATE budget_changes SET status = :status, decided_at_millis = :decidedAtMillis WHERE id = :id AND status = 'PROPOSED'")
-    suspend fun decideBudgetChange(id: Long, status: BudgetChangeStatus, decidedAtMillis: Long): Int
-
-    @Transaction
-    suspend fun acceptBudgetChange(id: Long, decidedAtMillis: Long) {
-        val change = budgetChange(id) ?: return
-        if (decideBudgetChange(id, BudgetChangeStatus.ACCEPTED, decidedAtMillis) == 0) return
-        setDailyBudgetMinutes(change.proposedMinutes)
-    }
-
-    @Query("SELECT * FROM budget_changes ORDER BY proposed_at_millis DESC, id DESC LIMIT 1")
-    fun observeLatestBudgetChange(): Flow<BudgetChangeEntity?>
-
-    @Query("SELECT * FROM budget_changes WHERE status = 'PROPOSED' ORDER BY proposed_at_millis DESC, id DESC LIMIT 1")
-    fun observePendingBudgetChange(): Flow<BudgetChangeEntity?>
 }

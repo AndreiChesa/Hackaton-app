@@ -1,14 +1,14 @@
 <resources>
     <string name="app_name">wellness-phone</string>
-    <string name="monitor_channel_name">Foreground activ</string>
-    <string name="monitor_notification_title">Foreground e activ</string>
-    <string name="monitor_notification_text">Datele de utilizare rămân doar pe telefonul tău.</string>
-    <string name="nudge_channel_name">Pauze</string>
-    <string name="nudge_title">O pauză scurtă?</string>
+    <string name="monitor_channel_name">Foreground running</string>
+    <string name="monitor_notification_title">Foreground is running</string>
+    <string name="monitor_notification_text">Your usage data stays on your phone.</string>
+    <string name="nudge_channel_name">Breaks</string>
+    <string name="nudge_title">A short break?</string>
     <string name="nudge_task">%1$s (%2$d min)</string>
-    <string name="nudge_break">Pauză 6 minute</string>
-    <string name="nudge_close_app">Închide aplicația</string>
-    <string name="nudge_open_anyway">Deschide oricum</string>
-    <string name="nudge_open_anyway_countdown">Deschide oricum (%1$d s)</string>
-    <string name="nudge_plan">Planul tău: %1$s</string>
+    <string name="nudge_break">6-minute break</string>
+    <string name="nudge_close_app">Close app</string>
+    <string name="nudge_open_anyway">Open anyway</string>
+    <string name="nudge_open_anyway_countdown">Open anyway (%1$d s)</string>
+    <string name="nudge_plan">Your plan: %1$s</string>
 </resources>

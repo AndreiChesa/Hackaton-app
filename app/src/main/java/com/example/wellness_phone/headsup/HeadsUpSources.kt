@@ -21,7 +21,7 @@ object DefaultTaggedApps : TaggedAppsSource {
 }
 
 object HardcodedTasks : TaskSource {
-    override fun titles() = listOf("Citește 10 pagini", "Fă o plimbare de 10 minute", "Scrie în jurnal")
+    override fun titles() = listOf("Read 10 pages", "Take a 10-minute walk", "Write in your journal")
 }
 
 // Issue #8: off by default, as warning notifications alone did not change behaviour (#1). Profile (#5) turns it on.
