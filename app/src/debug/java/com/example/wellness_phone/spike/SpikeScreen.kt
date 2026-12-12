@@ -55,6 +55,7 @@ private fun UsageAccessCard(refreshCount: Int, onRefresh: () -> Unit) {
     val status = remember(refreshCount) { "Usage access granted: ${hasUsageAccess(context)}" }
     SpikeCard("1. Usage access", status) {
         Text("If the toggle is blocked: App info, three-dot menu, Allow restricted settings.")
+        Text("Open another app first, lock and unlock, come back and tap Query, all within 60 s.")
         SpikeButton("Open usage access settings") { openSettings(context, Settings.ACTION_USAGE_ACCESS_SETTINGS) }
         SpikeButton("Query last 60 s") {
             queryResult = queryLastMinute(context)
@@ -67,9 +68,15 @@ private fun UsageAccessCard(refreshCount: Int, onRefresh: () -> Unit) {
 @Composable
 private fun OverlayCard(refreshCount: Int, onRefresh: () -> Unit) {
     val context = LocalContext.current
-    val status = remember(refreshCount) { "Draw over other apps granted: ${canDrawOverlays(context)}" }
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onRefresh() }
+    val status = remember(refreshCount) {
+        "Draw over other apps granted: ${canDrawOverlays(context)}\n" +
+            "Notifications allowed: ${NotificationManagerCompat.from(context).areNotificationsEnabled()}\n" +
+            "canUseFullScreenIntent: ${canUseFullScreenIntent(context)}"
+    }
     SpikeCard("2. Overlay launch", status) {
-        Text("Tap a launch button, then switch to another app within 10 s.")
+        Text("Tap a launch button, then switch to another app within 10 s. For the full-screen notification, lock the phone within 10 s instead.")
         SpikeButton("Open overlay permission") {
             openSettings(context, Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri(context))
         }
@@ -77,7 +84,21 @@ private fun OverlayCard(refreshCount: Int, onRefresh: () -> Unit) {
             SpikeService.start(context, SpikeService.ACTION_LAUNCH_OVERLAY)
             onRefresh()
         }
-        SpikeButton("Fallback: full-screen notification in 10 s") {
+        SpikeButton("Variant: small overlay window, then launch, in 10 s") {
+            SpikeService.start(context, SpikeService.ACTION_LAUNCH_OVERLAY_WITH_WINDOW)
+            onRefresh()
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            SpikeButton("Allow notifications") {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            SpikeButton("Full-screen intent permission") {
+                openSettings(context, Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri(context))
+            }
+        }
+        SpikeButton("Fallback: full-screen notification in 10 s (lock the phone)") {
             SpikeService.start(context, SpikeService.ACTION_FULL_SCREEN_NOTIFICATION)
             onRefresh()
         }
