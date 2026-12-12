@@ -11,6 +11,10 @@
     <string name="nudge_open_anyway">Open anyway</string>
     <string name="nudge_open_anyway_countdown">Open anyway (%1$d s)</string>
     <string name="nudge_plan">Your plan: %1$s</string>
+    <string name="nudge_reason_risky_hour">Your usual long hour</string>
+    <string name="nudge_reason_over_budget">Over your plan for today</string>
+    <string name="nudge_reason_wind_down">Quiet evening</string>
+    <string name="nudge_reason_long_session">Long session</string>
     <string name="dusk_hour_header">Your quiet evening starts at %1$s</string>
 
     <string name="onboarding_next">Continue</string>
@@ -49,6 +53,7 @@
     <string name="onboarding_permissions_text">Each one has a reason. You can allow them now or later.</string>
     <string name="onboarding_permission_allow">Allow</string>
     <string name="onboarding_permission_granted">Allowed</string>
+    <string name="onboarding_permission_not_granted">Not allowed yet</string>
     <string name="onboarding_permission_skipped">Later</string>
     <string name="onboarding_permission_cannot_enable">I can\'t turn it on</string>
     <string name="permission_usage_title">Usage access</string>
@@ -76,6 +81,7 @@
     <string name="onboarding_monitor_not_started_text">Monitoring couldn\'t start just now. It will start the next time your phone restarts, or you can try again.</string>
 
     <string name="review_title">Your week</string>
+    <string name="review_milestone">Another week, looked back on</string>
     <string name="review_check_in_intro">Five quick questions. There are no wrong answers.</string>
     <string name="review_q_felt_control">How much did you feel in charge of how long you spent on your phone?</string>
     <string name="review_q_felt_control_low">Not at all</string>

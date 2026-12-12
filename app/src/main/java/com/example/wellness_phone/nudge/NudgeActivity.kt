@@ -7,23 +7,33 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,6 +43,8 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.NudgeChoice
 import com.example.wellness_phone.detection.FlagReason
+import com.example.wellness_phone.ui.theme.DuskHeader
+import com.example.wellness_phone.ui.theme.ExtendedTheme
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -42,6 +54,20 @@ private const val EXTRA_PACKAGE = "package_name"
 private const val EXTRA_REASON = "reason"
 private const val EXTRA_REASON_TEXT = "reason_text"
 private const val SECOND_MS = 1_000L
+private val SCREEN_PADDING = 24.dp
+private val ITEM_SPACING = 16.dp
+private val TAG_SPACING = 8.dp
+private val TAG_ICON_SIZE = 18.dp
+private val OUTLINE_WIDTH = 1.dp
+
+private data class ReasonTagText(@param:StringRes val label: Int, @param:DrawableRes val icon: Int)
+
+private val REASON_TAGS = mapOf(
+    FlagReason.RISKY_HOUR to ReasonTagText(R.string.nudge_reason_risky_hour, R.drawable.ic_schedule),
+    FlagReason.OVER_BUDGET to ReasonTagText(R.string.nudge_reason_over_budget, R.drawable.ic_data_usage),
+    FlagReason.AFTER_WIND_DOWN to ReasonTagText(R.string.nudge_reason_wind_down, R.drawable.ic_dark_mode),
+    FlagReason.LONG_SESSION to ReasonTagText(R.string.nudge_reason_long_session, R.drawable.ic_hourglass),
+)
 
 /**
  * Full-screen pause (issue #1, "Notifications vs friction"): closing the app is one tap, and "Open anyway"
@@ -66,6 +92,7 @@ class NudgeActivity : ComponentActivity() {
                 }
                 NudgeScreen(
                     headline = nudgeHeadline(nudgeId),
+                    reason = reason,
                     reasonText = reasonText,
                     plan = plan,
                     task = task,
@@ -114,36 +141,65 @@ class NudgeActivity : ComponentActivity() {
 @Composable
 private fun NudgeScreen(
     headline: String,
+    reason: FlagReason,
     reasonText: String,
     plan: String?,
     task: NudgeTask?,
     countdownSeconds: Int,
     onChoice: (NudgeChoice) -> Unit,
 ) {
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(SCREEN_PADDING),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            ReasonTag(reason)
             Text(headline, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Text(reasonText, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-            if (plan != null) {
-                Text(stringResource(R.string.nudge_plan, plan), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-            }
+            if (plan != null) PlanCard(plan)
             Button(onClick = { onChoice(NudgeChoice.CLOSED_APP) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.nudge_close_app))
             }
             if (task != null) {
-                OutlinedButton(onClick = { onChoice(NudgeChoice.TASK) }, modifier = Modifier.fillMaxWidth()) {
+                FilledTonalButton(onClick = { onChoice(NudgeChoice.TASK) }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.nudge_task, task.title, task.minutes))
                 }
             }
-            OutlinedButton(onClick = { onChoice(NudgeChoice.BREAK) }, modifier = Modifier.fillMaxWidth()) {
+            FilledTonalButton(onClick = { onChoice(NudgeChoice.BREAK) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.nudge_break))
             }
             OpenAnywayButton(countdownSeconds) { onChoice(NudgeChoice.OPEN_ANYWAY) }
         }
+    }
+}
+
+// Each reason has an icon and a label, so it still reads when wind-down turns the screen gray.
+@Composable
+private fun ReasonTag(reason: FlagReason) {
+    val tag = REASON_TAGS[reason] ?: return
+    if (reason == FlagReason.RISKY_HOUR) {
+        DuskHeader(stringResource(tag.label), icon = tag.icon)
+        return
+    }
+    val tone = if (reason == FlagReason.OVER_BUDGET) ExtendedTheme.colors.overPlan else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(horizontalArrangement = Arrangement.spacedBy(TAG_SPACING), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(tag.icon), contentDescription = null, tint = tone, modifier = Modifier.size(TAG_ICON_SIZE))
+        Text(stringResource(tag.label), style = MaterialTheme.typography.labelLarge, color = tone)
+    }
+}
+
+@Composable
+private fun PlanCard(plan: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Text(
+            stringResource(R.string.nudge_plan, plan),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(ITEM_SPACING),
+        )
     }
 }
 
@@ -156,8 +212,17 @@ private fun OpenAnywayButton(countdownSeconds: Int, onClick: () -> Unit) {
             value -= 1
         }
     }
-    TextButton(onClick = onClick, enabled = secondsLeft == 0, modifier = Modifier.fillMaxWidth()) {
-        val label = if (secondsLeft > 0) {
+    // The countdown is the one number on the screen, so it stays readable while the button waits.
+    val waiting = secondsLeft > 0
+    val borderColor = if (waiting) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.outline
+    OutlinedButton(
+        onClick = onClick,
+        enabled = !waiting,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        border = BorderStroke(OUTLINE_WIDTH, borderColor),
+    ) {
+        val label = if (waiting) {
             stringResource(R.string.nudge_open_anyway_countdown, secondsLeft)
         } else {
             stringResource(R.string.nudge_open_anyway)
