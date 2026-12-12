@@ -22,16 +22,20 @@ interface SettingsDao {
     @Update
     suspend fun saveSettings(settings: SettingsEntity)
 
-    // newInstallId is only used when the row does not exist yet.
+    // A plain read once the row exists: the nudge detector calls this every few seconds.
+    suspend fun settingsOrCreate(newInstallId: () -> String): SettingsEntity =
+        settings() ?: createSettings(newInstallId())
+
+    // Insert-or-ignore, so if two callers race the first install id wins and both read it back.
     @Transaction
-    suspend fun settingsOrCreate(newInstallId: String): SettingsEntity {
+    suspend fun createSettings(newInstallId: String): SettingsEntity {
         insertSettingsIfMissing(SettingsEntity(installId = newInstallId))
         return checkNotNull(settings())
     }
 
     // The install id never changes and the best streak never goes down (issue #1), whatever the change does.
     @Transaction
-    suspend fun updateSettings(newInstallId: String, change: (SettingsEntity) -> SettingsEntity) {
+    suspend fun updateSettings(newInstallId: () -> String, change: (SettingsEntity) -> SettingsEntity) {
         val current = settingsOrCreate(newInstallId)
         val changed = change(current)
         saveSettings(

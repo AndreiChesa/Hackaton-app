@@ -41,6 +41,16 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun laterReadsAndUpdatesDoNotMakeAnotherInstallId() = runBlocking {
+        repository.settings()
+        repository.settings()
+        repository.updateSettings { it.copy(windDownTime = "22:30") }
+        repository.observeSettings().first()
+
+        assertEquals(1, installIdsMade)
+    }
+
+    @Test
     fun headsUpIsOffUntilTheUserTurnsItOn() = runBlocking {
         assertFalse(repository.settings().headsUpEnabled)
 

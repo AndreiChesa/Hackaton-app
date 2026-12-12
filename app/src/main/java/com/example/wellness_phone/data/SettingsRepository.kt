@@ -17,10 +17,10 @@ class SettingsRepository(
         emitAll(dao.observeSettings().filterNotNull())
     }
 
-    suspend fun settings(): SettingsEntity = dao.settingsOrCreate(newInstallId())
+    suspend fun settings(): SettingsEntity = dao.settingsOrCreate(newInstallId)
 
     // Example: updateSettings { it.copy(windDownEnabled = false) }
-    suspend fun updateSettings(change: (SettingsEntity) -> SettingsEntity) = dao.updateSettings(newInstallId(), change)
+    suspend fun updateSettings(change: (SettingsEntity) -> SettingsEntity) = dao.updateSettings(newInstallId, change)
 
     // Only ever raises the best streak (issue #1); a lower value is ignored.
     suspend fun raiseBestStreakWeeks(weeks: Int) {
