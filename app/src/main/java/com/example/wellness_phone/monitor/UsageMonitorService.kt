@@ -90,7 +90,7 @@ class UsageMonitorService : Service() {
     private fun createPoller(): MonitorPoller {
         val usageStats = getSystemService(UsageStatsManager::class.java)
         return MonitorPoller(
-            recorder = UsageRecorder(container.usageRepository, container.clock.zone, usageStats::readTrackedEvents),
+            recorder = UsageRecorder(container.usageRepository, { container.clock.zone }, usageStats::readTrackedEvents),
             timeTravelForeground = TimeTravelForeground(usageStats::readTrackedEvents),
             nudgeDetector = container.nudgeDetector,
             clock = container.movableClock,

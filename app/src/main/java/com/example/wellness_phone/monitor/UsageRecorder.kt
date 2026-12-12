@@ -17,9 +17,12 @@ private val RAW_EVENT_RETENTION: Duration = Duration.ofDays(7)
 /** Reads system events since the last stored one and stores them with the foreground minutes they add. */
 class UsageRecorder(
     private val repository: UsageRepository,
-    private val zone: ZoneId,
+    private val currentZone: () -> ZoneId,
     private val readEvents: (from: Instant, to: Instant) -> List<UsageEvent>,
 ) {
+    // Asked for on every use, so a time-zone change on the phone applies at once.
+    private val zone: ZoneId get() = currentZone()
+
     private val tracker = ForegroundTracker()
     private var lastCleanupDayStart: Instant? = null
 

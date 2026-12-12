@@ -56,7 +56,7 @@ class UsageRecorderTest {
     }
 
     private fun recorder(readEvents: (Instant, Instant) -> List<UsageEvent> = ::readSystemEvents) =
-        UsageRecorder(repository, ZONE, readEvents)
+        UsageRecorder(repository, { ZONE }, readEvents)
 
     private suspend fun minutesPerDate(): Map<String, Double> =
         repository.hourlyUsageBetween(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))

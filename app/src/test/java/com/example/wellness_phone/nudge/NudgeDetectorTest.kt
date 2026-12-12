@@ -68,7 +68,7 @@ class NudgeDetectorTest {
         val settingsSource = object : NudgeSettingsSource {
             override suspend fun current() = settings
         }
-        return NudgeDetector(usage, historyChanges, nudges, settingsSource, opens, ZONE, RuntimeEnvironment.getApplication().resources) { "TikTok" }
+        return NudgeDetector(usage, historyChanges, nudges, settingsSource, opens, { ZONE }, RuntimeEnvironment.getApplication().resources) { "TikTok" }
     }
 
     private fun opened(packageName: String, time: String) = runBlocking {
