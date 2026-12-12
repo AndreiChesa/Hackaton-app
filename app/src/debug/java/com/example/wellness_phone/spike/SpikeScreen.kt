@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import com.example.wellness_phone.appContainer
+import com.example.wellness_phone.monitor.MonitorStarter
 
 @Composable
 fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
@@ -45,6 +47,7 @@ fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
         OverlayCard(refreshCount, onRefresh)
         GrayscaleCard(refreshCount, onRefresh)
         ServiceCard(refreshCount, onRefresh)
+        MonitorCard(refreshCount, onRefresh)
     }
 }
 
@@ -142,6 +145,28 @@ private fun ServiceCard(refreshCount: Int, onRefresh: () -> Unit) {
             SpikeLog.clear(context)
             onRefresh()
         }
+    }
+}
+
+@Composable
+private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    var lastResult by remember { mutableStateOf("") }
+    val status = remember(refreshCount) {
+        "Can start: ${MonitorStarter.canStart(context)}\n" +
+            "Current foreground package: ${context.appContainer.currentForegroundPackage.value}"
+    }
+    SpikeCard("5. Usage monitor (A4)", status) {
+        Text("Stand-in until onboarding (A3) starts the monitor.")
+        SpikeButton("Start monitor") {
+            lastResult = "Started: ${MonitorStarter.startIfReady(context)}"
+            onRefresh()
+        }
+        SpikeButton("Stop monitor") {
+            MonitorStarter.stop(context)
+            onRefresh()
+        }
+        if (lastResult.isNotEmpty()) Text(lastResult)
     }
 }
 
