@@ -37,7 +37,7 @@ Spune ce urmează să vadă, arată, spune ce s-a schimbat. O singură seară, n
 
 1. Înainte să atingi ceva: „Telefonul acesta are patru săptămâni de istoric inventat și îi pot muta ceasul. Tot restul rulează pe bune.”
 2. Tabul Profile, grila: „Din minutele pe oră, a învățat că serile din timpul săptămânii sunt momentul în care timpul meu se lungește.”
-3. A0 Spike, **Into the next usual hour**, apoi deschide YouTube: „E nouă seara. Deschid YouTube.” Așteaptă ecranul de pauză. „Îmi spune de ce a apărut și îmi propune propria mea activitate. Închid dintr-o singură atingere. Dacă vreau totuși să deschid, aștept cincisprezece secunde.”
+3. Profile, About and privacy, ține apăsat pe rândul **Version**, apoi pe „Demo controls” **Into the next usual hour**; deschide YouTube: „E nouă seara. Deschid YouTube.” Așteaptă ecranul de pauză. „Îmi spune de ce a apărut și îmi propune propria mea activitate. Închid dintr-o singură atingere. Dacă vreau totuși să deschid, aștept cincisprezece secunde.”
 4. **Close app**, deschide YouTube din nou: „Și e din nou acolo. De fiecare dată.”
 5. **Close app**. Trage în jos notificările: „Ecranul este gri în ora aceasta. Notificările merg în continuare. Se oprește dintr-o singură atingere.”
 6. Doar dacă mai e timp: **+1 hour** de două ori: „Mai târziu începe liniștirea de seară: gri și liniște până la patru, apelurile sună în continuare.”
@@ -53,19 +53,31 @@ Emulatorul este un telefon într-o fereastră. Mouse-ul este degetul tău.
 | Derulezi | Click și tragi în sus sau în jos, încet |
 | Mergi la Home | Tragi în sus de la bara subțire din partea de jos, sau butonul cerc din bara de lângă emulator |
 | Mergi înapoi | Butonul triunghi din bara de lângă emulator |
-| Deschizi toate aplicațiile (ca să găsești A0 Spike) | Pe ecranul principal, tragi în sus din mijlocul ecranului |
+| Deschizi toate aplicațiile | Pe ecranul principal, tragi în sus din mijlocul ecranului |
+| Ții apăsat (pentru „Demo controls”) | Click și ții butonul mouse-ului apăsat cam o secundă, fără să miști |
 | Deschizi notificările | Tragi în jos chiar de la marginea de sus. Tragi încă o dată în jos pe o notificare ca să-i vezi butonul |
 | Închizi notificările | Tragi în sus, sau Înapoi |
 | Scrii | Click pe câmp și folosești tastatura laptopului, încet |
 
 Înainte să urci pe scenă, pe emulator:
 
+Dacă aplicația e instalată din nou (`scripts/demo-setup.sh -f`), scriptul dă doar permisiunea pentru ecranul gri și deschide Foreground. Restul permisiunilor le dai tu, o singură dată, la prima deschidere, pe pasul „Permissions” al configurării, ca un utilizator real; după „Start” aplicația nu mai cere nimic singură. Pe rând, de sus în jos, și după fiecare revii în aplicație, iar cardul scrie „Allowed”:
+
+- „Usage access”: **Allow**, se deschide Settings la „App usage data” pentru Foreground (pe unele telefoane o listă: alegi **Foreground**); pornești „Permit access to app usage data”, apoi Înapoi.
+- „Notifications”: **Allow**, apare dialogul sistemului „Allow Foreground to send you notifications?”: **Allow**.
+- „Display over other apps”: **Allow**, se deschide lista de aplicații: **Foreground**, pornești comutatorul, apoi Înapoi de două ori.
+- „Do Not Disturb access”: **Allow**, se deschide lista „Modes access” (pe telefoane mai vechi „Do Not Disturb access”): **Foreground**, pornești „Allow Modes access”, confirmi cu **Allow** în „Allow access to Modes for Foreground?”, apoi Înapoi de două ori.
+- „Location while using the app”: **Not now**.
+- „No battery optimization”: **Allow**, apare dialogul sistemului „Let app always run in background?”: **Allow**.
+
+Pentru o repetiție rapidă, `scripts/demo-setup.sh -f -g` le dă pe toate prin adb. Pașii exacți sunt în [demo-script.md](demo-script.md).
+
 1. Pornește emulatorul cu zece minute înainte și lasă-l. E lent în primul minut.
 2. Verifică dacă laptopul are internet: YouTube are nevoie de el. Foreground nu.
-3. Deschide YouTube o dată și închide-l, ca să treacă de ecranele de început.
-4. A0 Spike, cardul 6: **Back to real time**, **Clear demo data**, apoi **Load demo data (usage, tasks, streak)**.
+3. Deschide YouTube o dată și închide-l, ca să treacă de ecranele de început și de propria lui întrebare despre notificări.
+4. Deschide comenzile ascunse ale demo-ului: în Foreground, tabul Profile, **About and privacy**, apoi ține apăsat pe rândul **Version** (cam o secundă) până se deschide pagina „Demo controls”. Nimic nu arată că rândul se poate ține apăsat, iar build-ul de release nu are pagina. Pe „Demo controls”: **Back to real time**, **Clear demo data**, apoi **Load demo data (usage, tasks, streak)**. Datele tale (aplicațiile alese, interesele, ora de culcare, activitățile tale) nu se schimbă.
 5. Deschide Foreground și verifică dacă tabul Tasks începe cu „Your phone time usually stretches around 21:00 on weekdays”.
-6. Pune **A0 Spike** și **YouTube** pe ecranul principal, lângă Foreground (trage-le din lista de aplicații), ca fiecare să fie la un click distanță.
+6. Pune **YouTube** pe ecranul principal, lângă Foreground (trage-l din lista de aplicații), ca să fie la un click distanță. „Demo controls” nu are iconiță: se deschide doar din Profile, About and privacy, **Version** ținut apăsat. După Înapoi, Profile rămâne pe About, deci data viitoare ții direct apăsat pe **Version**.
 7. Fă o repetiție completă, apoi repetă pasul 4.
 8. Lasă Foreground deschis pe tabul Tasks. Fă fereastra emulatorului cât de înaltă permite ecranul.
 9. Verifică dacă fereastra emulatorului chiar arată gri într-o oră obișnuită. Dacă pe laptopul tău rămâne color, arată pasul cu gri pe telefonul real, sau arată notificarea „Gray screen for a little while” și spune ce face.
@@ -74,7 +86,7 @@ Emulatorul este un telefon într-o fereastră. Mouse-ul este degetul tău.
 
 - Unul vorbește, altul dă click, dacă se poate. Dacă ești singur, oprește-te din vorbit cât dai click.
 - Dă un singur click și așteaptă. Ecranul de pauză apare în cel mult două secunde; al doilea click poate nimeri pe „Close app”.
-- După **Into the next usual hour**, ecranul gri poate dura până la un minut. Dacă îți trebuie pe loc: A0 Spike, cardul 7, **Check now (after time travel)**.
+- După **Into the next usual hour**, ecranul gri poate dura până la un minut. Dacă îți trebuie pe loc: „Demo controls”, **Check now (after time travel)**.
 - Ieși din ecranul de pauză cu butoanele lui. Nu folosi butonul Home al emulatorului pe el.
 - Dacă un click nu face nimic, fereastra a pierdut focusul: dă un click pe ecranul telefonului și încearcă din nou.
 - Dacă ceva pică de două ori, spune „vă arăt înregistrarea” și pornește varianta de rezervă.
@@ -83,9 +95,9 @@ Dacă ceva nu merge:
 
 | Problemă | Rezolvare |
 |---|---|
-| Nu apare ecranul de pauză | A0 Spike, cardul 6: trebuie să scrie „Time travel: on”. Apasă din nou **Into the next usual hour**. Apoi **Pause screen in 10 s** și deschide YouTube. |
-| Nu e gri | Cardul 7, **Check now (after time travel)**. |
-| Nu apare grila în Profile | Cardul 6, **Load demo data (usage, tasks, streak)**. |
+| Nu apare ecranul de pauză | „Demo controls”: trebuie să scrie „Time travel: on”. Apasă din nou **Into the next usual hour**. Apoi **Pause screen in 10 s** și deschide YouTube. |
+| Nu e gri | „Demo controls”, **Check now (after time travel)**. |
+| Nu apare grila în Profile | „Demo controls”, **Load demo data (usage, tasks, streak)**. |
 | YouTube arată o eroare | Laptopul nu are internet. Ecranul de pauză apare oricum primul: arată-l și spune asta. |
 | Emulatorul a înghețat | Închide fereastra și pornește-l din nou; datele se păstrează. Între timp folosește înregistrarea de rezervă. |
 

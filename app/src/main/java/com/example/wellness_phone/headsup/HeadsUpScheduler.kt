@@ -51,13 +51,6 @@ class HeadsUpScheduler(
         HeadsUpNotifier.show(context, due.window, due.start.toEpochMilli(), taskTitles())
     }
 
-    /** Debug: shows the notification for the top window now, ignoring time, cap and log. Null if there is no window. */
-    suspend fun showNowForDebug(): Boolean {
-        val window = riskyWindows.current().firstOrNull() ?: return false
-        HeadsUpNotifier.show(context, window, clock.millis(), taskTitles())
-        return true
-    }
-
     private suspend fun taskTitles(): List<String> =
         activeTasksOrPlaceholders(tasks, usageDayStart(clock.instant(), clock.zone)).map { it.title }
 }

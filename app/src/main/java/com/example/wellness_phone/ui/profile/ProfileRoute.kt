@@ -105,7 +105,14 @@ private fun ProfilePageContent(page: ProfilePage, state: ProfileState?, isActive
             PermissionsScreen(it.grantedPermissions, rememberProfileActions(it) {}.onOpenPermission, onBack = close, modifier = modifier)
         }
         ProfilePage.ABOUT -> state?.let {
-            AboutScreen(it.versionName, rememberProfileActions(it) {}.onDeleteAll, onBack = close, modifier = modifier)
+            val demoControls = remember { demoControlsIntent(context) }
+            AboutScreen(
+                it.versionName,
+                rememberProfileActions(it) {}.onDeleteAll,
+                onBack = close,
+                modifier = modifier,
+                onVersionHeld = demoControls?.let { intent -> { context.startActivity(intent) } },
+            )
         }
     }
 }
