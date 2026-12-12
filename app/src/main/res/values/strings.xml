@@ -90,6 +90,9 @@
     <string name="profile_review_see">See your weekly review</string>
     <string name="profile_review_done">Done this week</string>
     <string name="profile_review_not_yet">Not done yet this week</string>
+    <string name="profile_interests_title">Interests</string>
+    <string name="profile_interests_text">The things you enjoy doing. We use them to suggest places and ideas.</string>
+    <string name="profile_interests_open">Edit your interests</string>
     <string name="profile_heads_up">Heads-up</string>
     <string name="profile_heads_up_text">A notification shortly before an hour when time on your chosen apps usually stretches out. At most one a day.</string>
     <string name="profile_pause_screen">Pause screen</string>
