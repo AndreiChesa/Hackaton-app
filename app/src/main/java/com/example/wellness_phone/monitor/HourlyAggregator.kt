@@ -1,5 +1,6 @@
 package com.example.wellness_phone.monitor
 
+import com.example.wellness_phone.data.HourlyUsageEntity
 import com.example.wellness_phone.detection.ForegroundInterval
 import java.time.Duration
 import java.time.Instant
@@ -33,3 +34,5 @@ private fun hourPieces(interval: ForegroundInterval, zone: ZoneId): List<HourlyM
 private fun startOfNextHour(time: ZonedDateTime): Instant = time.truncatedTo(ChronoUnit.HOURS).plusHours(1).toInstant()
 
 private fun minutesBetween(from: Instant, to: Instant): Double = Duration.between(from, to).toMillis() / MILLIS_PER_MINUTE
+
+fun HourlyMinutes.toEntity(): HourlyUsageEntity = HourlyUsageEntity(date.toString(), hour, packageName, minutes)
