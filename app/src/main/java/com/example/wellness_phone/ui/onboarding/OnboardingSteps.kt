@@ -46,39 +46,47 @@ import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.DetectionThresholds.TASK_DURATION_CHOICES_MINUTES
 import com.example.wellness_phone.detection.bedtimeChoices
 import com.example.wellness_phone.detection.windDownFor
+import com.example.wellness_phone.ui.components.Hairline
+import com.example.wellness_phone.ui.theme.Spacing
 import java.time.LocalTime
+
+private val APP_ROW_HEIGHT = 56.dp
 
 @Composable
 fun StepColumn(title: String, text: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        StepTitle(title)
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        StepIntro(title, text)
         content()
     }
 }
 
+// The title and one short line under it; the space below sets them apart from what follows.
 @Composable
-private fun StepTitle(title: String) {
-    Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+private fun StepIntro(title: String, text: String) {
+    Column(Modifier.padding(bottom = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable
 fun WelcomeStep() {
     StepColumn(stringResource(R.string.onboarding_welcome_title), stringResource(R.string.onboarding_welcome_text)) {
-        Text(stringResource(R.string.onboarding_welcome_privacy), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.onboarding_welcome_privacy), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
 @Composable
-fun AppsStep(state: OnboardingUiState, onLoad: suspend () -> Unit, onToggle: (String) -> Unit) {
+fun AppsStep(state: OnboardingUiState, onLoad: suspend () -> Unit, onToggle: (String) -> Unit, showIntro: Boolean = true) {
     LaunchedEffect(Unit) { onLoad() }
     // The title and text are list items, so they scroll away with the list and leave room at large font.
-    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
-        item { StepTitle(stringResource(R.string.onboarding_apps_title)) }
-        item { Text(stringResource(R.string.onboarding_apps_text), style = MaterialTheme.typography.bodyLarge) }
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        if (showIntro) {
+            item { StepIntro(stringResource(R.string.onboarding_apps_title), stringResource(R.string.onboarding_apps_text)) }
+        }
         if (!state.appsLoaded) item { Text(stringResource(R.string.onboarding_apps_loading)) }
         items(state.installedApps, key = { it.packageName }) { app ->
             AppRow(app, checked = app.packageName in state.taggedPackages, onToggle = onToggle)
@@ -92,12 +100,12 @@ private fun AppRow(app: InstalledApp, checked: Boolean, onToggle: (String) -> Un
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = APP_ROW_HEIGHT)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle(app.packageName) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = null)
-        Text(app.label, modifier = Modifier.padding(start = ITEM_SPACING))
+        Text(app.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.m))
     }
 }
 
@@ -105,17 +113,13 @@ private fun AppRow(app: InstalledApp, checked: Boolean, onToggle: (String) -> Un
 fun InterestsStep(interests: List<String>, onAdd: (String) -> Unit, onRemove: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     StepColumn(stringResource(R.string.onboarding_interests_title), stringResource(R.string.onboarding_interests_text)) {
-        OutlinedTextField(
+        FieldWithAdd(
             value = name,
             onValueChange = { name = it },
-            label = { Text(stringResource(R.string.onboarding_interest_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.onboarding_interest_hint),
+            onAdd = { onAdd(name); name = "" },
         )
-        Button(onClick = { onAdd(name); name = "" }, enabled = name.isNotBlank()) {
-            Text(stringResource(R.string.onboarding_add))
-        }
-        interests.forEach { interest -> RemovableRow(interest) { onRemove(interest) } }
+        AddedList(interests.map { interest -> interest to { onRemove(interest) } })
     }
 }
 
@@ -124,26 +128,35 @@ fun TasksStep(tasks: List<DraftTask>, onAdd: (String, Int) -> Unit, onRemove: (D
     var title by rememberSaveable { mutableStateOf("") }
     var duration by rememberSaveable { mutableIntStateOf(TASK_DURATION_CHOICES_MINUTES.first()) }
     StepColumn(stringResource(R.string.onboarding_tasks_title), stringResource(R.string.onboarding_tasks_text)) {
-        OutlinedTextField(
+        FieldWithAdd(
             value = title,
             onValueChange = { title = it },
-            label = { Text(stringResource(R.string.onboarding_task_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.onboarding_task_hint),
+            onAdd = { onAdd(title, duration); title = "" },
         )
         DurationChips(selected = duration, onSelect = { duration = it })
-        Button(onClick = { onAdd(title, duration); title = "" }, enabled = title.isNotBlank()) {
-            Text(stringResource(R.string.onboarding_add))
-        }
-        tasks.forEach { task ->
-            RemovableRow(stringResource(R.string.onboarding_task_item, task.title, task.durationMinutes)) { onRemove(task) }
-        }
+        AddedList(tasks.map { task -> stringResource(R.string.onboarding_task_item, task.title, task.durationMinutes) to { onRemove(task) } })
+    }
+}
+
+// A text field with a small "Add" text action beside it, so Continue stays the step's one filled button.
+@Composable
+private fun FieldWithAdd(value: String, onValueChange: (String) -> Unit, label: String, onAdd: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onAdd, enabled = value.isNotBlank()) { Text(stringResource(R.string.onboarding_add)) }
     }
 }
 
 @Composable
 private fun DurationChips(selected: Int, onSelect: (Int) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         TASK_DURATION_CHOICES_MINUTES.forEach { minutes ->
             FilterChip(
                 selected = minutes == selected,
@@ -154,11 +167,17 @@ private fun DurationChips(selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
+// What was added so far, as rows split by hairlines.
 @Composable
-private fun RemovableRow(text: String, onRemove: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, modifier = Modifier.weight(1f))
-        TextButton(onClick = onRemove) { Text(stringResource(R.string.onboarding_remove)) }
+private fun AddedList(items: List<Pair<String, () -> Unit>>) {
+    Column {
+        items.forEach { (text, onRemove) ->
+            Hairline()
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.onboarding_remove)) }
+            }
+        }
     }
 }
 
@@ -167,7 +186,10 @@ fun EveningStep(state: OnboardingUiState, onBedtime: (LocalTime) -> Unit) {
     StepColumn(stringResource(R.string.onboarding_evening_title), stringResource(R.string.onboarding_bedtime_label)) {
         BedtimePicker(state.bedtime, onBedtime)
         state.bedtime?.let { bedtime ->
-            Text(stringResource(R.string.onboarding_wind_down_line, windDownFor(bedtime).format(CLOCK_TIME_FORMAT)))
+            Text(
+                stringResource(R.string.onboarding_wind_down_line, windDownFor(bedtime).format(CLOCK_TIME_FORMAT)),
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
     }
 }
@@ -212,10 +234,14 @@ fun FinishStep(
     val notSaved = state.finishProblem == FinishProblem.NOT_SAVED
     StepColumn(stringResource(R.string.onboarding_finish_title), stringResource(R.string.onboarding_finish_text)) {
         if (PermissionKind.USAGE_ACCESS !in state.grantedPermissions) {
-            Text(stringResource(R.string.onboarding_finish_no_usage))
+            Text(stringResource(R.string.onboarding_finish_no_usage), style = MaterialTheme.typography.bodyLarge)
         }
         if (notSaved) {
-            Text(stringResource(R.string.onboarding_finish_not_saved), color = MaterialTheme.colorScheme.error)
+            Text(
+                stringResource(R.string.onboarding_finish_not_saved),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
         Button(
             onClick = onFinish,

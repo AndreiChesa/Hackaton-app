@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,15 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
+import com.example.wellness_phone.ui.components.ThinProgressBar
+import com.example.wellness_phone.ui.theme.Spacing
 
 @Composable
 fun OnboardingScreen(viewModel: OnboardingViewModel) {
     val state by viewModel.state.collectAsState()
     BackHandler(enabled = state.step != OnboardingStep.WELCOME && !state.finishing) { viewModel.back() }
     Surface(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(SCREEN_PADDING)) {
+        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(Spacing.screen)) {
             stepProgress(state.step)?.let { StepProgressHeader(it) }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 StepContent(state, viewModel)
@@ -64,8 +64,8 @@ private fun StepContent(state: OnboardingUiState, viewModel: OnboardingViewModel
 @Composable
 private fun StepProgressHeader(progress: StepProgress) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = SCREEN_PADDING),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.l),
     ) {
         Text(
             stringResource(R.string.onboarding_step_progress, progress.number, progress.total),
@@ -73,11 +73,7 @@ private fun StepProgressHeader(progress: StepProgress) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // The words above already say where the user is, so the bar is not read out a second time.
-        LinearProgressIndicator(
-            progress = { progress.number.toFloat() / progress.total },
-            trackColor = MaterialTheme.colorScheme.outlineVariant,
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
-        )
+        ThinProgressBar(progress.number.toFloat() / progress.total, Modifier.clearAndSetSemantics {})
     }
 }
 
@@ -85,9 +81,9 @@ private fun StepProgressHeader(progress: StepProgress) {
 @Composable
 private fun StepNavigation(state: OnboardingUiState, onBack: () -> Unit, onNext: () -> Unit) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
-        modifier = Modifier.fillMaxWidth().padding(top = ITEM_SPACING),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.m),
     ) {
         if (state.step != OnboardingStep.WELCOME) {
             TextButton(onClick = onBack) { Text(stringResource(R.string.onboarding_back)) }
@@ -95,6 +91,3 @@ private fun StepNavigation(state: OnboardingUiState, onBack: () -> Unit, onNext:
         Button(onClick = onNext, enabled = state.canContinue) { Text(stringResource(R.string.onboarding_next)) }
     }
 }
-
-val SCREEN_PADDING = 24.dp
-val ITEM_SPACING = 12.dp

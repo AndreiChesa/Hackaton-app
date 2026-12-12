@@ -134,19 +134,19 @@
     <string name="onboarding_add">Add</string>
 
     <string name="onboarding_welcome_title">Welcome</string>
-    <string name="onboarding_welcome_text">In a few minutes you pick the apps that take more of your time than you\'d like, what you enjoy doing, and when you want to slow down in the evening. You decide everything and can change it any time.</string>
+    <string name="onboarding_welcome_text">Pick the apps that take more of your time than you\'d like, what you enjoy doing, and when your evening should slow down. You can change everything later.</string>
     <string name="onboarding_welcome_privacy">Your data stays on your phone. No account needed.</string>
 
     <string name="onboarding_apps_title">Which apps take your time?</string>
-    <string name="onboarding_apps_text">Tick the apps that leave you more tired than you\'d like. Pick at least one.</string>
+    <string name="onboarding_apps_text">The ones that leave you more tired than you\'d like. Pick at least one.</string>
     <string name="onboarding_apps_loading">Loading your apps…</string>
 
     <string name="onboarding_interests_title">What do you enjoy doing?</string>
-    <string name="onboarding_interests_text">For example: sport, reading, music. We use them to suggest places and ideas.</string>
+    <string name="onboarding_interests_text">Sport, reading, music: they shape the ideas and places you see.</string>
     <string name="onboarding_interest_hint">An interest</string>
 
     <string name="onboarding_tasks_title">Your first activities</string>
-    <string name="onboarding_tasks_text">Write down a few things you\'d like to do instead of a long session on your phone.</string>
+    <string name="onboarding_tasks_text">A few things you\'d like to do instead of a long session on your phone.</string>
     <string name="onboarding_task_hint">For example: a short walk</string>
     <string name="onboarding_task_duration">%1$d min</string>
     <string name="onboarding_task_item">%1$s (%2$d min)</string>
@@ -155,32 +155,32 @@
     <string name="onboarding_bedtime_label">What time would you like to go to bed?</string>
     <string name="onboarding_bedtime_choose">Pick a time</string>
     <string name="onboarding_bedtime_suggested">%1$s (suggested)</string>
-    <string name="onboarding_wind_down_line">Your quiet evening starts at %1$s</string>
+    <string name="onboarding_wind_down_line">Wind-down starts at %1$s</string>
 
     <string name="onboarding_permissions_title">Permissions</string>
-    <string name="onboarding_permissions_text">Each one has a reason. You can allow them now or later.</string>
+    <string name="onboarding_permissions_text">Allow them now or later in Profile.</string>
     <string name="onboarding_permission_allow">Allow</string>
     <string name="onboarding_permission_granted">Allowed</string>
     <string name="onboarding_permission_not_granted">Not allowed yet</string>
     <string name="onboarding_permission_skipped">Later</string>
     <string name="onboarding_permission_cannot_enable">I can\'t turn it on</string>
     <string name="permission_usage_title">Usage access</string>
-    <string name="permission_usage_why">So we can see when you open the apps you picked. The data stays on your phone.</string>
+    <string name="permission_usage_why">To notice when you open a chosen app. The data stays on your phone.</string>
     <string name="permission_notifications_title">Notifications</string>
-    <string name="permission_notifications_why">So you can see the app is running and get a heads-up before the hours when phone time tends to stretch out.</string>
+    <string name="permission_notifications_why">For the heads-up and the note that the app is running.</string>
     <string name="permission_overlay_title">Display over other apps</string>
-    <string name="permission_overlay_why">So the break screen can appear when you open an app you picked.</string>
+    <string name="permission_overlay_why">So the pause screen can appear over a chosen app.</string>
     <string name="permission_dnd_title">Do Not Disturb access</string>
-    <string name="permission_dnd_why">So your quiet evening can turn the screen gray and quiet your notifications.</string>
+    <string name="permission_dnd_why">So wind-down can turn the screen gray and quiet.</string>
     <string name="permission_location_title">Location while using the app</string>
-    <string name="permission_location_why">Only so you can confirm “I\'m here” at an activity. It never leaves your phone.</string>
+    <string name="permission_location_why">Only for “I\'m here” on the map. It never leaves your phone.</string>
     <string name="permission_battery_title">No battery optimization</string>
-    <string name="permission_battery_why">So your phone doesn\'t stop the app in the background.</string>
+    <string name="permission_battery_why">So the phone doesn\'t stop the app in the background.</string>
     <string name="restricted_help_text">If the switch is grayed out: open App info, tap ⋮ (top right), choose “Allow restricted settings”, then try again.</string>
     <string name="restricted_help_button">Open App info</string>
 
     <string name="onboarding_finish_title">Ready to start</string>
-    <string name="onboarding_finish_text">We\'ll start monitoring. You\'ll see an ongoing notification while it runs.</string>
+    <string name="onboarding_finish_text">A small notification stays while the app is running.</string>
     <string name="onboarding_finish_no_usage">Usage access isn\'t allowed yet, so monitoring won\'t start now. You can allow it later.</string>
     <string name="onboarding_finish_button">Start</string>
     <string name="onboarding_try_again">Try again</string>
