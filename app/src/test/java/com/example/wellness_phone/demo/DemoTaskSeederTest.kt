@@ -10,8 +10,11 @@ import com.example.wellness_phone.data.TaskEntity
 import com.example.wellness_phone.data.WeeklyCheckInEntity
 import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.SettingsRepository
+import com.example.wellness_phone.data.TaskSource
+import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
+import com.example.wellness_phone.nudge.activeTasksOrPlaceholders
 import com.example.wellness_phone.time.MovableClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -26,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.time.Clock
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
@@ -71,11 +75,12 @@ class DemoTaskSeederTest {
             .mapValues { it.value.size }
 
     @Test
-    fun seedsFiveOwnTasksWithDurations() = runBlocking {
+    fun seedsFiveSuggestedTasksWithDurations() = runBlocking {
         demo.loadDemoData()
 
         val seeded = tasks()
         assertEquals(5, seeded.size)
+        assertTrue(seeded.all { it.source == TaskSource.SUGGESTED })
         assertTrue(seeded.all { it.durationMinutes > 0 && it.title.isNotBlank() })
         assertTrue(seeded.any { it.title == "Read 10 pages" })
         // Plain to-do wording, like the backend suggestions: at most 5 words and 40 characters.
@@ -189,5 +194,15 @@ class DemoTaskSeederTest {
 
         assertEquals(listOf(9_000L), completions().map { it.completedAtMillis })
         assertFalse(database.taskDao().observeActiveTasks().first().any { it.id == seededTask.id })
+    }
+
+    @Test
+    fun thePresentersOwnTaskIsOfferedOverTheSeededOnes() = runBlocking {
+        val tasks = TasksRepository(database.taskDao(), clock)
+        tasks.addTask("Water the plants", durationMinutes = 5)
+
+        demo.loadDemoData()
+
+        assertEquals(listOf("Water the plants"), activeTasksOrPlaceholders(tasks, Instant.EPOCH).map { it.title })
     }
 }

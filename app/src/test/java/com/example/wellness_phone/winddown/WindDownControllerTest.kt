@@ -158,6 +158,19 @@ class WindDownControllerTest {
     }
 
     @Test
+    fun endsMadeOnAClockMovedAheadAreForgottenBackOnRealTime() = runBlocking {
+        val controller = controller(FakeGrayscale(USER_OFF))
+        moveTo(at("19:30", day = 21))
+        controller.update()
+        controller.endNow()
+
+        controller.forgetEndsAfter(at("12:00"))
+        controller.update()
+
+        assertEquals(DisplayState.RISKY_HOUR, controller.state.value)
+    }
+
+    @Test
     fun demoStartAndStopInDaytimeLeavesTonightsWindDown() = runBlocking {
         val controller = controller(FakeGrayscale(USER_OFF))
         controller.startNow()

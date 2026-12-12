@@ -61,6 +61,7 @@ import com.example.wellness_phone.NotificationIds
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.NudgeChoice
+import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.detection.FlagReason
 import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.ui.theme.DuskHeader
@@ -165,7 +166,8 @@ class NudgeActivity : ComponentActivity() {
         val container = appContainer
         markLeft(nudge.packageName)
         lifecycleScope.launch {
-            val taskId = task.taskId ?: withContext(Dispatchers.IO) { container.tasksRepository.addTask(task.title, task.minutes) }
+            val taskId = task.taskId
+                ?: withContext(Dispatchers.IO) { container.tasksRepository.addUnlessListed(task.title, task.minutes, TaskSource.OWN) }
             startActivity(AppLaunch.intent(this@NudgeActivity, MainTab.TASKS, focusTaskId = taskId))
             finishWith(nudge.id, NudgeChoice.TASK)
         }

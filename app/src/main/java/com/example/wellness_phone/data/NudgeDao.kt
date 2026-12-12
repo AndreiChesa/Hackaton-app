@@ -17,4 +17,7 @@ interface NudgeDao {
 
     @Query("DELETE FROM nudge_log WHERE at_millis < :cutoffMillis")
     suspend fun deleteBefore(cutoffMillis: Long): Int
+
+    @Query("DELETE FROM nudge_log WHERE at_millis > :afterMillis")
+    suspend fun deleteAfter(afterMillis: Long)
 }

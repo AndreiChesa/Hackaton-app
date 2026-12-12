@@ -17,4 +17,7 @@ interface NotificationLogDao {
 
     @Query("SELECT window_start_millis FROM notification_log WHERE kind = :kind AND window_start_millis IS NOT NULL AND window_start_millis >= :fromMillis")
     suspend fun windowStartsOfKind(kind: String, fromMillis: Long): List<Long>
+
+    @Query("DELETE FROM notification_log WHERE at_millis > :afterMillis")
+    suspend fun deleteAfter(afterMillis: Long)
 }

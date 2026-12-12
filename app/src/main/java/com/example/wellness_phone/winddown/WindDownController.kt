@@ -119,6 +119,11 @@ class WindDownController(
         checkNow()
     }
 
+    /** Demo mode (#20) back on real time: forgets "Turn off" taps made on a clock moved ahead. */
+    fun forgetEndsAfter(now: Instant) {
+        memory.marks = memory.marks.withoutEndsAfter(now)
+    }
+
     /** Debug and demo (#20): wind-down now, whatever the time. */
     suspend fun startNow() {
         memory.marks = memory.marks.copy(forcedOn = true)

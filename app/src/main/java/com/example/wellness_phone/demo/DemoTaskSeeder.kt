@@ -7,6 +7,7 @@ import com.example.wellness_phone.data.CompletionVerification
 import com.example.wellness_phone.data.InterestEntity
 import com.example.wellness_phone.data.TaskCompletionEntity
 import com.example.wellness_phone.data.TaskEntity
+import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.WeeklyCheckInEntity
 import java.time.Clock
 import java.time.DayOfWeek
@@ -27,7 +28,7 @@ private const val TASK_SEED = 21
 val DEMO_PAST_WEEK_ACTIVE_DAYS = listOf(5, 3, 6, 6)
 const val DEMO_CURRENT_WEEK_ACTIVE_DAYS = 3
 
-// Synthetic tasks, not anyone's real ones.
+// Synthetic tasks, not anyone's real ones. Stored as suggested, so the pause screen offers the presenter's own first.
 private val DEMO_TASKS = listOf("Read 10 pages" to 15, "Go for a walk" to 20, "Stretch" to 10, "Call a friend" to 15, "Tidy the desk" to 10)
 private val DEMO_INTERESTS = listOf("reading", "walking", "guitar")
 private const val DEMO_IF_THEN_PLAN = "If it's Thursday at 21:00, then I read 10 pages."
@@ -58,7 +59,13 @@ class DemoTaskSeeder(
         database.withTransaction {
             val taskIds = DEMO_TASKS.map { (title, minutes) ->
                 taskDao.insertTask(
-                    TaskEntity(title = title, durationMinutes = minutes, place = null, createdAtMillis = millisAt(firstMonday, FIRST_HOUR)),
+                    TaskEntity(
+                        title = title,
+                        durationMinutes = minutes,
+                        place = null,
+                        source = TaskSource.SUGGESTED,
+                        createdAtMillis = millisAt(firstMonday, FIRST_HOUR),
+                    ),
                 )
             }
             val completionIds = activeDays(currentMonday, today, random).flatMap { date ->

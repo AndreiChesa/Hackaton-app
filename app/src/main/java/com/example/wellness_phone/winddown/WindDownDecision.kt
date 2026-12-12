@@ -26,6 +26,12 @@ data class EndMarks(
 
 val NO_DISPLAY_CHANGE = Decision(DisplayState.NONE)
 
+// Ends dated after now were made while the demo clock was moved ahead; at real time they would keep the next run in color.
+fun EndMarks.withoutEndsAfter(now: Instant): EndMarks = copy(
+    nightEndedFor = nightEndedFor?.takeUnless { it > now },
+    windowEndedAt = windowEndedAt?.takeUnless { it > now },
+)
+
 fun decideDisplayState(
     now: Instant,
     zone: ZoneId,

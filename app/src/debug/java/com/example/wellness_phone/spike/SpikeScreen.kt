@@ -229,7 +229,7 @@ private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
             scope.launch {
                 val container = context.appContainer
                 val shown = container.headsUp.showNowForDebug()
-                lastResult = if (shown) "Heads-up sent" else "No risky window in the last 28 days"
+                lastResult = if (shown) "Heads-up sent" else "No usual hour in the last 28 days"
             }
         }
         if (lastResult.isNotEmpty()) Text(lastResult)
@@ -264,24 +264,32 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
     }
     SpikeCard("6. Demo mode (#20)", status) {
         SpikeButton("Load demo data (usage, tasks, streak)") { runAndRefresh { demo.loadDemoData(); "Demo data loaded" } }
-        SpikeButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); "Demo data cleared" } }
+        // Both also drop what was written at a moved-ahead clock, so the phone is as it was before demo mode.
+        val forgetFutureState: suspend () -> Unit = {
+            val realNow = container.movableClock.realInstant()
+            removeRowsDatedAfter(container.database, realNow)
+            container.windDown.forgetEndsAfter(realNow)
+        }
+        SpikeButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); forgetFutureState(); "Demo data cleared" } }
         SpikeButton("+1 hour") { runAndRefresh { demo.moveClockBy(Duration.ofHours(1)); "Moved 1 hour" } }
         SpikeButton("+1 day") { runAndRefresh { demo.moveClockBy(Duration.ofDays(1)); "Moved 1 day" } }
         SpikeButton("Set clock to a day and time") {
             pickDateTime(context, start = now) { picked -> runAndRefresh { demo.setClockTo(picked); "Clock set to $picked" } }
         }
-        SpikeButton("10 min before the next risky window") {
-            runAndRefresh { if (demo.jumpBeforeNextRiskyWindow()) "Jumped" else "No risky window" }
+        SpikeButton("10 min before the next usual hour") {
+            runAndRefresh { if (demo.jumpBeforeNextRiskyWindow()) "Jumped" else "No usual hour yet" }
         }
-        SpikeButton("Into the next risky window") {
-            runAndRefresh { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No risky window" }
+        SpikeButton("Into the next usual hour") {
+            runAndRefresh { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No usual hour yet" }
         }
-        SpikeButton("Back to real time") { runAndRefresh { demo.backToRealTime(); "Real time, recording resumed" } }
+        SpikeButton("Back to real time") {
+            runAndRefresh { demo.backToRealTime(); forgetFutureState(); "Real time, recording resumed" }
+        }
         Text("Triggers: heads-up now, and the pause screen for the app in front 10 s later (uses the last app the monitor saw).")
         SpikeButton("Heads-up now") {
             runAndRefresh {
                 val shown = container.headsUp.showNowForDebug()
-                if (shown) "Heads-up sent" else "No risky window in the last 28 days"
+                if (shown) "Heads-up sent" else "No usual hour in the last 28 days"
             }
         }
         SpikeButton("Pause screen in 10 s") {

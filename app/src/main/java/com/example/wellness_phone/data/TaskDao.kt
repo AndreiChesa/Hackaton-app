@@ -32,6 +32,9 @@ interface TaskDao {
     @Query("DELETE FROM task_completions WHERE id IN (:ids)")
     suspend fun deleteCompletions(ids: List<Long>)
 
+    @Query("DELETE FROM task_completions WHERE completed_at_millis > :afterMillis")
+    suspend fun deleteCompletionsAfter(afterMillis: Long)
+
     @Query("UPDATE tasks SET archived = 1 WHERE id IN (:ids)")
     suspend fun archiveTasks(ids: List<Long>)
 

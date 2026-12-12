@@ -81,6 +81,13 @@ class WindDownDecisionTest {
     }
 
     @Test
+    fun endsAfterNowAreForgottenAndEarlierOnesKept() {
+        val marks = EndMarks(nightEndedFor = at("04:00", day = 21), windowEndedAt = at("19:00"), forcedOn = true)
+
+        assertEquals(EndMarks(windowEndedAt = at("19:00"), forcedOn = true), marks.withoutEndsAfter(at("20:00")))
+    }
+
+    @Test
     fun forcedOnIsWindDownAtAnyTime() =
         assertEquals(DisplayState.WIND_DOWN, decide(at("15:00"), marks = EndMarks(forcedOn = true)))
 

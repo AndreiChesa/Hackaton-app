@@ -16,6 +16,9 @@ data class HourBucket(val date: LocalDate, val hour: Int, val minutes: Double)
 
 class RiskGrid(private val cells: Map<Pair<DayOfWeek, Int>, Double> = emptyMap()) {
     fun minutesAt(day: DayOfWeek, hour: Int): Double = cells[day to hour] ?: 0.0
+
+    // False before any minute on a chosen app is recorded, when there is nothing to show yet.
+    val hasMinutes: Boolean get() = cells.values.any { it > 0.0 }
 }
 
 /** Splits at local hour boundaries; the repeated October hour lands in one bucket. */
