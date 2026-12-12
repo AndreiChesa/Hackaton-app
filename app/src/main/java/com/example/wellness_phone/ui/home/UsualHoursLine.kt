@@ -35,7 +35,9 @@ private val ICON_SIZE = 16.dp
 @Composable
 fun UsualHoursLine(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val container = LocalContext.current.appContainer
-    val windows by produceState<List<RiskyWindow>?>(null) { value = container.learnedRiskyWindows.current() }
+    val windows by produceState<List<RiskyWindow>?>(null, rememberRiskGridInputs()) {
+        value = container.learnedRiskyWindows.current()
+    }
     val loaded = windows ?: return
     Row(
         modifier = modifier

@@ -37,6 +37,7 @@ import com.example.wellness_phone.detection.RiskGrid
 import com.example.wellness_phone.detection.topRiskyWindows
 import com.example.wellness_phone.monitor.MonitorStarter
 import com.example.wellness_phone.monitor.hasUsageAccess
+import com.example.wellness_phone.ui.home.rememberRiskGridInputs
 import com.example.wellness_phone.ui.onboarding.PermissionKind
 import com.example.wellness_phone.ui.onboarding.grantedPermissions
 import com.example.wellness_phone.ui.onboarding.openSettingsScreen
@@ -129,7 +130,7 @@ private fun rememberProfileState(): ProfileState? {
     val settings by settingsFlow.collectAsState(initial = null)
     val apps by appsFlow.collectAsState(initial = null)
     val checkInDone by checkInDoneFlow.collectAsState(initial = false)
-    val grid by produceState<RiskGrid?>(null, apps) { value = readGridOrEmpty(container) }
+    val grid by produceState<RiskGrid?>(null, rememberRiskGridInputs()) { value = readGridOrEmpty(container) }
     val windDown by produceState<LocalTime?>(null, settings?.windDownTime) { value = container.nudgeSettings.current().windDown }
     val resumes = rememberResumeCount()
     val granted = remember(resumes) { grantedPermissions(context) }

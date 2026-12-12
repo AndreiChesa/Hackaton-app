@@ -3,6 +3,7 @@ package com.example.wellness_phone.demo
 import android.content.SharedPreferences
 import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.SettingsRepository
+import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.nextStart
@@ -33,6 +34,7 @@ class DemoMode(
     private val riskyWindows: LearnedRiskyWindows,
     private val clock: MovableClock,
     private val taskSeeder: DemoTaskSeeder,
+    private val historyChanges: UsageHistoryChanges,
 ) {
     private val demoDataLoaded = MutableStateFlow(prefs.contains(KEY_SEEDED_FOR))
     private val timeTravelling = MutableStateFlow(false)
@@ -50,6 +52,7 @@ class DemoMode(
         repository.recordPoll(emptyList(), demoHourlyUsage(today, packages.toList()))
         taskSeeder.seed()
         prefs.edit().putString(KEY_SEEDED_FOR, today.toString()).putStringSet(KEY_SEEDED_PACKAGES, packages).apply()
+        historyChanges.markChanged()
         demoDataLoaded.value = true
     }
 
@@ -59,6 +62,7 @@ class DemoMode(
         repository.subtractMinutes(demoHourlyUsage(LocalDate.parse(seededFor), packages))
         taskSeeder.clear()
         prefs.edit().remove(KEY_SEEDED_FOR).remove(KEY_SEEDED_PACKAGES).apply()
+        historyChanges.markChanged()
         demoDataLoaded.value = false
     }
 

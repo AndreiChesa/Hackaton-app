@@ -6,6 +6,7 @@ import com.example.wellness_phone.data.AppDatabase
 import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.SettingsRepository
+import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.demo.DemoMode
 import com.example.wellness_phone.demo.DemoTaskSeeder
@@ -66,9 +67,10 @@ class MonitorPollerTest {
         val prefs = app.getSharedPreferences("monitor_poller_test", Context.MODE_PRIVATE)
         demo = DemoMode(
             prefs, usage, settings, LearnedRiskyWindows(usage, settings, clock), clock, DemoTaskSeeder(database, prefs, clock),
+            UsageHistoryChanges(),
         )
         val detector = NudgeDetector(
-            usage, NudgeRepository(database.nudgeDao()), DefaultNudgeSettings, AppOpenTracker(), ZONE, app.resources,
+            usage, UsageHistoryChanges(), NudgeRepository(database.nudgeDao()), DefaultNudgeSettings, AppOpenTracker(), ZONE, app.resources,
         ) { "YouTube" }
         poller = MonitorPoller(
             recorder = UsageRecorder(usage, ZONE, ::readSystemEvents),
