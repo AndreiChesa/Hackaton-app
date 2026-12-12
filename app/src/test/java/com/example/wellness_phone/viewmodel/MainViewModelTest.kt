@@ -135,4 +135,14 @@ class MainViewModelTest {
         assertTrue(isTabSwipeEnabled(MainTab.TASKS, profileSubScreenOpen = true))
         assertTrue(isTabSwipeEnabled(MainTab.MAP, profileSubScreenOpen = false))
     }
+
+    @Test
+    fun `a task sent from the pause screen is focused once`() {
+        viewModel.focusTask(7L)
+        assertEquals(7L, viewModel.taskToFocus.value)
+
+        viewModel.onTaskFocused()
+
+        assertEquals(null, viewModel.taskToFocus.value)
+    }
 }

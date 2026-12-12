@@ -132,6 +132,8 @@ fun MainScreen(
                                 WeeklyCheckInPrompt(onOpen = openReview)
                             },
                             summary = { StreakRoute() },
+                            focusTaskId = mainViewModel.taskToFocus.collectAsStateWithLifecycle().value,
+                            onTaskFocused = mainViewModel::onTaskFocused,
                             suggestions = tasksState.suggestions,
                             onAddSuggestion = tasksViewModel::addSuggestion,
                             onAddTask = mapViewModel::addUserTask,
