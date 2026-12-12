@@ -1,4 +1,4 @@
-package com.example.wellness_phone.spike
+package com.example.wellness_phone.demo
 
 import androidx.room.withTransaction
 import com.example.wellness_phone.data.AppDatabase

@@ -1,4 +1,4 @@
-package com.example.wellness_phone.spike
+package com.example.wellness_phone.demo
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 
-class SpikeActivity : ComponentActivity() {
+class DemoControlsActivity : ComponentActivity() {
     private var refreshCount by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,7 +19,7 @@ class SpikeActivity : ComponentActivity() {
             WellnessphoneTheme {
                 // The Surface gives the text the theme's content colour over the dark window background.
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    SpikeScreen(refreshCount = refreshCount, onRefresh = { refreshCount++ })
+                    DemoControlsScreen(refreshCount = refreshCount, onRefresh = { refreshCount++ })
                 }
             }
         }

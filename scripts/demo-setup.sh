@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Prepares a phone or emulator for the Foreground demo: install, grants over adb, a summary.
-# Usage: scripts/demo-setup.sh [-s SERIAL] [-a APK] [-f] [-r] [-h]
+# Prepares a phone or emulator for the Foreground demo: install, the gray-screen grant over adb, a summary.
+# Usage: scripts/demo-setup.sh [-s SERIAL] [-a APK] [-f] [-g] [-r] [-h]
 #   -s SERIAL  device serial (default: the only connected device; ANDROID_SERIAL also works)
 #   -a APK     install this APK instead of running ./gradlew installDebug
 #   -f         fresh run: uninstall the app first, so all its data goes and onboarding starts again
+#   -g         also grant every permission over adb, for fast rehearsals (default: you allow them in the app's setup)
 #   -r         reset only: Do Not Disturb off, gray screen off, no install, no grants
-# Location is not granted: it is only for "I'm here" on the map, which the demo does not show.
+# Location is never granted: it is only for "I'm here" on the map, which the demo does not show.
 set -euo pipefail
 
 PACKAGE="com.example.wellness_phone"
@@ -17,18 +18,20 @@ serial="${ANDROID_SERIAL:-}"
 apk=""
 reset_only=0
 fresh=0
+grant_all=0
 done_lines=""
 warn_lines=""
 
 usage() {
-    sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-while getopts "s:a:frh" option; do
+while getopts "s:a:fgrh" option; do
     case "$option" in
         s) serial="$OPTARG" ;;
         a) apk="$OPTARG" ;;
         f) fresh=1 ;;
+        g) grant_all=1 ;;
         r) reset_only=1 ;;
         h) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
@@ -105,27 +108,35 @@ install_app() {
     fi
     # Gradle installs on the device named by ANDROID_SERIAL.
     required "Built and installed the debug app (./gradlew installDebug)" \
-        env ANDROID_SERIAL="$serial" "$REPO_ROOT/gradlew" -p "$REPO_ROOT" installDebug
+        env ANDROID_SERIAL="$serial" bash "$REPO_ROOT/gradlew" -p "$REPO_ROOT" installDebug
 }
 
-grant_permissions() {
+# The app has no screen for this one and the gray screen needs it on this build, so it is always granted here.
+grant_gray_screen() {
     package_installed || die "$PACKAGE is not installed."
-    best_effort "Usage access (appops GET_USAGE_STATS)" device shell appops set "$PACKAGE" GET_USAGE_STATS allow
-    best_effort "Draw over other apps (appops SYSTEM_ALERT_WINDOW)" device shell appops set "$PACKAGE" SYSTEM_ALERT_WINDOW allow
-    best_effort "Notifications (POST_NOTIFICATIONS)" device shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS
     best_effort "Gray-screen fallback (WRITE_SECURE_SETTINGS)" device shell pm grant "$PACKAGE" android.permission.WRITE_SECURE_SETTINGS
-    best_effort "Do Not Disturb access (cmd notification allow_dnd)" device shell cmd notification allow_dnd "$PACKAGE"
-    best_effort "Full-screen notifications (appops USE_FULL_SCREEN_INTENT)" device shell appops set "$PACKAGE" USE_FULL_SCREEN_INTENT allow
-    best_effort "Battery optimisation off (deviceidle whitelist)" device shell dumpsys deviceidle whitelist "+$PACKAGE"
     best_effort "Screen stays on while charging (svc power stayon usb)" device shell svc power stayon usb
 }
 
+# Only with -g: what the user otherwise allows on the setup's "Permissions" step.
+grant_setup_permissions() {
+    best_effort "Usage access (appops GET_USAGE_STATS)" device shell appops set "$PACKAGE" GET_USAGE_STATS allow
+    best_effort "Draw over other apps (appops SYSTEM_ALERT_WINDOW)" device shell appops set "$PACKAGE" SYSTEM_ALERT_WINDOW allow
+    best_effort "Notifications (POST_NOTIFICATIONS)" device shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS
+    best_effort "Do Not Disturb access (cmd notification allow_dnd)" device shell cmd notification allow_dnd "$PACKAGE"
+    best_effort "Full-screen notifications (appops USE_FULL_SCREEN_INTENT)" device shell appops set "$PACKAGE" USE_FULL_SCREEN_INTENT allow
+    best_effort "Battery optimisation off (deviceidle whitelist)" device shell dumpsys deviceidle whitelist "+$PACKAGE"
+}
+
 # The commands above can exit 0 without changing anything, so read the state back where adb can.
-verify_grants() {
+verify_gray_screen_grant() {
+    permission_granted android.permission.WRITE_SECURE_SETTINGS || note_warn "WRITE_SECURE_SETTINGS is not granted."
+}
+
+verify_setup_grants() {
     appop_allowed GET_USAGE_STATS || note_warn "Usage access is not allowed after the grant."
     appop_allowed SYSTEM_ALERT_WINDOW || note_warn "Draw over other apps is not allowed after the grant."
     permission_granted android.permission.POST_NOTIFICATIONS || note_warn "Notifications permission is not granted."
-    permission_granted android.permission.WRITE_SECURE_SETTINGS || note_warn "WRITE_SECURE_SETTINGS is not granted."
 }
 
 reset_display() {
@@ -157,12 +168,16 @@ Do by hand on the phone (adb cannot do these):
   1. Install the app you will open on stage (YouTube or Chrome) and open it once, so it is past its first-run screens.
   2. Foreground is open. After a fresh install it starts with the setup: tick that app under
      "Which apps take your time?", add one or two tasks of your own under "Your first activities",
-     keep the bedtime, and on "Permissions" check that each card says "Allowed".
-     Scroll down: "Location while using the app" is not granted on purpose, tap "Not now". Then "Start".
-     If a switch is grayed out: App info, three-dot menu, "Allow restricted settings".
-  3. Open the "A0 Spike" debug screen. Card 6: tap "Load demo data (usage, tasks, streak)"
-     (after an earlier run: "Back to real time", then "Clear demo data" first).
-  4. Turn Do Not Disturb off, set brightness, switch on the hotspot as the network fallback.
+     and pick the bedtime.
+  3. On "Permissions", top to bottom, tap "Allow" and come back to the app each time: usage access,
+     notifications, display over other apps, Do Not Disturb access; for "Location while using the app"
+     tap "Not now"; then battery. Each card then says "Allowed". "Continue", then "Start".
+     (With -g these are already allowed.) If a switch is grayed out: App info, three-dot menu,
+     "Allow restricted settings".
+  4. Open the demo controls: Profile, "About and privacy", press and hold the "Version" line. Tap
+     "Load demo data (usage, tasks, streak)" (after an earlier run: "Back to real time",
+     then "Clear demo data" first).
+  5. Turn Do Not Disturb off, set brightness, switch on the hotspot as the network fallback.
 Then follow docs/demo-script.md.
 MANUAL
 }
@@ -179,8 +194,12 @@ fi
 
 if [ "$fresh" -eq 1 ]; then uninstall_app; fi
 install_app
-grant_permissions
-verify_grants
+grant_gray_screen
+verify_gray_screen_grant
+if [ "$grant_all" -eq 1 ]; then
+    grant_setup_permissions
+    verify_setup_grants
+fi
 reset_display
 open_app
 print_summary

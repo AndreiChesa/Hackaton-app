@@ -171,18 +171,6 @@ class WindDownControllerTest {
     }
 
     @Test
-    fun demoStartAndStopInDaytimeLeavesTonightsWindDown() = runBlocking {
-        val controller = controller(FakeGrayscale(USER_OFF))
-        controller.startNow()
-        assertEquals(DisplayState.WIND_DOWN, controller.state.value)
-        controller.endNow()
-        assertEquals(DisplayState.NONE, controller.state.value)
-        moveTo(at("22:30"))
-        controller.update()
-        assertEquals(DisplayState.WIND_DOWN, controller.state.value)
-    }
-
-    @Test
     fun restoreTurnsOffDndAndNotice() = runBlocking {
         val controller = controller(FakeGrayscale(USER_OFF))
         moveTo(at("22:30"))

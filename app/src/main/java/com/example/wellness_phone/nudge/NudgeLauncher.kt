@@ -14,7 +14,7 @@ import com.example.wellness_phone.R
 private const val CHANNEL_ID = "nudges"
 
 object NudgeLauncher {
-    // Same path as the A0 spike: with "draw over other apps" a service may start an activity from the background.
+    // With "draw over other apps" a service may start an activity from the background.
     fun show(context: Context, nudge: Nudge) {
         val intent = NudgeActivity.intent(context, nudge)
         if (Settings.canDrawOverlays(context)) {
