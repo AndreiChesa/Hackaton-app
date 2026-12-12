@@ -29,6 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import com.example.wellness_phone.appContainer
+import com.example.wellness_phone.headsup.HeadsUpScheduler
+import com.example.wellness_phone.monitor.MonitorStarter
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 @Composable
 fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
@@ -45,6 +50,7 @@ fun SpikeScreen(refreshCount: Int, onRefresh: () -> Unit) {
         OverlayCard(refreshCount, onRefresh)
         GrayscaleCard(refreshCount, onRefresh)
         ServiceCard(refreshCount, onRefresh)
+        MonitorCard(refreshCount, onRefresh)
     }
 }
 
@@ -55,6 +61,7 @@ private fun UsageAccessCard(refreshCount: Int, onRefresh: () -> Unit) {
     val status = remember(refreshCount) { "Usage access granted: ${hasUsageAccess(context)}" }
     SpikeCard("1. Usage access", status) {
         Text("If the toggle is blocked: App info, three-dot menu, Allow restricted settings.")
+        Text("Open another app first, lock and unlock, come back and tap Query, all within 60 s.")
         SpikeButton("Open usage access settings") { openSettings(context, Settings.ACTION_USAGE_ACCESS_SETTINGS) }
         SpikeButton("Query last 60 s") {
             queryResult = queryLastMinute(context)
@@ -67,9 +74,15 @@ private fun UsageAccessCard(refreshCount: Int, onRefresh: () -> Unit) {
 @Composable
 private fun OverlayCard(refreshCount: Int, onRefresh: () -> Unit) {
     val context = LocalContext.current
-    val status = remember(refreshCount) { "Draw over other apps granted: ${canDrawOverlays(context)}" }
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onRefresh() }
+    val status = remember(refreshCount) {
+        "Draw over other apps granted: ${canDrawOverlays(context)}\n" +
+            "Notifications allowed: ${NotificationManagerCompat.from(context).areNotificationsEnabled()}\n" +
+            "canUseFullScreenIntent: ${canUseFullScreenIntent(context)}"
+    }
     SpikeCard("2. Overlay launch", status) {
-        Text("Tap a launch button, then switch to another app within 10 s.")
+        Text("Tap a launch button, then switch to another app within 10 s. For the full-screen notification, lock the phone within 10 s instead.")
         SpikeButton("Open overlay permission") {
             openSettings(context, Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri(context))
         }
@@ -77,7 +90,21 @@ private fun OverlayCard(refreshCount: Int, onRefresh: () -> Unit) {
             SpikeService.start(context, SpikeService.ACTION_LAUNCH_OVERLAY)
             onRefresh()
         }
-        SpikeButton("Fallback: full-screen notification in 10 s") {
+        SpikeButton("Variant: small overlay window, then launch, in 10 s") {
+            SpikeService.start(context, SpikeService.ACTION_LAUNCH_OVERLAY_WITH_WINDOW)
+            onRefresh()
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            SpikeButton("Allow notifications") {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            SpikeButton("Full-screen intent permission") {
+                openSettings(context, Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri(context))
+            }
+        }
+        SpikeButton("Fallback: full-screen notification in 10 s (lock the phone)") {
             SpikeService.start(context, SpikeService.ACTION_FULL_SCREEN_NOTIFICATION)
             onRefresh()
         }
@@ -121,10 +148,8 @@ private fun ServiceCard(refreshCount: Int, onRefresh: () -> Unit) {
             SpikeLog.summary(context) + "\n\nProcess exits:\n" + recentExitReasons(context)
     }
     SpikeCard("4. Service survival", status) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            SpikeButton("Allow notifications") {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
+        SpikeButton("Allow notifications") {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         SpikeButton("Request battery optimisation exemption") {
             openSettings(context, Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
@@ -142,6 +167,42 @@ private fun ServiceCard(refreshCount: Int, onRefresh: () -> Unit) {
             SpikeLog.clear(context)
             onRefresh()
         }
+    }
+}
+
+@Composable
+private fun MonitorCard(refreshCount: Int, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var lastResult by remember { mutableStateOf("") }
+    val status = remember(refreshCount) {
+        "Can start: ${MonitorStarter.canStart(context)}\n" +
+            "Current foreground package: ${context.appContainer.currentForegroundPackage.value}"
+    }
+    SpikeCard("5. Usage monitor (A4)", status) {
+        Text("Stand-in until onboarding (A3) starts the monitor.")
+        SpikeButton("Start monitor") {
+            lastResult = "Started: ${MonitorStarter.startIfReady(context)}"
+            onRefresh()
+        }
+        SpikeButton("Stop monitor") {
+            MonitorStarter.stop(context)
+            onRefresh()
+        }
+        Text("Test nudge: needs the monitor and overlay permission. Switch to any app within 10 s.")
+        SpikeButton("Test nudge in 10 s") {
+            fireTestNudgeSoon(context)
+            lastResult = "Test nudge scheduled"
+        }
+        SpikeButton("Test heads-up") {
+            scope.launch {
+                val container = context.appContainer
+                val shown = HeadsUpScheduler(context, container.usageRepository, container.notificationBudget, container.clock)
+                    .showNowForDebug()
+                lastResult = if (shown) "Heads-up sent" else "No risky window in the last 28 days"
+            }
+        }
+        if (lastResult.isNotEmpty()) Text(lastResult)
     }
 }
 

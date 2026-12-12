@@ -33,8 +33,8 @@ fun setZenRuleGrayscale(context: Context, on: Boolean): String {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return "Needs API 35, this phone is ${Build.VERSION.SDK_INT}."
     if (!hasPolicyAccess(context)) return "Grant Do Not Disturb access first."
     return try {
-        applyZenRule(context, on)
-        "Rule set to ${if (on) "on" else "off"}. Check the screen."
+        val ruleId = applyZenRule(context, on)
+        "Rule set to ${if (on) "on" else "off"}. Check the screen.\n" + describeRule(context, ruleId)
     } catch (e: Exception) {
         "Rule failed: ${e.javaClass.simpleName}: ${e.message}"
     }
@@ -48,12 +48,23 @@ fun setDaltonizerGrayscale(context: Context, on: Boolean): String {
     return "Color correction set to ${if (on) "on" else "off"}. Check the screen."
 }
 
-private fun applyZenRule(context: Context, on: Boolean) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+private fun applyZenRule(context: Context, on: Boolean): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) error("API 35 only")
     val notificationManager = context.getSystemService(NotificationManager::class.java)
     val ruleId = findOrCreateRuleId(context, notificationManager)
     val state = if (on) Condition.STATE_TRUE else Condition.STATE_FALSE
     notificationManager.setAutomaticZenRuleState(ruleId, Condition(ruleConditionId, RULE_NAME, state))
+    return ruleId
+}
+
+// Reads the rule back so a silently ignored effect shows up as shouldDisplayGrayscale=false.
+private fun describeRule(context: Context, ruleId: String): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return ""
+    val notificationManager = context.getSystemService(NotificationManager::class.java)
+    val rule = notificationManager.getAutomaticZenRule(ruleId) ?: return "Rule read back: null (rule not found)"
+    val state = notificationManager.getAutomaticZenRuleState(ruleId)
+    return "Rule read back: enabled=${rule.isEnabled}, state=$state (1 = on, 2 = off), " +
+        "filter=${rule.interruptionFilter}, grayscale effect=${rule.deviceEffects?.shouldDisplayGrayscale()}"
 }
 
 private fun findOrCreateRuleId(context: Context, notificationManager: NotificationManager): String {

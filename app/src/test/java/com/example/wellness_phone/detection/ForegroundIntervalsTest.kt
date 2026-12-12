@@ -63,14 +63,54 @@ class ForegroundIntervalsTest {
     }
 
     @Test
-    fun duplicateForegroundEventsStayOneInterval() {
+    fun sameAppActivityHopKeepsIntervalOpen() {
+        val events = listOf(
+            event(APP_FOREGROUND, "10:00", APP_A),
+            event(APP_FOREGROUND, "10:10", APP_A),
+            event(APP_BACKGROUND, "10:10:01", APP_A),
+        )
+
+        assertEquals(listOf(interval(APP_A, "10:00", "10:30")), buildForegroundIntervals(events, at("10:30")))
+    }
+
+    @Test
+    fun nestedActivitiesCloseOnLastPause() {
         val events = listOf(
             event(APP_FOREGROUND, "10:00", APP_A),
             event(APP_FOREGROUND, "10:02", APP_A),
+            event(APP_FOREGROUND, "10:04", APP_A),
+            event(APP_BACKGROUND, "10:04:01", APP_A),
+            event(APP_BACKGROUND, "10:04:02", APP_A),
             event(APP_BACKGROUND, "10:06", APP_A),
         )
 
         assertEquals(listOf(interval(APP_A, "10:00", "10:06")), buildForegroundIntervals(events, at("11:00")))
+    }
+
+    @Test
+    fun extraPauseAfterCloseIsIgnored() {
+        val events = listOf(
+            event(APP_FOREGROUND, "10:00", APP_A),
+            event(APP_BACKGROUND, "10:05", APP_A),
+            event(APP_BACKGROUND, "10:06", APP_A),
+            event(APP_FOREGROUND, "10:10", APP_A),
+            event(APP_BACKGROUND, "10:15", APP_A),
+        )
+
+        val expected = listOf(interval(APP_A, "10:00", "10:05"), interval(APP_A, "10:10", "10:15"))
+        assertEquals(expected, buildForegroundIntervals(events, at("11:00")))
+    }
+
+    @Test
+    fun unpairedResumeStaysOpenUntilScreenOff() {
+        val events = listOf(
+            event(APP_FOREGROUND, "10:00", APP_A),
+            event(APP_FOREGROUND, "10:02", APP_A),
+            event(APP_BACKGROUND, "10:06", APP_A),
+            event(SCREEN_OFF, "10:20"),
+        )
+
+        assertEquals(listOf(interval(APP_A, "10:00", "10:20")), buildForegroundIntervals(events, at("11:00")))
     }
 
     @Test

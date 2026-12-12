@@ -20,20 +20,24 @@ data class DetectionInput(
 )
 
 /**
- * A risky window is a continuous stretch in which at least one reason holds.
- * Issue #1 allows one nudge per tagged app per risky window, so an app already flagged in this stretch gets null.
+ * A risky window is the continuous stretch in which the highest-priority active reason holds.
+ * Issue #1 allows one nudge per tagged app per risky window, so an app already flagged for that reason
+ * in this stretch gets null.
  */
 fun evaluateRisk(input: DetectionInput, now: Instant, zone: ZoneId): RiskFlag? {
     val current = input.intervals.lastOrNull { it.start <= now && now <= it.end } ?: return null
     if (current.packageName !in input.tagged) return null
 
     val activeReasons = activeReasonStarts(input, now, zone)
-    val windowStart = activeReasons.values.minOrNull() ?: return null
-    if (input.existingFlags.any { it.packageName == current.packageName && it.at >= windowStart }) return null
+    val reason = FlagReason.entries.firstOrNull { it in activeReasons } ?: return null
+    val windowStart = activeReasons.getValue(reason)
+    if (input.existingFlags.any { it.isFor(current.packageName, reason) && it.at >= windowStart }) return null
 
-    val reason = FlagReason.entries.first { it in activeReasons }
     return RiskFlag(current.packageName, now, reason)
 }
+
+private fun RiskFlag.isFor(packageName: String, reason: FlagReason) =
+    this.packageName == packageName && this.reason == reason
 
 private fun activeReasonStarts(input: DetectionInput, now: Instant, zone: ZoneId): Map<FlagReason, Instant> =
     buildMap {

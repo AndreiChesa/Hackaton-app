@@ -12,6 +12,17 @@ interface UsageDao {
     @Insert
     suspend fun insertEvents(events: List<UsageEventEntity>)
 
+    // Events and the minutes they produced are stored together, so a restart never re-reads events whose minutes were already added.
+    @Transaction
+    suspend fun recordPoll(events: List<UsageEventEntity>, addedMinutes: List<HourlyUsageEntity>) {
+        insertEvents(events)
+        addedMinutes.forEach { addMinutes(it.date, it.hour, it.packageName, it.minutes) }
+    }
+
+    // The newest event is always kept: nextPollStart resumes from it, and an empty table would start a second backfill.
+    @Query("DELETE FROM usage_events WHERE at_millis < :cutoffMillis AND at_millis < (SELECT MAX(at_millis) FROM usage_events)")
+    suspend fun deleteEventsBefore(cutoffMillis: Long): Int
+
     @Query("SELECT MAX(at_millis) FROM usage_events")
     suspend fun latestEventMillis(): Long?
 
