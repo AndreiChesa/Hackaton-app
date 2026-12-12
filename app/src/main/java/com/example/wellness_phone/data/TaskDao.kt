@@ -16,6 +16,9 @@ interface TaskDao {
     @Query("UPDATE tasks SET archived = 1 WHERE id = :taskId")
     suspend fun archiveTask(taskId: Long)
 
+    @Query("UPDATE tasks SET archived = 0 WHERE id = :taskId")
+    suspend fun unarchiveTask(taskId: Long)
+
     // The place and the past completions stay as they are.
     @Query("UPDATE tasks SET title = :title, duration_minutes = :durationMinutes WHERE id = :taskId")
     suspend fun updateTask(taskId: Long, title: String, durationMinutes: Int)
@@ -28,6 +31,9 @@ interface TaskDao {
 
     @Query("DELETE FROM task_completions WHERE id IN (:ids)")
     suspend fun deleteCompletions(ids: List<Long>)
+
+    @Query("DELETE FROM task_completions WHERE completed_at_millis > :afterMillis")
+    suspend fun deleteCompletionsAfter(afterMillis: Long)
 
     @Query("UPDATE tasks SET archived = 1 WHERE id IN (:ids)")
     suspend fun archiveTasks(ids: List<Long>)

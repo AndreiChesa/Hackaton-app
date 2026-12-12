@@ -11,13 +11,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
-private const val CHECK_INTERVAL_MS = 60_000L
+private val CHECK_INTERVAL = Duration.ofMinutes(1)
 private const val TAG = "WindDown"
 
-/** Color correction values: enabled flag and mode. */
-data class GrayscaleValues(val enabled: Int, val mode: Int)
+/** Color correction values: enabled flag and mode; null where the phone has no value, which is put back as none. */
+data class GrayscaleValues(val enabled: Int?, val mode: Int?)
 
 // Daltonizer mode 0 is monochromacy, i.e. grayscale.
 val GRAYSCALE_ON = GrayscaleValues(enabled = 1, mode = 0)
@@ -25,24 +29,43 @@ val GRAYSCALE_ON = GrayscaleValues(enabled = 1, mode = 0)
 interface GrayscaleSetting {
     fun canWrite(): Boolean
     fun read(): GrayscaleValues
-    fun write(values: GrayscaleValues)
+
+    /** False when the system refused the write. */
+    fun write(values: GrayscaleValues): Boolean
 }
 
 interface DndRules {
     fun hasAccess(): Boolean
 
-    /** Switches the app's rules to [state] and says what they now do to the phone; nothing without access. */
-    fun activate(state: DisplayState): AppliedEffects
+    /**
+     * Tries to switch the app's rules to [state] and returns the state they are really in afterwards: the old one
+     * when the system refused, for example after Do Not Disturb access was taken away.
+     */
+    fun activate(state: DisplayState): DisplayState
 }
 
 fun interface WindDownNotice {
-    fun show(facts: NoticeFacts?)
+    fun show(content: NoticeContent?)
 }
 
 /** Survives a process restart, so grayscale is restored even if the app was killed while it was on. */
 interface WindDownMemory {
     var marks: EndMarks
     var savedGrayscale: GrayscaleValues?
+}
+
+private enum class ScreenGray { OFF, ON, LEFT_ON }
+
+// What the rules were last switched for; a change in either is a reason to switch them again.
+private data class RulesInput(val decision: Decision, val dndAccess: Boolean)
+
+/** The wait before the next pass: at most the interval, and never past a wind-down start or a full hour. */
+fun untilNextPass(now: Instant, windDown: LocalTime, zone: ZoneId): Duration {
+    val local = now.atZone(zone)
+    val nextHour = local.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+    val windDownToday = local.with(windDown)
+    val nextWindDown = if (windDownToday.isAfter(local)) windDownToday else windDownToday.plusDays(1)
+    return minOf(CHECK_INTERVAL, Duration.between(local, nextHour), Duration.between(local, nextWindDown))
 }
 
 /**
@@ -60,22 +83,29 @@ class WindDownController(
     private val notice: WindDownNotice,
 ) {
     private val current = MutableStateFlow(DisplayState.NONE)
-    private var lastApplied: Decision? = null
+    private val leftOn = MutableStateFlow<StillOn?>(null)
+    private var lastRulesInput: RulesInput? = null
+    private var rulesState = DisplayState.NONE
+    private var shownNotice: NoticeContent? = null
 
     val state: StateFlow<DisplayState> = current.asStateFlow()
 
+    /** Something the app switched on and cannot switch off until a permission comes back. */
+    val stillOn: StateFlow<StillOn?> = leftOn.asStateFlow()
+
+    // The first pass runs at once, so a start after a force-stop puts the screen back straight away.
     suspend fun runWhile(active: () -> Boolean) {
         val onFailure = logLoopFailure(TAG)
         while (active()) {
             runLoopStep(onFailure) { update() }
-            delay(CHECK_INTERVAL_MS)
+            delay(untilNextPass(clock.instant(), nudgeSettings.current().windDown, clock.zone).toMillis())
         }
     }
 
-    suspend fun update() {
-        val windDown = nudgeSettings.current().windDown
-        apply(decideNow(), windDown)
-    }
+    suspend fun update() = pass(force = false)
+
+    /** "Check now" and the app coming back to the front: switches the rules again even if nothing seems to have changed. */
+    suspend fun checkNow() = pass(force = true)
 
     /** "Turn off for tonight" / "Turn off now", and the debug Stop button. */
     suspend fun endNow() {
@@ -86,7 +116,12 @@ class WindDownController(
             DisplayState.WIND_DOWN -> endWindDown(marks)
             DisplayState.RISKY_HOUR -> marks.copy(windowEndedAt = decision.windowStart)
         }
-        update()
+        checkNow()
+    }
+
+    /** Demo mode (#20) back on real time: forgets "Turn off" taps made on a clock moved ahead. */
+    fun forgetEndsAfter(now: Instant) {
+        memory.marks = memory.marks.withoutEndsAfter(now)
     }
 
     /** Debug and demo (#20): wind-down now, whatever the time. */
@@ -97,34 +132,74 @@ class WindDownController(
 
     /** Called when the monitor stops: everything back to how the user had it. */
     fun restore() {
-        apply(NO_DISPLAY_CHANGE, windDown = null)
+        apply(NO_DISPLAY_CHANGE, windDown = null, force = true)
     }
 
+    private suspend fun pass(force: Boolean) {
+        val windDown = nudgeSettings.current().windDown
+        apply(decideNow(), windDown, force)
+    }
+
+    // The rules are switched again whenever the decision or the access changed, and on every pass while one is
+    // left on, so a permission that comes back mends the phone without waiting for the next decision change.
     @Synchronized
-    private fun apply(decision: Decision, windDown: LocalTime?) {
-        val grayWritten = applyGrayscale(wanted = decision.state != DisplayState.NONE)
-        if (decision != lastApplied) {
-            val ruleEffects = dnd.activate(decision.state)
-            val applied = ruleEffects.copy(gray = ruleEffects.gray || grayWritten)
-            notice.show(windDown?.let { noticeFacts(decision, it, applied) })
-            lastApplied = decision
+    private fun apply(decision: Decision, windDown: LocalTime?, force: Boolean) {
+        val gray = applyGrayscale(wanted = decision.state != DisplayState.NONE)
+        val input = RulesInput(decision, dnd.hasAccess())
+        val switchRules = force || input != lastRulesInput || rulesLeftOn(decision)
+        if (switchRules) {
+            rulesState = dnd.activate(decision.state)
+            lastRulesInput = input
         }
+        val stillOn = stillOnAfter(decision, gray)
+        val applied = ruleEffects(rulesState).let { it.copy(gray = it.gray || gray == ScreenGray.ON) }
+        tell(stillOn ?: windDown?.let { noticeFacts(decision, it, applied) }, always = switchRules)
+        leftOn.value = stillOn
         current.value = decision.state
     }
 
+    private fun rulesLeftOn(decision: Decision) = rulesState != DisplayState.NONE && rulesState != decision.state
+
+    private fun stillOnAfter(decision: Decision, gray: ScreenGray): StillOn? = when {
+        rulesLeftOn(decision) -> stillOnFor(rulesState)
+        gray == ScreenGray.LEFT_ON -> StillOn.GRAYSCALE
+        else -> null
+    }
+
+    // Posted again after every rule switch, so a notice the user swiped away comes back with the truth.
+    private fun tell(content: NoticeContent?, always: Boolean) {
+        if (!always && content == shownNotice) return
+        notice.show(content)
+        shownNotice = content
+    }
+
     // Saves the user's values only on the way in and writes them back only on the way out, so repeated calls
-    // change nothing and a grayscale the user had on stays on. True when the screen is gray through this setting.
-    private fun applyGrayscale(wanted: Boolean): Boolean {
-        if (!grayscale.canWrite()) return false
+    // change nothing and a grayscale the user had on stays on.
+    private fun applyGrayscale(wanted: Boolean): ScreenGray {
         val saved = memory.savedGrayscale
-        if (wanted && saved == null) {
-            memory.savedGrayscale = grayscale.read()
-            grayscale.write(GRAYSCALE_ON)
-        } else if (!wanted && saved != null) {
-            grayscale.write(saved)
-            memory.savedGrayscale = null
+        return when {
+            wanted && saved == null -> turnGray()
+            wanted -> ScreenGray.ON
+            saved == null -> ScreenGray.OFF
+            else -> putBack(saved)
         }
-        return wanted
+    }
+
+    private fun turnGray(): ScreenGray {
+        if (!grayscale.canWrite()) return ScreenGray.OFF
+        memory.savedGrayscale = grayscale.read()
+        if (grayscale.write(GRAYSCALE_ON)) return ScreenGray.ON
+        memory.savedGrayscale = null
+        return ScreenGray.OFF
+    }
+
+    // The saved values stay until they are written, so the user's own come back once the grant is there again.
+    private fun putBack(saved: GrayscaleValues): ScreenGray {
+        if (grayscale.canWrite() && grayscale.write(saved)) {
+            memory.savedGrayscale = null
+            return ScreenGray.OFF
+        }
+        return if (grayscale.read() == GRAYSCALE_ON) ScreenGray.LEFT_ON else ScreenGray.OFF
     }
 
     private suspend fun endWindDown(marks: EndMarks): EndMarks {

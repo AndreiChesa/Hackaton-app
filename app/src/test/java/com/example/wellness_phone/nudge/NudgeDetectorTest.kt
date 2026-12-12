@@ -2,7 +2,11 @@ package com.example.wellness_phone.nudge
 
 import androidx.room.Room
 import com.example.wellness_phone.data.AppDatabase
+import com.example.wellness_phone.data.LearnedRiskyWindows
 import com.example.wellness_phone.data.NudgeRepository
+import com.example.wellness_phone.data.SettingsRepository
+import com.example.wellness_phone.data.TaggedAppEntity
+import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.detection.APP_A
 import com.example.wellness_phone.detection.FlagReason
@@ -22,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -34,6 +39,7 @@ class NudgeDetectorTest {
     private lateinit var usage: UsageRepository
     private lateinit var nudges: NudgeRepository
     private val opens = AppOpenTracker()
+    private val historyChanges = UsageHistoryChanges()
     private var settings = NudgeSettings(
         enabled = true,
         taggedApps = setOf(APP_A),
@@ -56,11 +62,13 @@ class NudgeDetectorTest {
 
     // A new detector per call, as after a service restart: long-session dedup must come from the database.
     // The open tracker lives in the app container, so it is shared like on the phone.
-    private fun check(foreground: String?, time: String) = runBlocking {
+    private fun check(foreground: String?, time: String) = runBlocking { newDetector().check(foreground, at(time)) }
+
+    private fun newDetector(): NudgeDetector {
         val settingsSource = object : NudgeSettingsSource {
             override suspend fun current() = settings
         }
-        NudgeDetector(usage, nudges, settingsSource, opens, ZONE, RuntimeEnvironment.getApplication().resources) { "TikTok" }.check(foreground, at(time))
+        return NudgeDetector(usage, historyChanges, nudges, settingsSource, opens, ZONE, RuntimeEnvironment.getApplication().resources) { "TikTok" }
     }
 
     private fun opened(packageName: String, time: String) = runBlocking {
@@ -195,5 +203,35 @@ class NudgeDetectorTest {
 
         assertEquals(FlagReason.OPENED, nudge?.reason)
         assertEquals(openAnywayCountdown(FlagReason.OPENED), nudge?.let { openAnywayCountdown(it.reason) })
+    }
+
+    @Test
+    fun rewrittenHistoryReachesTheCachedGridAtOnce() {
+        val detector = newDetector()
+        opened(APP_A, "12:05")
+        assertEquals(FlagReason.OPENED, runBlocking { detector.check(APP_A, at("12:06")) }?.reason)
+        // Last Monday, 12:00-13:00, as demo data writes it.
+        runBlocking { usage.addMinutes(LocalDate.of(2026, 12, 7), 12, APP_A, 30.0) }
+        assertEquals(FlagReason.OPENED, runBlocking { detector.check(APP_A, at("12:08")) }?.reason)
+
+        historyChanges.markChanged()
+
+        assertEquals(FlagReason.RISKY_HOUR, runBlocking { detector.check(APP_A, at("12:10")) }?.reason)
+    }
+
+    @Test
+    fun pauseScreenUsesTheSameWindowsAsTheRestOfTheApp() = runBlocking {
+        // Another app was recorded weeks before the chosen app's first hour: those weeks must not dilute its Mondays.
+        usage.addMinutes(LocalDate.of(2026, 11, 23), 9, UNTAGGED, 5.0)
+        usage.addMinutes(LocalDate.of(2026, 12, 7), 12, APP_A, 20.0)
+        val stored = SettingsRepository(database.settingsDao()) { "install-1" }
+        stored.setTaggedApps(listOf(TaggedAppEntity(APP_A, "A")))
+        val learned = LearnedRiskyWindows(usage, stored, Clock.fixed(at("12:06"), ZONE)).current()
+        opened(APP_A, "12:05")
+
+        val nudge = check(APP_A, "12:06")
+
+        assertEquals(listOf(12), learned.map { it.startHour })
+        assertEquals(FlagReason.RISKY_HOUR, nudge?.reason)
     }
 }

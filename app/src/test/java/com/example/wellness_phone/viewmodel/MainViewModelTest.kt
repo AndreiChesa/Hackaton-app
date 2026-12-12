@@ -57,6 +57,14 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `tapping Tasks while it is shown counts a reselect for Tasks only`() {
+        viewModel.onTabSelected(MainTab.TASKS)
+
+        assertEquals(1, viewModel.tasksReselects.value)
+        assertEquals(0, viewModel.profileReselects.value)
+    }
+
+    @Test
     fun `opening a task switches to the map`() {
         viewModel.onTabSelected(MainTab.TASKS)
 
@@ -95,5 +103,54 @@ class MainViewModelTest {
         viewModel.showTabFromIntent(MainTab.TASKS)
 
         assertEquals(MainTab.TASKS, viewModel.selectedTab.value)
+    }
+
+    @Test
+    fun `a swipe that settles on a page selects that tab`() {
+        viewModel.onPageSettled(MainTab.MAP.ordinal)
+
+        assertEquals(MainTab.MAP, viewModel.selectedTab.value)
+    }
+
+    @Test
+    fun `swiping onto Profile does not count as a reselect`() {
+        viewModel.onTabSelected(MainTab.PROFILE)
+
+        viewModel.onPageSettled(MainTab.PROFILE.ordinal)
+
+        assertEquals(0, viewModel.profileReselects.value)
+    }
+
+    @Test
+    fun `after a swipe away from Tasks, Back returns to Tasks`() {
+        viewModel.onPageSettled(MainTab.PROFILE.ordinal)
+
+        assertTrue(viewModel.onBackPressed())
+        assertEquals(MainTab.TASKS, viewModel.selectedTab.value)
+    }
+
+    @Test
+    fun `a page outside the tabs is ignored`() {
+        viewModel.onPageSettled(MainTab.entries.size)
+
+        assertEquals(MainTab.TASKS, viewModel.selectedTab.value)
+    }
+
+    @Test
+    fun `swiping is off only while a Profile sub-screen is shown`() {
+        assertFalse(isTabSwipeEnabled(MainTab.PROFILE, profileSubScreenOpen = true))
+        assertTrue(isTabSwipeEnabled(MainTab.PROFILE, profileSubScreenOpen = false))
+        assertTrue(isTabSwipeEnabled(MainTab.TASKS, profileSubScreenOpen = true))
+        assertTrue(isTabSwipeEnabled(MainTab.MAP, profileSubScreenOpen = false))
+    }
+
+    @Test
+    fun `a task sent from the pause screen is focused once`() {
+        viewModel.focusTask(7L)
+        assertEquals(7L, viewModel.taskToFocus.value)
+
+        viewModel.onTaskFocused()
+
+        assertEquals(null, viewModel.taskToFocus.value)
     }
 }

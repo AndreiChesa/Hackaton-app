@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -37,12 +36,15 @@ import com.example.wellness_phone.detection.RiskGrid
 import com.example.wellness_phone.detection.topRiskyWindows
 import com.example.wellness_phone.monitor.MonitorStarter
 import com.example.wellness_phone.monitor.hasUsageAccess
+import com.example.wellness_phone.ui.home.rememberRiskGridInputs
+import com.example.wellness_phone.ui.navigation.ReselectEffect
 import com.example.wellness_phone.ui.onboarding.PermissionKind
 import com.example.wellness_phone.ui.onboarding.grantedPermissions
 import com.example.wellness_phone.ui.onboarding.openSettingsScreen
 import com.example.wellness_phone.ui.review.WeeklyReviewScreen
 import com.example.wellness_phone.ui.screens.PreferencesScreen
 import com.example.wellness_phone.winddown.SystemGrayscale
+import com.example.wellness_phone.winddown.stillOnFixIntent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
@@ -56,16 +58,27 @@ private const val TAG = "Profile"
 // Writes run in the app scope, like the pause screen's, so they finish even if the tab is left right after a tap.
 // isActive: the tab shell keeps hidden tabs composed, so Back is only taken while Profile is the shown tab.
 // reselects: bumped when the shown Profile tab is tapped again; it closes any sub-screen and scrolls to the top.
+// onSubScreenChanged: the tab shell turns swiping off while a sub-screen is open, so unsaved edits are not left behind.
 @Composable
-fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true, reselects: Int = 0) {
+fun ProfileRoute(
+    modifier: Modifier = Modifier,
+    isActive: Boolean = true,
+    reselects: Int = 0,
+    onSubScreenChanged: (Boolean) -> Unit = {},
+) {
     var page by rememberSaveable { mutableStateOf<ProfilePage?>(null) }
+    val subScreenOpen = page != null
+    LaunchedEffect(subScreenOpen) { onSubScreenChanged(subScreenOpen) }
     // Hoisted above the sub-screens, with everything Profile loads, so closing one returns to the same place.
     val scrollState = rememberScrollState()
     val state = rememberProfileState()
-    ReselectEffect(reselects, scrollState) { page = null }
+    ReselectEffect(reselects) {
+        page = null
+        scrollState.animateScrollTo(0)
+    }
     val openPage = page
     if (openPage != null) {
-        ProfilePageContent(openPage, state?.windDownTime, isActive, modifier) { page = null }
+        ProfilePageContent(openPage, state, isActive, modifier) { page = null }
         return
     }
     if (state == null) {
@@ -76,19 +89,7 @@ fun ProfileRoute(modifier: Modifier = Modifier, isActive: Boolean = true, resele
 }
 
 @Composable
-private fun ReselectEffect(reselects: Int, scrollState: ScrollState, closePage: () -> Unit) {
-    // Saved, so a rotation (which keeps the count) is not mistaken for a new tap.
-    var handled by rememberSaveable { mutableIntStateOf(reselects) }
-    LaunchedEffect(reselects) {
-        if (reselects == handled) return@LaunchedEffect
-        handled = reselects
-        closePage()
-        scrollState.animateScrollTo(0)
-    }
-}
-
-@Composable
-private fun ProfilePageContent(page: ProfilePage, windDown: LocalTime?, isActive: Boolean, modifier: Modifier, close: () -> Unit) {
+private fun ProfilePageContent(page: ProfilePage, state: ProfileState?, isActive: Boolean, modifier: Modifier, close: () -> Unit) {
     val container = LocalContext.current.appContainer
     val context = LocalContext.current
     // The interests editor and the weekly review ask about unsaved changes first, so they handle Back themselves.
@@ -97,8 +98,14 @@ private fun ProfilePageContent(page: ProfilePage, windDown: LocalTime?, isActive
         ProfilePage.INTERESTS -> PreferencesScreen(onClose = close, backEnabled = isActive, modifier = modifier)
         ProfilePage.WEEKLY_REVIEW -> Box(modifier) { WeeklyReviewScreen(onDone = close, isActive = isActive) }
         ProfilePage.CHOSEN_APPS -> ChosenAppsScreen(onBack = close, modifier = modifier)
-        ProfilePage.BEDTIME -> windDown?.let {
-            BedtimeScreen(it, onPick = { time -> saveWindDown(container, context, time) }, onBack = close, modifier = modifier)
+        ProfilePage.BEDTIME -> state?.let {
+            BedtimeScreen(it.windDownTime, onPick = { time -> saveWindDown(container, context, time) }, onBack = close, modifier = modifier)
+        }
+        ProfilePage.PERMISSIONS -> state?.let {
+            PermissionsScreen(it.grantedPermissions, rememberProfileActions(it) {}.onOpenPermission, onBack = close, modifier = modifier)
+        }
+        ProfilePage.ABOUT -> state?.let {
+            AboutScreen(it.versionName, rememberProfileActions(it) {}.onDeleteAll, onBack = close, modifier = modifier)
         }
     }
 }
@@ -115,11 +122,13 @@ private fun rememberProfileState(): ProfileState? {
     val settings by settingsFlow.collectAsState(initial = null)
     val apps by appsFlow.collectAsState(initial = null)
     val checkInDone by checkInDoneFlow.collectAsState(initial = false)
-    val grid by produceState<RiskGrid?>(null, apps) { value = readGridOrEmpty(container) }
+    val grid by produceState<RiskGrid?>(null, rememberRiskGridInputs()) { value = readGridOrEmpty(container) }
     val windDown by produceState<LocalTime?>(null, settings?.windDownTime) { value = container.nudgeSettings.current().windDown }
     val resumes = rememberResumeCount()
     val granted = remember(resumes) { grantedPermissions(context) }
     val canWriteSecure = remember(resumes) { SystemGrayscale(context).canWrite() }
+    LaunchedEffect(resumes) { container.appScope.launch { checkWindDownIfMonitoring(container, context) } }
+    val stillOn by container.windDown.stillOn.collectAsState()
     val windows = remember(grid) { grid?.let(::topRiskyWindows).orEmpty() }
     return ProfileState(
         settings = settings ?: return null,
@@ -129,7 +138,8 @@ private fun rememberProfileState(): ProfileState? {
         weeklyCheckInDone = checkInDone,
         chosenApps = apps?.map { it.label } ?: return null,
         grantedPermissions = granted,
-        canGrayScreen = canGrayScreen(PermissionKind.DO_NOT_DISTURB in granted, canWriteSecure),
+        windDownReach = windDownReach(PermissionKind.DO_NOT_DISTURB in granted, canWriteSecure),
+        stillOn = stillOn,
         versionName = BuildConfig.VERSION_NAME,
     )
 }
@@ -165,6 +175,7 @@ private fun rememberProfileActions(state: ProfileState, open: (ProfilePage) -> U
         onOpenPermission = { kind ->
             openSettingsScreen(context, profileSettingsIntent(context, kind, kind in state.grantedPermissions))
         },
+        onFixStillOn = { openSettingsScreen(context, stillOnFixIntent(it)) },
         onDeleteAll = { deleteEverythingAndRestart(context.applicationContext) },
     )
 }
@@ -193,6 +204,11 @@ private suspend fun updateWindDownIfMonitoring(container: AppContainer, context:
     if (hasUsageAccess(context)) container.windDown.update()
 }
 
+// Back in the app, often from the settings screen where a permission changed: the rules are switched again at once.
+private suspend fun checkWindDownIfMonitoring(container: AppContainer, context: Context) {
+    if (hasUsageAccess(context)) container.windDown.checkNow()
+}
+
 // The monitor stops first and the screen is put back before the preferences holding the saved grayscale are cleared.
 private fun deleteEverythingAndRestart(context: Context) {
     val container = context.appContainer
@@ -200,6 +216,7 @@ private fun deleteEverythingAndRestart(context: Context) {
         MonitorStarter.stop(context)
         container.windDown.restore()
         deleteAllData(container.database, appPreferenceFiles(context), container.settingsRepository)
+        clearMapTileCache(context)
         withContext(Dispatchers.Main) { restartApp(context) }
     }
 }

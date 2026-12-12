@@ -2,6 +2,7 @@ package com.example.wellness_phone.ui.profile
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -50,31 +51,33 @@ fun SettingsEntity.withFeature(feature: Feature, on: Boolean): SettingsEntity = 
 }
 
 // Profile shows the switches grouped by the feature they belong to, so each group gets its own list.
+// Each description is one short line.
 @Composable
 fun FeatureSwitches(
     settings: SettingsEntity,
     features: List<Feature>,
     onSwitch: (Feature, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    description: (Feature) -> Int = { it.description },
 ) {
     Column(modifier) {
         features.forEach { feature ->
-            FeatureSwitchRow(feature, settings.isOn(feature)) { on -> onSwitch(feature, on) }
+            FeatureSwitchRow(feature, description(feature), settings.isOn(feature)) { on -> onSwitch(feature, on) }
         }
     }
 }
 
 @Composable
-private fun FeatureSwitchRow(feature: Feature, on: Boolean, onChange: (Boolean) -> Unit) {
+private fun FeatureSwitchRow(feature: Feature, @StringRes description: Int, on: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
         headlineContent = { Text(stringResource(feature.title)) },
-        supportingContent = { Text(stringResource(feature.description)) },
+        supportingContent = { Text(stringResource(description)) },
         // The check in the thumb marks "on" without relying on the track colour.
         trailingContent = {
             Switch(checked = on, onCheckedChange = null, thumbContent = if (on) { { SwitchCheck() } } else null)
         },
         colors = profileRowColors(),
-        modifier = Modifier.toggleable(value = on, role = Role.Switch, onValueChange = onChange),
+        modifier = Modifier.padding(horizontal = ROW_OUTSET).toggleable(value = on, role = Role.Switch, onValueChange = onChange),
     )
 }
 

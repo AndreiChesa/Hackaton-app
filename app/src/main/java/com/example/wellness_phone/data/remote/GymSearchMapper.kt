@@ -30,7 +30,7 @@ internal fun SearchResultDto.toGymQuest(): Quest? {
         address = formatGymAddress(address),
         latitude = lat,
         longitude = lon,
-        category = PlaceCategory.SPORT,
+        category = PlaceCategory.GYM,
     )
 }
 

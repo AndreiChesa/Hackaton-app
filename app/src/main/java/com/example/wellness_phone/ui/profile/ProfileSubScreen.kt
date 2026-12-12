@@ -1,9 +1,11 @@
 package com.example.wellness_phone.ui.profile
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,11 +33,14 @@ fun ProfileSubScreen(
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    // Insets go through padding, which skips what a parent already padded, so the bar never leaves room twice.
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.safeDrawingPadding(),
         snackbarHost = snackbarHost,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0),
                 title = { Text(title, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

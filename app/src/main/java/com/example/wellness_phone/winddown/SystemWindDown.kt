@@ -32,8 +32,6 @@ import java.time.Instant
 private const val TAG = "WindDown"
 private const val DALTONIZER_ENABLED = "accessibility_display_daltonizer_enabled"
 private const val DALTONIZER_MODE = "accessibility_display_daltonizer"
-// The system default mode (deuteranomaly), used when the user never picked one.
-private const val DALTONIZER_DEFAULT_MODE = 12
 private const val WRITE_SECURE_SETTINGS = "android.permission.WRITE_SECURE_SETTINGS"
 
 /** System grayscale through color correction; needs WRITE_SECURE_SETTINGS, granted once over adb. */
@@ -43,22 +41,23 @@ class SystemGrayscale(private val context: Context) : GrayscaleSetting {
     override fun canWrite() = context.checkSelfPermission(WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
     override fun read() = GrayscaleValues(
-        enabled = Settings.Secure.getInt(resolver, DALTONIZER_ENABLED, 0),
-        mode = Settings.Secure.getInt(resolver, DALTONIZER_MODE, DALTONIZER_DEFAULT_MODE),
+        enabled = Settings.Secure.getString(resolver, DALTONIZER_ENABLED)?.toIntOrNull(),
+        mode = Settings.Secure.getString(resolver, DALTONIZER_MODE)?.toIntOrNull(),
     )
 
-    override fun write(values: GrayscaleValues) {
-        try {
-            Settings.Secure.putInt(resolver, DALTONIZER_MODE, values.mode)
-            Settings.Secure.putInt(resolver, DALTONIZER_ENABLED, values.enabled)
-        } catch (e: SecurityException) {
-            Log.w(TAG, "Grayscale not written", e)
-        }
+    // A null value goes back as null, so a setting the user never had is not created.
+    override fun write(values: GrayscaleValues): Boolean = try {
+        Settings.Secure.putString(resolver, DALTONIZER_MODE, values.mode?.toString()) &&
+            Settings.Secure.putString(resolver, DALTONIZER_ENABLED, values.enabled?.toString())
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Grayscale not written", e)
+        false
     }
 }
 
 private const val WIND_DOWN_RULE_KEY = "wind_down_rule_id"
 private const val RISKY_RULE_KEY = "risky_rule_id"
+private const val ACTIVE_RULE_KEY = "active_rule_state"
 
 /**
  * Two app-owned Do Not Disturb rules, both with the grayscale device effect: the evening one silences
@@ -69,24 +68,19 @@ class SystemDndRules(private val context: Context, private val prefs: SharedPref
 
     override fun hasAccess() = manager.isNotificationPolicyAccessGranted
 
-    override fun activate(state: DisplayState): AppliedEffects {
-        if (!hasAccess()) return AppliedEffects.NOTHING
-        return try {
-            setRule(WIND_DOWN_RULE_KEY, on = state == DisplayState.WIND_DOWN) { windDownRule() }
-            setRule(RISKY_RULE_KEY, on = state == DisplayState.RISKY_HOUR) { riskyHourRule() }
-            ruleEffects(state)
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Do Not Disturb rule not applied", e)
-            AppliedEffects.NOTHING
-        }
+    // Tried even without access: switching off must never be skipped, and the system says no by throwing.
+    override fun activate(state: DisplayState): DisplayState = try {
+        setRule(WIND_DOWN_RULE_KEY, on = state == DisplayState.WIND_DOWN) { windDownRule() }
+        setRule(RISKY_RULE_KEY, on = state == DisplayState.RISKY_HOUR) { riskyHourRule() }
+        prefs.edit { putString(ACTIVE_RULE_KEY, state.name) }
+        state
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Do Not Disturb rule not switched", e)
+        activeState()
     }
 
-    // Both rules carry the grayscale device effect; only the evening one quiets notifications.
-    private fun ruleEffects(state: DisplayState) = when (state) {
-        DisplayState.NONE -> AppliedEffects.NOTHING
-        DisplayState.WIND_DOWN -> AppliedEffects(gray = true, quiet = true)
-        DisplayState.RISKY_HOUR -> AppliedEffects(gray = true, quiet = false)
-    }
+    private fun activeState(): DisplayState =
+        prefs.getString(ACTIVE_RULE_KEY, null)?.let(DisplayState::valueOf) ?: DisplayState.NONE
 
     private fun setRule(key: String, on: Boolean, build: () -> AutomaticZenRule) {
         val savedId = prefs.getString(key, null)?.takeIf { manager.getAutomaticZenRule(it) != null }
@@ -122,6 +116,7 @@ class SystemDndRules(private val context: Context, private val prefs: SharedPref
 private const val KEY_NIGHT_ENDED = "night_ended_for"
 private const val KEY_WINDOW_ENDED = "window_ended_at"
 private const val KEY_FORCED = "forced_on"
+private const val KEY_SAVED = "saved_grayscale"
 private const val KEY_SAVED_ENABLED = "saved_grayscale_enabled"
 private const val KEY_SAVED_MODE = "saved_grayscale_mode"
 
@@ -141,23 +136,26 @@ class PrefsWindDownMemory(private val prefs: SharedPreferences) : WindDownMemory
         }
 
     override var savedGrayscale: GrayscaleValues?
+        // Older versions saved both values without the marker.
         get() {
-            if (!prefs.contains(KEY_SAVED_ENABLED)) return null
-            return GrayscaleValues(prefs.getInt(KEY_SAVED_ENABLED, 0), prefs.getInt(KEY_SAVED_MODE, 0))
+            if (!prefs.contains(KEY_SAVED) && !prefs.contains(KEY_SAVED_ENABLED)) return null
+            return GrayscaleValues(prefs.intOrNull(KEY_SAVED_ENABLED), prefs.intOrNull(KEY_SAVED_MODE))
         }
         // Written synchronously: the user's values must be on disk before the system setting changes.
         set(value) {
             prefs.edit(commit = true) {
-                if (value == null) {
-                    remove(KEY_SAVED_ENABLED)
-                    remove(KEY_SAVED_MODE)
-                } else {
-                    putInt(KEY_SAVED_ENABLED, value.enabled)
-                    putInt(KEY_SAVED_MODE, value.mode)
-                }
+                remove(KEY_SAVED)
+                remove(KEY_SAVED_ENABLED)
+                remove(KEY_SAVED_MODE)
+                if (value == null) return@edit
+                putBoolean(KEY_SAVED, true)
+                value.enabled?.let { putInt(KEY_SAVED_ENABLED, it) }
+                value.mode?.let { putInt(KEY_SAVED_MODE, it) }
             }
         }
 }
+
+private fun SharedPreferences.intOrNull(key: String): Int? = if (contains(key)) getInt(key, 0) else null
 
 private fun SharedPreferences.instantOrNull(key: String): Instant? =
     if (contains(key)) Instant.ofEpochMilli(getLong(key, 0)) else null
@@ -165,13 +163,18 @@ private fun SharedPreferences.instantOrNull(key: String): Instant? =
 private fun SharedPreferences.Editor.putInstant(key: String, value: Instant?): SharedPreferences.Editor =
     if (value == null) remove(key) else putLong(key, value.toEpochMilli())
 
-private const val CHANNEL_ID = "wind_down"
+private const val CHANNEL_ID = "wind_down_status"
+private const val OLD_CHANNEL_ID = "wind_down"
 
-/** Ongoing, silent status while the screen is gray. Not an alert, so it is outside the 3-a-day budget. */
+/**
+ * Ongoing status while the screen is gray or the evening is quiet. Not an alert, so it is outside the 3-a-day budget.
+ * Its channel has default importance without sound or vibration, so it sits with the alerting notifications,
+ * shown open with its button, instead of folded into the silent ones.
+ */
 class WindDownNotifier(private val context: Context) : WindDownNotice {
-    override fun show(facts: NoticeFacts?) {
+    override fun show(content: NoticeContent?) {
         val notifications = NotificationManagerCompat.from(context)
-        val text = facts?.let { windDownNoticeText(context.resources, it) }
+        val text = content?.let { windDownNoticeText(context.resources, it) }
         if (text == null) {
             notifications.cancel(NotificationIds.WIND_DOWN)
             return
@@ -185,27 +188,43 @@ class WindDownNotifier(private val context: Context) : WindDownNotice {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.body))
             .setContentIntent(AppLaunch.pendingIntent(context, AppLaunch.REQUEST_OPEN))
             .setOngoing(true)
-            .setSilent(true)
-            .addAction(0, text.action, endNow())
+            .setOnlyAlertOnce(true)
+            .addAction(0, text.action, actionFor(content))
             .build()
         notifications.notify(NotificationIds.WIND_DOWN, notification)
+    }
+
+    private fun actionFor(content: NoticeContent): PendingIntent = when (content) {
+        is NoticeFacts -> endNow()
+        is StillOn -> openFix(content)
     }
 
     private fun endNow() = PendingIntent.getBroadcast(
         context, 0, Intent(context, WindDownEndReceiver::class.java), PendingIntent.FLAG_IMMUTABLE,
     )
 
+    private fun openFix(stillOn: StillOn) = PendingIntent.getActivity(
+        context, 0, stillOnFixIntent(stillOn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    // The old low-importance channel is removed: a channel's importance cannot change once it exists.
     private fun createChannel() {
         val channel = NotificationChannel(
-            CHANNEL_ID, context.getString(R.string.wind_down_channel_name), NotificationManager.IMPORTANCE_LOW,
+            CHANNEL_ID, context.getString(R.string.wind_down_channel_name), NotificationManager.IMPORTANCE_DEFAULT,
         )
         channel.description = context.getString(R.string.wind_down_channel_description)
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        channel.setSound(null, null)
+        channel.enableVibration(false)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.deleteNotificationChannel(OLD_CHANNEL_ID)
+        manager.createNotificationChannel(channel)
     }
 }
 
+// The notice goes at once, so one tap ends it; the controller posts it again only if something is still on.
 class WindDownEndReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        NotificationManagerCompat.from(context).cancel(NotificationIds.WIND_DOWN)
         val pending = goAsync()
         val container = context.appContainer
         container.appScope.launch {

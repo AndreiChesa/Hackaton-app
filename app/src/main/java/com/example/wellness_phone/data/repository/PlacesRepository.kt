@@ -20,6 +20,22 @@ import java.time.Duration
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
+/** The Azure Maps POI query for one kind of place. */
+data class AzurePoiQuery(val query: String, val categoryIds: List<Int>)
+
+/**
+ * The kinds of place the Map searches for (#38). The ids are Azure Maps POI category ids, checked against the live
+ * category tree on 12 Dec 2026. Azure has no board-game café or climbing-gym category, so those fall under cafés and gyms.
+ */
+val SearchablePlaceCategories: Map<PlaceCategory, AzurePoiQuery> = mapOf(
+    PlaceCategory.GYM to AzurePoiQuery("gym", listOf(7320002, 7320004, 7320005)), // Fitness Club & Center, Sports Center, Thematic Sport Center
+    PlaceCategory.PARK to AzurePoiQuery("park", listOf(9362008)), // Park
+    PlaceCategory.LIBRARY to AzurePoiQuery("library", listOf(9913)), // Library
+    PlaceCategory.CAFE to AzurePoiQuery("cafe", listOf(9376002, 9376006)), // Café, Coffee Shop
+    PlaceCategory.MUSEUM to AzurePoiQuery("museum", listOf(7317)), // Museum
+    PlaceCategory.CINEMA to AzurePoiQuery("cinema", listOf(7342)), // Movie Theater
+)
+
 /** Search parameters for places around the map centre (#38). */
 object PlaceSearch {
     // Two decimals is about 1.1 km north-south and 0.8 km east-west in Cluj: the most precise point Azure ever gets (#1).
@@ -75,13 +91,14 @@ class PlacesRepository(
         settingsRepository.observeInterests().first().filter { it.enabled }.map { it.name }
 
     private suspend fun placesIn(area: GeoPoint, category: PlaceCategory): List<Quest> {
+        val azureQuery = SearchablePlaceCategories[category] ?: return emptyList()
         val key = cacheKey(area, category)
         val cached = cache.get(key)
         if (cached != null && isFresh(cached)) {
             decodeOrNull<List<SearchResultDto>>(cached.body)?.let { return it.toPlaces(category) }
         }
         return searchClient
-            .searchPoiCategory(category.searchQuery, category.azureCategoryIds, area, PlaceSearch.RADIUS_METERS, PlaceSearch.LIMIT_PER_CATEGORY)
+            .searchPoiCategory(azureQuery.query, azureQuery.categoryIds, area, PlaceSearch.RADIUS_METERS, PlaceSearch.LIMIT_PER_CATEGORY)
             .fold(
                 onSuccess = { results ->
                     cache.put(key, json.encodeToString(results))

@@ -15,7 +15,6 @@ object ClujGymsFallback {
             address = "Aleea Detunata 1, Cluj-Napoca",
             latitude = 46.7671,
             longitude = 23.6252,
-            category = PlaceCategory.SPORT,
         ),
         Quest(
             id = "5Qg-7xv0-pV-6oEoXqPOaw",
@@ -23,7 +22,6 @@ object ClujGymsFallback {
             address = "Calea Dorobanților 105, Cluj-Napoca",
             latitude = 46.776506,
             longitude = 23.612094,
-            category = PlaceCategory.SPORT,
         ),
         Quest(
             id = "oyieBVX0P0DCxibWDLJt4Q",
@@ -31,7 +29,6 @@ object ClujGymsFallback {
             address = "Strada Aurel Vlaicu 25, Cluj-Napoca",
             latitude = 46.780767,
             longitude = 23.625387,
-            category = PlaceCategory.SPORT,
         ),
         Quest(
             id = "NlMwb9MW7jImexwked6IdA",
@@ -39,7 +36,6 @@ object ClujGymsFallback {
             address = "Calea Turzii 178, Cluj-Napoca",
             latitude = 46.745412,
             longitude = 23.591164,
-            category = PlaceCategory.SPORT,
         ),
-    )
+    ).map { it.copy(category = PlaceCategory.GYM) }
 }

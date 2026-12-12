@@ -31,4 +31,7 @@ interface StreakDao {
 
     @Query("DELETE FROM weekly_checkins WHERE week_start = :weekStart")
     suspend fun deleteCheckIn(weekStart: String)
+
+    @Query("DELETE FROM weekly_checkins WHERE answered_at_millis > :afterMillis")
+    suspend fun deleteCheckInsAnsweredAfter(afterMillis: Long)
 }

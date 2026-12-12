@@ -46,6 +46,7 @@ import com.example.wellness_phone.ui.components.PreferenceChip
 import com.example.wellness_phone.ui.components.StatusRow
 import com.example.wellness_phone.ui.profile.ProfileSubScreen
 import com.example.wellness_phone.ui.theme.ExtendedTheme
+import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 import com.example.wellness_phone.viewmodel.PreferencesUiState
 import com.example.wellness_phone.viewmodel.PreferencesViewModel
@@ -63,6 +64,14 @@ fun PreferencesScreen(
     var askingToLeave by rememberSaveable { mutableStateOf(false) }
     var closeAfterSave by rememberSaveable { mutableStateOf(false) }
     val requestClose = { if (state.hasUnsavedChanges) askingToLeave = true else onClose() }
+
+    // A successful save returns to Profile, so the new interests are seen in use straight away.
+    LaunchedEffect(state.showSavedConfirmation) {
+        if (state.showSavedConfirmation) {
+            viewModel.onSavedConfirmationHandled()
+            onClose()
+        }
+    }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -136,18 +145,18 @@ private fun PreferencesContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(horizontal = Spacing.screen, vertical = Spacing.s),
     ) {
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
             PreferencesHeader()
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
                 state.items.forEach { item ->
                     PreferenceChip(
@@ -159,7 +168,7 @@ private fun PreferencesContent(
                 }
                 AddPreferenceChip(enabled = state.canEdit, onClick = actions.onAdd)
             }
-            ActiveCountLabel(state)
+            EmptyNote(state)
         }
         SaveButton(state, actions.onSave)
         SaveStatus(state)
@@ -172,7 +181,7 @@ private fun PreferencesHeader() {
     Text(
         stringResource(R.string.prefs_profile_subtitle),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.typography.bodyMedium,
     )
 }
 
@@ -183,8 +192,7 @@ private fun SaveButton(state: PreferencesUiState, onSave: () -> Unit) {
         enabled = state.canSave,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp)
-            .heightIn(min = 54.dp),
+            .padding(top = Spacing.m),
     ) {
         if (state.isSaving) {
             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
@@ -194,14 +202,14 @@ private fun SaveButton(state: PreferencesUiState, onSave: () -> Unit) {
     }
 }
 
+// The chips show which interests are on, so only an empty or all-off list gets a line.
 @Composable
-private fun ActiveCountLabel(state: PreferencesUiState) {
+private fun EmptyNote(state: PreferencesUiState) {
     val label = when {
-        state.isLoading -> ""
+        state.isLoading -> return
         state.items.isEmpty() -> stringResource(R.string.prefs_empty_list)
         state.enabledCount == 0 -> stringResource(R.string.prefs_none_active)
-        state.enabledCount == 1 -> stringResource(R.string.prefs_one_active)
-        else -> stringResource(R.string.prefs_many_active, state.enabledCount)
+        else -> return
     }
     Text(text = label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 }
@@ -225,7 +233,7 @@ private fun SaveStatus(state: PreferencesUiState) {
             state.hasUnsavedChanges && !state.isLoading -> Text(
                 stringResource(R.string.prefs_unsaved_changes),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }

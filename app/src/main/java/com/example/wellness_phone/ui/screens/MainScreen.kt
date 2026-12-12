@@ -14,13 +14,18 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalContext
@@ -40,15 +45,17 @@ import com.example.wellness_phone.ui.review.WithWeeklyReview
 import com.example.wellness_phone.ui.streak.StreakRoute
 import com.example.wellness_phone.viewmodel.MainTab
 import com.example.wellness_phone.viewmodel.MainViewModel
+import com.example.wellness_phone.viewmodel.MapMessage
 import com.example.wellness_phone.viewmodel.MapViewModel
 import com.example.wellness_phone.viewmodel.TasksViewModel
+import com.example.wellness_phone.viewmodel.isTabSwipeEnabled
 
 private const val TAB_SLIDE_MS = 350
 
 /**
  * Main screen with 3 tabs (Tasks, Map, Profile) in a horizontal pager.
- * All tabs stay composed so the map camera does not reload when switching tabs;
- * swipe is disabled so horizontal gestures belong to map pan/zoom.
+ * All tabs stay composed so the map camera does not reload when switching tabs.
+ * A swipe moves between tabs; a drag on the map itself pans the map (see QuestMap).
  */
 @Composable
 fun MainScreen(
@@ -61,12 +68,25 @@ fun MainScreen(
     val tasksState by tasksViewModel.uiState.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = selectedTab.ordinal) { MainTab.entries.size }
     val snackbarHostState = remember { SnackbarHostState() }
+    var profileSubScreenOpen by remember { mutableStateOf(false) }
 
+    var tapSlidesRunning by remember { mutableIntStateOf(0) }
     LaunchedEffect(selectedTab) {
-        pagerState.animateScrollToPage(
-            page = selectedTab.ordinal,
-            animationSpec = tween(TAB_SLIDE_MS, easing = FastOutSlowInEasing),
-        )
+        tapSlidesRunning++
+        try {
+            pagerState.animateScrollToPage(
+                page = selectedTab.ordinal,
+                animationSpec = tween(TAB_SLIDE_MS, easing = FastOutSlowInEasing),
+            )
+        } finally {
+            tapSlidesRunning--
+        }
+    }
+    // Only a swipe changes the tab here: a slide cut short by a second tap must not select the page it stopped on.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (tapSlidesRunning == 0) mainViewModel.onPageSettled(page)
+        }
     }
 
     // A notice about the map itself waits until the Map tab is shown.
@@ -74,15 +94,19 @@ fun MainScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val settingsLabel = stringResource(R.string.map_msg_location_settings)
+    val undoLabel = stringResource(R.string.map_msg_undo)
     LaunchedEffect(shownMessage) {
         val message = shownMessage ?: return@LaunchedEffect
+        val deleted = message as? MapMessage.TaskDeleted
         val result = snackbarHostState.showSnackbar(
             message = message.text(resources),
-            actionLabel = settingsLabel.takeIf { message.opensSettings },
+            actionLabel = if (deleted != null) undoLabel else settingsLabel.takeIf { message.opensSettings },
             withDismissAction = message.opensSettings,
+            duration = message.snackbarDuration(),
         )
         mapViewModel.onMessageShown()
-        if (result == SnackbarResult.ActionPerformed) openSettingsScreen(context, appDetailsIntent(context))
+        if (result != SnackbarResult.ActionPerformed) return@LaunchedEffect
+        if (deleted != null) mapViewModel.restoreUserTask(deleted.taskId) else openSettingsScreen(context, appDetailsIntent(context))
     }
 
     BackHandler(enabled = mainViewModel.handlesBack) { mainViewModel.onBackPressed() }
@@ -95,7 +119,7 @@ fun MainScreen(
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
-            userScrollEnabled = false,
+            userScrollEnabled = isTabSwipeEnabled(selectedTab, profileSubScreenOpen),
             beyondViewportPageCount = MainTab.entries.size - 1,
             key = { MainTab.entries[it].name },
             modifier = Modifier
@@ -112,8 +136,10 @@ fun MainScreen(
                                 DuskHourHeader()
                                 UsualHoursLine(onOpen = { mainViewModel.onTabSelected(MainTab.PROFILE) })
                                 WeeklyCheckInPrompt(onOpen = openReview)
-                                StreakRoute()
                             },
+                            summary = { StreakRoute() },
+                            focusTaskId = mainViewModel.taskToFocus.collectAsStateWithLifecycle().value,
+                            onTaskFocused = mainViewModel::onTaskFocused,
                             suggestions = tasksState.suggestions,
                             onAddSuggestion = tasksViewModel::addSuggestion,
                             onAddTask = mapViewModel::addUserTask,
@@ -124,6 +150,7 @@ fun MainScreen(
                                 mapViewModel.focusOnTask(taskId)
                                 mainViewModel.onTaskOpened()
                             },
+                            reselects = mainViewModel.tasksReselects.collectAsStateWithLifecycle().value,
                         )
                     }
                     MainTab.MAP -> MapScreen(
@@ -134,11 +161,19 @@ fun MainScreen(
                         modifier = Modifier.safeDrawingPadding(),
                         isActive = selectedTab == MainTab.PROFILE,
                         reselects = mainViewModel.profileReselects.collectAsStateWithLifecycle().value,
+                        onSubScreenChanged = { profileSubScreenOpen = it },
                     )
                 }
             }
         }
     }
+}
+
+// Settings stays until dismissed; Undo stays long enough to reach.
+private fun MapMessage.snackbarDuration(): SnackbarDuration = when {
+    opensSettings -> SnackbarDuration.Indefinite
+    this is MapMessage.TaskDeleted -> SnackbarDuration.Long
+    else -> SnackbarDuration.Short
 }
 
 /** Prevents hidden pager pages from capturing initial hardware-keyboard focus. */

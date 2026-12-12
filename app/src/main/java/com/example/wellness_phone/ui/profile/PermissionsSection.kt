@@ -7,8 +7,11 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
@@ -29,6 +32,9 @@ import com.example.wellness_phone.ui.onboarding.appDetailsIntent
 import com.example.wellness_phone.ui.onboarding.appNotificationSettingsIntent
 import com.example.wellness_phone.ui.onboarding.settingsIntentFor
 import com.example.wellness_phone.ui.theme.ExtendedTheme
+import com.example.wellness_phone.ui.theme.Spacing
+
+private val INFO_ICON_SIZE = 18.dp
 
 private data class PermissionText(@param:StringRes val title: Int, @param:StringRes val powers: Int)
 
@@ -50,21 +56,29 @@ fun profileSettingsIntent(context: Context, kind: PermissionKind, granted: Boole
     else -> settingsIntentFor(context, kind) ?: appDetailsIntent(context)
 }
 
+// Opened from Profile: one row per permission, with its state and the place to change it.
 @Composable
-fun PermissionsSection(granted: Set<PermissionKind>, onOpen: (PermissionKind) -> Unit) {
-    ProfileSection(R.string.profile_permissions_title, why = R.string.profile_permissions_why) {
-        PERMISSION_TEXTS.forEach { (kind, text) ->
-            PermissionRow(text, kind in granted) { onOpen(kind) }
+fun PermissionsScreen(granted: Set<PermissionKind>, onOpen: (PermissionKind) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    ProfileSubScreen(stringResource(R.string.profile_permissions_title), onBack, modifier) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            PERMISSION_TEXTS.forEach { (kind, text) ->
+                PermissionRow(text, kind in granted) { onOpen(kind) }
+            }
         }
     }
 }
+
+/** How many of the permissions on [PermissionsScreen] are allowed, for its row in Profile. */
+fun allowedPermissionCount(granted: Set<PermissionKind>): Int = PERMISSION_TEXTS.keys.count { it in granted }
+
+val PERMISSION_COUNT = PERMISSION_TEXTS.size
 
 @Composable
 private fun PermissionRow(text: PermissionText, granted: Boolean, onOpen: () -> Unit) {
     ListItem(
         headlineContent = { Text(stringResource(text.title)) },
         supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(stringResource(text.powers))
                 PermissionState(granted)
             }
@@ -75,6 +89,7 @@ private fun PermissionRow(text: PermissionText, granted: Boolean, onOpen: () -> 
             }
         },
         colors = profileRowColors(),
+        modifier = Modifier.padding(horizontal = ROW_OUTSET),
     )
 }
 
@@ -85,19 +100,20 @@ private fun PermissionState(granted: Boolean) {
         icon = painterResource(if (granted) R.drawable.ic_check_circle else R.drawable.ic_circle_outline),
         text = stringResource(if (granted) R.string.onboarding_permission_granted else R.string.profile_permission_not_allowed),
         tint = if (granted) ExtendedTheme.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
     )
 }
 
-/** Shown under the wind-down switches when this phone cannot turn the screen gray; offers the one fix. */
+/** Shown under the wind-down switches when something does not work as switched on; offers the one fix. */
 @Composable
-fun GrayScreenNotice(onFix: () -> Unit) {
-    Column(Modifier.padding(horizontal = PROFILE_INSET), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.profile_gray_unavailable), style = MaterialTheme.typography.bodyMedium)
+fun FixNotice(text: String, fixLabel: String, onFix: () -> Unit) {
+    Column(Modifier.padding(horizontal = PROFILE_INSET)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(INFO_ICON_SIZE))
+            Text(text, style = MaterialTheme.typography.bodyMedium)
         }
-        TextButton(onClick = onFix, modifier = Modifier.padding(start = 20.dp)) {
-            Text(stringResource(R.string.profile_gray_fix))
+        TextButton(onClick = onFix, modifier = Modifier.padding(start = INFO_ICON_SIZE)) {
+            Text(fixLabel)
         }
     }
 }

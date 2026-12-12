@@ -17,7 +17,7 @@ class InterestPlaceCategoriesTest {
     @Test
     fun `each group from the issue maps to its places`() {
         assertEquals(setOf(PlaceCategory.CAFE), placeCategoriesFor(listOf("social")))
-        assertEquals(setOf(PlaceCategory.SPORT), placeCategoriesFor(listOf("sport")))
+        assertEquals(setOf(PlaceCategory.GYM), placeCategoriesFor(listOf("sport")))
         assertEquals(setOf(PlaceCategory.MUSEUM, PlaceCategory.CINEMA), placeCategoriesFor(listOf("culture")))
         assertEquals(setOf(PlaceCategory.PARK), placeCategoriesFor(listOf("outdoors")))
     }
@@ -25,19 +25,24 @@ class InterestPlaceCategoriesTest {
     @Test
     fun `keywords match the start of a word, in any case`() {
         assertEquals(setOf(PlaceCategory.CAFE), placeCategoriesFor(listOf("Board games")))
-        assertEquals(setOf(PlaceCategory.SPORT), placeCategoriesFor(listOf("YOGA")))
+        assertEquals(setOf(PlaceCategory.GYM), placeCategoriesFor(listOf("YOGA")))
         assertEquals(setOf(PlaceCategory.PARK), placeCategoriesFor(listOf("trail running")))
     }
 
     @Test
     fun `a keyword inside another word does not match`() {
         // "party" and "smart" both contain "art", but not at the start of a word.
-        assertEquals(PlaceCategory.entries.toSet(), placeCategoriesFor(listOf("party", "smart home")))
+        assertEquals(SearchablePlaceCategories.keys, placeCategoriesFor(listOf("party", "smart home")))
+    }
+
+    @Test
+    fun `every kind the map searches for has interest keywords, and only those`() {
+        assertEquals(SearchablePlaceCategories.keys, InterestKeywords.keys)
     }
 
     @Test
     fun `no interests or no match shows every category`() {
-        assertEquals(PlaceCategory.entries.toSet(), placeCategoriesFor(emptyList()))
-        assertEquals(PlaceCategory.entries.toSet(), placeCategoriesFor(listOf("guitar")))
+        assertEquals(SearchablePlaceCategories.keys, placeCategoriesFor(emptyList()))
+        assertEquals(SearchablePlaceCategories.keys, placeCategoriesFor(listOf("guitar")))
     }
 }

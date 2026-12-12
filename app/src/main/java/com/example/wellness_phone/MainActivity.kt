@@ -10,7 +10,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -88,8 +91,10 @@ class MainActivity : ComponentActivity() {
     // The same MainViewModel instance MainScreen gets from viewModel(), as both are scoped to this activity.
     private fun handleLaunch(intent: Intent) {
         AppLaunch.notificationToDismiss(intent)?.let { NotificationManagerCompat.from(this).cancel(it) }
+        val mainViewModel = ViewModelProvider(this)[MainViewModel::class.java]
+        AppLaunch.taskToFocus(intent)?.let(mainViewModel::focusTask)
         val tab = AppLaunch.tabFrom(intent) ?: return
-        ViewModelProvider(this)[MainViewModel::class.java].showTabFromIntent(tab)
+        mainViewModel.showTabFromIntent(tab)
     }
 }
 
@@ -111,18 +116,19 @@ private fun HomeScreen(status: MonitoringStatus, @StringRes demoBadge: Int?) {
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
             if (showNotice) {
-                Box(Modifier.statusBarsPadding()) {
-                    MonitoringOffNotice(
-                        onAllowAccess = {
-                            settingsIntentFor(context, PermissionKind.USAGE_ACCESS)?.let { openSettingsScreen(context, it) }
-                        },
-                        onDismiss = { noticeDismissed = true },
-                    )
-                }
+                MonitoringOffNotice(
+                    onAllowAccess = {
+                        settingsIntentFor(context, PermissionKind.USAGE_ACCESS)?.let { openSettingsScreen(context, it) }
+                    },
+                    onDismiss = { noticeDismissed = true },
+                    modifier = Modifier.statusBarsPadding(),
+                )
             }
             // The notice above already keeps clear of the status bar.
             demoBadge?.let { DemoDataBadge(it, if (showNotice) Modifier else Modifier.statusBarsPadding()) }
-            MainScreen()
+            // The lines above already leave room for the status bar, so the tabs below don't leave it a second time.
+            val statusBarTaken = showNotice || demoBadge != null
+            Box(if (statusBarTaken) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier) { MainScreen() }
         }
     }
 }

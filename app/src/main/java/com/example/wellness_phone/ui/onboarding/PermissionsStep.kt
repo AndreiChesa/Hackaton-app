@@ -2,6 +2,7 @@ package com.example.wellness_phone.ui.onboarding
 
 import android.Manifest
 import android.app.Activity
+import android.content.res.Resources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -10,9 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,9 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.wellness_phone.R
+import com.example.wellness_phone.ui.components.Hairline
 import com.example.wellness_phone.ui.theme.ExtendedTheme
+import com.example.wellness_phone.ui.theme.Spacing
 
-private val STATUS_SPACING = 8.dp
 private val STATUS_ICON_SIZE = 18.dp
 
 private data class PermissionText(@param:StringRes val title: Int, @param:StringRes val why: Int)
@@ -43,6 +43,13 @@ private val PERMISSION_TEXTS = mapOf(
     PermissionKind.LOCATION to PermissionText(R.string.permission_location_title, R.string.permission_location_why),
     PermissionKind.BATTERY to PermissionText(R.string.permission_battery_title, R.string.permission_battery_why),
 )
+
+/** "Choose Allow or Not now for: Location", so a disabled Continue says why; null once all are answered. */
+fun permissionsStillNeededText(resources: Resources, unanswered: List<PermissionKind>): String? {
+    if (unanswered.isEmpty()) return null
+    val names = unanswered.joinToString(", ") { resources.getString(PERMISSION_TEXTS.getValue(it).title) }
+    return resources.getString(R.string.onboarding_permissions_still_needed, names)
+}
 
 @Composable
 fun PermissionsStep(state: OnboardingUiState, viewModel: OnboardingViewModel) {
@@ -76,6 +83,7 @@ fun PermissionsStep(state: OnboardingUiState, viewModel: OnboardingViewModel) {
     }
     StepColumn(stringResource(R.string.onboarding_permissions_title), stringResource(R.string.onboarding_permissions_text)) {
         PermissionKind.entries.forEach { kind ->
+            Hairline()
             PermissionRow(
                 kind = kind,
                 state = state,
@@ -97,15 +105,14 @@ private fun PermissionRow(
 ) {
     val text = PERMISSION_TEXTS.getValue(kind)
     val granted = kind in state.grantedPermissions
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(ITEM_SPACING), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
-            Text(stringResource(text.title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(text.why), style = MaterialTheme.typography.bodyMedium)
-            PermissionStatus(granted)
-            if (!granted) PermissionButtons(kind in state.skippedPermissions, onAllow, onSkip)
-            if (!granted && kind in RESTRICTABLE_PERMISSIONS) {
-                RestrictedHelp(kind in state.restrictedHelpShown, onCannotEnable)
-            }
+    // A plain row under a hairline: name, one line of why, the state, and the actions only while it is needed.
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Text(stringResource(text.title), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(text.why), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PermissionStatus(granted)
+        if (!granted) PermissionButtons(kind in state.skippedPermissions, onAllow, onSkip)
+        if (!granted && kind in RESTRICTABLE_PERMISSIONS) {
+            RestrictedHelp(kind in state.restrictedHelpShown, onCannotEnable)
         }
     }
 }
@@ -116,18 +123,18 @@ private fun PermissionStatus(granted: Boolean) {
     val tone = if (granted) ExtendedTheme.colors.success else MaterialTheme.colorScheme.onSurfaceVariant
     val icon = if (granted) R.drawable.ic_check_circle else R.drawable.ic_circle_outline
     val label = if (granted) R.string.onboarding_permission_granted else R.string.onboarding_permission_not_granted
-    Row(horizontalArrangement = Arrangement.spacedBy(STATUS_SPACING), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), contentDescription = null, tint = tone, modifier = Modifier.size(STATUS_ICON_SIZE))
-        Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = tone)
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = tone)
     }
 }
 
 @Composable
 private fun PermissionButtons(skipped: Boolean, onAllow: () -> Unit, onSkip: () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING), itemVerticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), itemVerticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = onAllow) { Text(stringResource(R.string.onboarding_permission_allow)) }
         if (skipped) {
-            Text(stringResource(R.string.onboarding_permission_skipped), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.onboarding_permission_skipped), style = MaterialTheme.typography.bodyMedium)
         } else {
             TextButton(onClick = onSkip) { Text(stringResource(R.string.onboarding_not_now)) }
         }

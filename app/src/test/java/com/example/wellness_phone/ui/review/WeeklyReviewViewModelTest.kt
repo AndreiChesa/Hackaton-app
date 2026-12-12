@@ -156,6 +156,17 @@ class WeeklyReviewViewModelTest {
     }
 
     @Test
+    fun anEarlierAnswerFromLastWeekIsNotShownAsThisWeeksReview() = runBlocking {
+        saveCheckIn(thisMonday, plan = null)
+        val lastSunday = thisMonday.minusDays(1).atTime(20, 0).atZone(TEST_CLOCK.zone).toInstant().toEpochMilli()
+        reply = BackendResult.Cached(sampleResponse, fetchedAtMillis = lastSunday)
+
+        val vm = viewModel()
+
+        assertEquals(ReviewContent.Local(tasksDone = 4), vm.state.value.review)
+    }
+
+    @Test
     fun ownPlanIsClampedToTheContractLimit() = runBlocking {
         saveCheckIn(thisMonday, plan = null)
         val vm = viewModel()

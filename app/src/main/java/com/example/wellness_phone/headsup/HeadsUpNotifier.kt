@@ -44,6 +44,8 @@ object HeadsUpNotifier {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openTasks)
+            // Real time, not the demo clock: the shade shows "now", not an age measured from a moved clock.
+            .setWhen(context.appContainer.movableClock.realInstant().toEpochMilli())
             .setAutoCancel(true)
         tasks.take(MAX_TASK_ACTIONS).forEach { title -> builder.addAction(0, title, openTasks) }
         builder.addAction(0, context.getString(R.string.heads_up_not_now), notNow(context, windowStartMillis))

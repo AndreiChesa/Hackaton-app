@@ -25,6 +25,7 @@ private class FakeLogDao : NotificationLogDao {
         rows.count { it.kind == kind && it.atMillis >= fromMillis }
     override suspend fun windowStartsOfKind(kind: String, fromMillis: Long) =
         rows.filter { it.kind == kind && it.atMillis >= fromMillis }.mapNotNull { it.windowStartMillis }
+    override suspend fun deleteAfter(afterMillis: Long) { rows.removeAll { it.atMillis > afterMillis } }
 }
 
 class NotificationBudgetTest {

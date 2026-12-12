@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.CompletionVerification
+import com.example.wellness_phone.data.PINNED_PLACE_NAME
 import com.example.wellness_phone.data.TaskCompletionEntity
 import com.example.wellness_phone.data.TaskEntity
 import com.example.wellness_phone.data.TaskPlace
@@ -17,9 +18,11 @@ import com.example.wellness_phone.data.location.LocationProvider
 import com.example.wellness_phone.data.model.FallbackReason
 import com.example.wellness_phone.data.model.GeoPoint
 import com.example.wellness_phone.data.model.PlaceCategory
+import com.example.wellness_phone.data.model.placeCategoryOf
 import com.example.wellness_phone.data.model.Quest
 import com.example.wellness_phone.data.model.QuestCatalog
 import com.example.wellness_phone.data.repository.QuestRepository
+import com.example.wellness_phone.data.repository.SearchablePlaceCategories
 import com.example.wellness_phone.data.repository.roundToArea
 import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.util.DEFAULT_QUEST_RADIUS_METERS
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -92,6 +96,7 @@ class MapViewModel(
         observeTasksAndPins()
         observePlaceCategories()
         observeDemoMode()
+        clearCheckOnNewUsageDay()
         loadQuests()
     }
 
@@ -145,7 +150,7 @@ class MapViewModel(
     private fun observePlaceCategories() {
         viewModelScope.launch {
             combine(allPlaces(), hiddenCategories) { places, hidden ->
-                places.mapNotNull { it.category }.distinct().sorted() to hidden
+                places.map { it.category }.filter { it in SearchablePlaceCategories }.distinct().sorted() to hidden
             }.collect { (available, hidden) ->
                 _uiState.update { it.copy(placeCategories = available, hiddenCategories = hidden) }
             }
@@ -186,15 +191,24 @@ class MapViewModel(
             Quest(
                 id = "$USER_TASK_PIN_PREFIX${task.id}",
                 title = task.title,
-                address = place.name,
+                address = if (place.isPinned) "" else place.name,
                 latitude = place.latitude,
                 longitude = place.longitude,
                 isCompleted = task.id in completedTaskIds,
+                category = placeCategoryOf(task.title, isOwnTask = true),
             )
         }
         val taskTitles = taskPins.map { it.title.lowercase() }.toSet()
-        val remainingPlaces = places.filter { it.title.lowercase() !in taskTitles }
+        val remainingPlaces = places
+            .filter { it.title.lowercase() !in taskTitles }
+            .map { it.copy(category = placeCategoryOf(it.title, it.category)) }
         return taskPins + remainingPlaces
+    }
+
+    private fun clearCheckOnNewUsageDay() {
+        viewModelScope.launch {
+            usageDayTicks.drop(1).collect { _uiState.update { it.copy(sheetStatus = null) } }
+        }
     }
 
     private fun observeDemoMode() {
@@ -242,7 +256,8 @@ class MapViewModel(
 
     fun completeUserTaskManually(taskId: Long) {
         val task = _uiState.value.userTasks.firstOrNull { it.id == taskId } ?: return
-        if (task.isCompleted || !markingDoneIds.add(taskId)) return
+        // Tasks with a place must be completed on the Map tab within the geofence ("I'm here").
+        if (task.place != null || task.isCompleted || !markingDoneIds.add(taskId)) return
         viewModelScope.launch {
             try {
                 tasksRepository.completeTask(taskId, CompletionVerification.MANUAL)
@@ -254,8 +269,16 @@ class MapViewModel(
     }
 
     fun archiveUserTask(taskId: Long) {
+        val task = _uiState.value.userTasks.firstOrNull { it.id == taskId } ?: return
         viewModelScope.launch {
             tasksRepository.archiveTask(taskId)
+            _uiState.update { it.copy(message = MapMessage.TaskDeleted(taskId, task.title)) }
+        }
+    }
+
+    fun restoreUserTask(taskId: Long) {
+        viewModelScope.launch {
+            tasksRepository.restoreTask(taskId)
         }
     }
 
@@ -302,14 +325,14 @@ class MapViewModel(
 
     fun onQuestSelected(questId: String) {
         if (_uiState.value.quests.none { it.id == questId }) {
-            _uiState.update { it.copy(selectedQuestId = null, message = MapMessage.PlaceGone) }
+            _uiState.update { it.copy(selectedQuestId = null, sheetStatus = null, message = MapMessage.PlaceGone) }
             return
         }
-        _uiState.update { it.copy(selectedQuestId = questId) }
+        _uiState.update { it.copy(selectedQuestId = questId, sheetStatus = null) }
     }
 
     fun onQuestDismissed() {
-        _uiState.update { it.copy(selectedQuestId = null) }
+        _uiState.update { it.copy(selectedQuestId = null, sheetStatus = null) }
     }
 
     fun focusOnTask(taskId: Long) {
@@ -319,6 +342,7 @@ class MapViewModel(
         _uiState.update {
             it.copy(
                 selectedQuestId = "$USER_TASK_PIN_PREFIX${task.id}",
+                sheetStatus = null,
                 cameraFocus = CameraFocus(GeoPoint(place.latitude, place.longitude), focusToken),
             )
         }
@@ -334,6 +358,7 @@ class MapViewModel(
         _uiState.update {
             it.copy(
                 selectedQuestId = quest.id,
+                sheetStatus = null,
                 cameraFocus = CameraFocus(GeoPoint(quest.latitude, quest.longitude), focusToken),
             )
         }
@@ -355,11 +380,13 @@ class MapViewModel(
     fun onLocationPermissionResult(granted: Boolean, blocked: Boolean = false) {
         val deniedMessage = if (blocked) MapMessage.LocationBlocked else MapMessage.LocationDenied
         _uiState.update {
-            it.copy(
+            val updated = it.copy(
                 locationPermission = if (granted) LocationPermissionStatus.GRANTED else LocationPermissionStatus.DENIED,
                 userLocation = if (granted) it.userLocation else null,
-                message = if (granted) it.message else deniedMessage,
             )
+            // Allowed later (back from Settings): a "location is off" line in the sheet is no longer true.
+            if (granted) updated.copy(sheetStatus = updated.sheetStatus.takeUnless { it in PERMISSION_NOTICES })
+            else updated.withCheckOutcome(deniedMessage)
         }
         if (!granted) {
             cancelLocationWork()
@@ -390,19 +417,19 @@ class MapViewModel(
         }
         if (quest.isCompleted) return
         if (_uiState.value.locationPermission != LocationPermissionStatus.GRANTED) {
-            _uiState.update { it.copy(message = MapMessage.LocationNeeded) }
+            _uiState.update { it.withCheckOutcome(MapMessage.LocationNeeded) }
             return
         }
         if (locationRequestJob?.isActive == true) return
 
-        _uiState.update { it.copy(isCheckingLocation = true) }
+        _uiState.update { it.copy(isCheckingLocation = true, sheetStatus = null) }
         locationRequestJob = viewModelScope.launch {
             val result = locationProvider.getCurrentLocation()
             _uiState.update { it.copy(isCheckingLocation = false) }
             result.fold(
                 onSuccess = { fix -> handleImHereFix(questId, fix) },
                 onFailure = {
-                    _uiState.update { it.copy(message = MapMessage.LocationUnavailable) }
+                    _uiState.update { it.withCheckOutcome(MapMessage.LocationUnavailable) }
                 },
             )
         }
@@ -450,7 +477,7 @@ class MapViewModel(
     private fun handleImHereFix(questId: String, fix: LocationFix) {
         val error = validateFix(fix)
         if (error != null) {
-            _uiState.update { it.copy(message = error) }
+            _uiState.update { it.withCheckOutcome(error) }
             return
         }
 
@@ -465,9 +492,7 @@ class MapViewModel(
             )
         } else {
             _uiState.update {
-                it.copy(
-                    message = MapMessage.TooFar(distance, DEFAULT_QUEST_RADIUS_METERS.toInt()),
-                )
+                it.withCheckOutcome(MapMessage.TooFar(distance, DEFAULT_QUEST_RADIUS_METERS.toInt()))
             }
         }
     }
@@ -582,16 +607,19 @@ class MapViewModel(
                 _uiState.update { state ->
                     state.copy(
                         selectedQuestId = if (state.selectedQuestId == quest.id) "$USER_TASK_PIN_PREFIX$taskId" else state.selectedQuestId,
-                        message = successMessage(quest.title),
-                    )
+                    ).withCheckOutcome(successMessage(quest.title))
                 }
             } catch (_: Exception) {
-                _uiState.update { it.copy(message = MapMessage.CompletionNotSaved) }
+                _uiState.update { it.withCheckOutcome(MapMessage.CompletionNotSaved) }
             } finally {
                 completingIds -= quest.id
             }
         }
     }
+
+    // The place sheet is a window above the snackbar, so while it is open the outcome is shown inside it.
+    private fun MapUiState.withCheckOutcome(outcome: MapMessage): MapUiState =
+        if (selectedQuest != null) copy(sheetStatus = outcome) else copy(message = outcome)
 
     private fun placeOf(quest: Quest) = TaskPlace(
         name = quest.address.ifBlank { quest.title },
@@ -601,9 +629,9 @@ class MapViewModel(
 
     companion object {
         private const val DWELL_TICK_MS = 1_000L
+        private val PERMISSION_NOTICES = setOf(MapMessage.LocationDenied, MapMessage.LocationBlocked, MapMessage.LocationNeeded)
         private const val DEFAULT_PLACE_TASK_MINUTES = 45
         private const val MAX_TASK_DURATION_MINUTES = 240
-        private const val PINNED_PLACE_NAME = "Pinned on the map"
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

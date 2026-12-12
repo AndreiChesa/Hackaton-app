@@ -14,10 +14,16 @@ import com.example.wellness_phone.backend.SuggestionsResponse
 import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.TasksRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,10 +33,12 @@ data class TasksUiState(
 )
 
 /** Suggested activities on the Tasks tab (#12). The task list lives in [MapViewModel], the streak in `StreakRoute`. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class TasksViewModel(
     private val tasksRepository: TasksRepository,
     private val buildSuggestionsRequest: suspend () -> SuggestionsRequest?,
     private val fetchSuggestions: suspend (SuggestionsRequest) -> BackendResult<SuggestionsResponse>,
+    private val enabledInterests: Flow<List<String>> = flowOf(emptyList()),
 ) : ViewModel() {
 
     private val loadedSuggestions = MutableStateFlow<List<Suggestion>>(emptyList())
@@ -44,7 +52,11 @@ class TasksViewModel(
                 TasksUiState(suggestions.filterNot { it.title.trim().lowercase() in activeTitles })
             }.collect { _uiState.value = it }
         }
-        viewModelScope.launch { loadedSuggestions.value = loadSuggestions() }
+        viewModelScope.launch {
+            enabledInterests.distinctUntilChanged().collectLatest {
+                loadedSuggestions.value = loadSuggestions()
+            }
+        }
     }
 
     fun addSuggestion(suggestion: Suggestion) {
@@ -53,7 +65,7 @@ class TasksViewModel(
         loadedSuggestions.update { it - suggestion }
         viewModelScope.launch {
             try {
-                tasksRepository.addTask(suggestion.title, suggestion.durationMinutes, source = TaskSource.SUGGESTED)
+                tasksRepository.addUnlessListed(suggestion.title, suggestion.durationMinutes, TaskSource.SUGGESTED)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -88,6 +100,8 @@ class TasksViewModel(
                     tasksRepository = container.tasksRepository,
                     buildSuggestionsRequest = { container.backendRequests.suggestions(SUGGESTION_AVAILABLE_MINUTES) },
                     fetchSuggestions = container.backendClient::suggestions,
+                    enabledInterests = container.settingsRepository.observeInterests()
+                        .map { list -> list.filter { it.enabled }.map { it.name }.sorted() },
                 )
             }
         }

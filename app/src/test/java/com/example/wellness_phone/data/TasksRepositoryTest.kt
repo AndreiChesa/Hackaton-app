@@ -77,6 +77,19 @@ class TasksRepositoryTest {
     }
 
     @Test
+    fun aRestoredTaskComesBackWithItsPlace() = runBlocking {
+        val place = TaskPlace("Parc", 46.77, 23.59)
+        val taskId = repository.addTask("Plimbare", durationMinutes = 20, place = place)
+        repository.archiveTask(taskId)
+
+        repository.restoreTask(taskId)
+
+        val task = repository.observeActiveTasks().first().single()
+        assertEquals(taskId, task.id)
+        assertEquals(place, task.place)
+    }
+
+    @Test
     fun completionStoresVerificationAndClockTime() = runBlocking {
         val taskId = repository.addTask("Sală", durationMinutes = 60)
 
@@ -95,5 +108,24 @@ class TasksRepositoryTest {
 
         assertEquals(1, repository.observeCompletionsSince(TEST_NOW).first().size)
         assertEquals(0, repository.observeCompletionsSince(TEST_NOW.plusSeconds(1)).first().size)
+    }
+
+    @Test
+    fun addUnlessListedReusesATaskWithTheSameTitleInAnyCase() = runBlocking {
+        val walk = repository.addTask("Go for a walk", durationMinutes = 20)
+
+        val id = repository.addUnlessListed("  go for a WALK", durationMinutes = 10, source = TaskSource.SUGGESTED)
+
+        assertEquals(walk, id)
+        assertEquals(listOf("Go for a walk"), repository.observeActiveTasks().first().map { it.title })
+    }
+
+    @Test
+    fun addUnlessListedAddsANewTitle() = runBlocking {
+        repository.addTask("Go for a walk", durationMinutes = 20)
+
+        repository.addUnlessListed("Stretch", durationMinutes = 10, source = TaskSource.SUGGESTED)
+
+        assertEquals(listOf("Go for a walk", "Stretch"), repository.observeActiveTasks().first().map { it.title })
     }
 }

@@ -23,34 +23,41 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.detection.CLOCK_TIME_FORMAT
 import com.example.wellness_phone.detection.RiskyWindow
+import com.example.wellness_phone.ui.theme.Spacing
 import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 
 private val MIN_TOUCH_HEIGHT = 48.dp
-private val ICON_SIZE = 20.dp
+private val ICON_SIZE = 16.dp
 
-// The learned pattern in one line at the top of the home tab; a tap opens Profile, where the grid is.
+// The learned pattern in one quiet line at the top of the home tab; a tap opens Profile, where the grid is.
 @Composable
 fun UsualHoursLine(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val container = LocalContext.current.appContainer
-    val windows by produceState<List<RiskyWindow>?>(null) { value = container.learnedRiskyWindows.current() }
+    val windows by produceState<List<RiskyWindow>?>(null, rememberRiskGridInputs()) {
+        value = container.learnedRiskyWindows.current()
+    }
     val loaded = windows ?: return
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = MIN_TOUCH_HEIGHT)
             .clickable(role = Role.Button, onClick = onOpen),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             painterResource(R.drawable.ic_schedule),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(ICON_SIZE),
         )
-        Text(usualHoursText(usualHours(loaded)), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            usualHoursText(usualHours(loaded)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

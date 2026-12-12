@@ -1,15 +1,42 @@
 package com.example.wellness_phone.data.model
 
+import java.text.Normalizer
+import java.util.Locale
+
+/** What kind of place a pin is, so the map can draw a pictogram in it. Kept in memory only, never stored. */
+enum class PlaceCategory { HACKATHON, GYM, PARK, LIBRARY, CAFE, MUSEUM, CINEMA, OWN_PIN, GENERIC }
+
+// Whole words, checked in this order, so "Hackathon at the library" is the hackathon. English and Romanian, no diacritics.
+private val CategoryKeywords: List<Pair<PlaceCategory, Set<String>>> = listOf(
+    PlaceCategory.HACKATHON to setOf("hackathon", "hackaton"),
+    PlaceCategory.GYM to setOf("gym", "gyms", "fitness", "sala", "workout", "crossfit"),
+    PlaceCategory.PARK to setOf("park", "parks", "parc", "parcul", "garden", "gradina", "walk", "walking", "plimbare", "forest", "padure"),
+    PlaceCategory.LIBRARY to setOf("library", "biblioteca", "book", "books", "carte", "carti", "read", "reading", "lectura"),
+    PlaceCategory.CAFE to setOf("cafe", "coffee", "cafenea", "food", "restaurant", "bistro", "bakery", "brutarie", "brunch"),
+    PlaceCategory.MUSEUM to setOf("museum", "muzeu", "muzeul", "gallery", "galeria", "exhibition", "expozitie"),
+    PlaceCategory.CINEMA to setOf("cinema", "movie", "movies", "film", "filme"),
+)
+
+private val Word = Regex("""[\p{L}\p{N}]+""")
+private val CombiningMarks = Regex("""\p{Mn}+""")
+
 /**
- * Kinds of places the Map offers next to the user's own tasks (#38).
- * The ids are Azure Maps POI category ids, checked against the live category tree on 12 Dec 2026.
- * Azure has no board-game café or climbing-gym category, so those fall under cafés and sport.
+ * The place's source decides when it knows ([knownCategory], e.g. the gym search); otherwise words in its name do.
+ * Only whole words count, so "Sparkle" is not a park and "Salad" is not a gym.
+ * A task the user placed themselves that matches nothing gets the flag.
  */
-enum class PlaceCategory(val searchQuery: String, val azureCategoryIds: List<Int>) {
-    CAFE("cafe", listOf(9376002, 9376006)), // Café, Coffee Shop
-    PARK("park", listOf(9362008)), // Park
-    LIBRARY("library", listOf(9913)), // Library
-    MUSEUM("museum", listOf(7317)), // Museum
-    CINEMA("cinema", listOf(7342)), // Movie Theater
-    SPORT("gym", listOf(7320002, 7320004, 7320005)), // Fitness Club & Center, Sports Center, Thematic Sport Center
+fun placeCategoryOf(
+    name: String,
+    knownCategory: PlaceCategory = PlaceCategory.GENERIC,
+    isOwnTask: Boolean = false,
+): PlaceCategory {
+    if (knownCategory != PlaceCategory.GENERIC) return knownCategory
+    val words = Word.findAll(plainLowercase(name)).map { it.value }.toList()
+    val match = CategoryKeywords.firstOrNull { (_, keywords) ->
+        words.any { it in keywords }
+    }
+    return match?.first ?: if (isOwnTask) PlaceCategory.OWN_PIN else PlaceCategory.GENERIC
 }
+
+private fun plainLowercase(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(CombiningMarks, "").lowercase(Locale.ROOT)

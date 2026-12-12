@@ -20,14 +20,16 @@ import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.PlaceCategory
 
+/** The name of a kind of place the Map searches for; null for the kinds that only pick a pictogram. */
 @StringRes
-fun PlaceCategory.labelRes(): Int = when (this) {
-    PlaceCategory.CAFE -> R.string.place_category_cafe
+fun PlaceCategory.labelRes(): Int? = when (this) {
+    PlaceCategory.GYM -> R.string.place_category_gym
     PlaceCategory.PARK -> R.string.place_category_park
     PlaceCategory.LIBRARY -> R.string.place_category_library
+    PlaceCategory.CAFE -> R.string.place_category_cafe
     PlaceCategory.MUSEUM -> R.string.place_category_museum
     PlaceCategory.CINEMA -> R.string.place_category_cinema
-    PlaceCategory.SPORT -> R.string.place_category_sport
+    PlaceCategory.HACKATHON, PlaceCategory.OWN_PIN, PlaceCategory.GENERIC -> null
 }
 
 /** One chip per kind of place on the map; a shown kind is filled with a check, so the state survives gray. */
@@ -43,11 +45,12 @@ fun PlaceCategoryChips(
         modifier = modifier.horizontalScroll(rememberScrollState()),
     ) {
         categories.forEach { category ->
+            val labelRes = category.labelRes() ?: return@forEach
             val shown = category !in hidden
             FilterChip(
                 selected = shown,
                 onClick = { onToggle(category) },
-                label = { Text(stringResource(category.labelRes())) },
+                label = { Text(stringResource(labelRes)) },
                 leadingIcon = if (shown) {
                     { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else {

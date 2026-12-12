@@ -26,6 +26,10 @@ class FakeTaskDao : TaskDao {
         tasks.value = tasks.value.map { if (it.id == taskId) it.copy(archived = true) else it }
     }
 
+    override suspend fun unarchiveTask(taskId: Long) {
+        tasks.value = tasks.value.map { if (it.id == taskId) it.copy(archived = false) else it }
+    }
+
     override suspend fun updateTask(taskId: Long, title: String, durationMinutes: Int) {
         tasks.value = tasks.value.map {
             if (it.id == taskId) it.copy(title = title, durationMinutes = durationMinutes) else it
@@ -43,6 +47,10 @@ class FakeTaskDao : TaskDao {
 
     override suspend fun deleteCompletions(ids: List<Long>) {
         completions.value = completions.value.filterNot { it.id in ids }
+    }
+
+    override suspend fun deleteCompletionsAfter(afterMillis: Long) {
+        completions.value = completions.value.filterNot { it.completedAtMillis > afterMillis }
     }
 
     override suspend fun archiveTasks(ids: List<Long>) {

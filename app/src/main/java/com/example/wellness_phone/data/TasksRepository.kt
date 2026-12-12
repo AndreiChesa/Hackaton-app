@@ -1,6 +1,7 @@
 package com.example.wellness_phone.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.Instant
 
@@ -23,7 +24,15 @@ class TasksRepository(private val dao: TaskDao, private val clock: Clock) {
         ),
     )
 
+    // A suggestion the user already has as a task (same title, any case) gives that task's id instead of a copy.
+    suspend fun addUnlessListed(title: String, durationMinutes: Int, source: TaskSource): Long =
+        dao.observeActiveTasks().first().firstOrNull { it.title.trim().equals(title.trim(), ignoreCase = true) }?.id
+            ?: addTask(title, durationMinutes, source = source)
+
     suspend fun archiveTask(taskId: Long) = dao.archiveTask(taskId)
+
+    // Undo of a delete: the task was only archived, so it comes back with its place and completions.
+    suspend fun restoreTask(taskId: Long) = dao.unarchiveTask(taskId)
 
     suspend fun updateTask(taskId: Long, title: String, durationMinutes: Int) =
         dao.updateTask(taskId, title, durationMinutes)

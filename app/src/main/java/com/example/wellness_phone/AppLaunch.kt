@@ -9,7 +9,9 @@ import com.example.wellness_phone.viewmodel.MainTab
 
 private const val EXTRA_TAB = "com.example.wellness_phone.extra.TAB"
 private const val EXTRA_DISMISS_NOTIFICATION = "com.example.wellness_phone.extra.DISMISS_NOTIFICATION"
+private const val EXTRA_FOCUS_TASK = "com.example.wellness_phone.extra.FOCUS_TASK"
 private const val NO_NOTIFICATION = -1
+private const val NO_TASK = -1L
 
 /**
  * Every way into the app from outside it (notifications, the pause screen). The intent has the launcher's shape,
@@ -21,7 +23,7 @@ object AppLaunch {
     const val REQUEST_OPEN = 0
     const val REQUEST_OPEN_TASKS_FROM_HEADS_UP = 1
 
-    fun intent(context: Context, tab: MainTab? = null, dismissNotification: Int? = null): Intent {
+    fun intent(context: Context, tab: MainTab? = null, dismissNotification: Int? = null, focusTaskId: Long? = null): Intent {
         // No setPackage: the launcher's own intent has none, and the task is only reused when the two match.
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
@@ -29,6 +31,7 @@ object AppLaunch {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         tab?.let { intent.putExtra(EXTRA_TAB, it.name) }
         dismissNotification?.let { intent.putExtra(EXTRA_DISMISS_NOTIFICATION, it) }
+        focusTaskId?.let { intent.putExtra(EXTRA_FOCUS_TASK, it) }
         return intent
     }
 
@@ -49,6 +52,10 @@ object AppLaunch {
 
     fun notificationToDismiss(intent: Intent): Int? =
         intent.getIntExtra(EXTRA_DISMISS_NOTIFICATION, NO_NOTIFICATION).takeIf { it != NO_NOTIFICATION }
+
+    /** The task the pause screen sent the user to, for Tasks to scroll to. */
+    fun taskToFocus(intent: Intent): Long? =
+        intent.getLongExtra(EXTRA_FOCUS_TASK, NO_TASK).takeIf { it != NO_TASK }
 
     // The "configure" entry of our Do Not Disturb rules in system settings; it carries the rule id.
     private fun isRuleConfiguration(intent: Intent): Boolean =

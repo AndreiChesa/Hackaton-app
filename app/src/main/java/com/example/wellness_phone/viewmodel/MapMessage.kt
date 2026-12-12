@@ -10,6 +10,7 @@ sealed interface MapMessage {
 
     data class TaskAdded(val title: String) : MapMessage
     data class TaskSaved(val title: String) : MapMessage
+    data class TaskDeleted(val taskId: Long, val title: String) : MapMessage
     data class TaskCompleted(val title: String) : MapMessage
     data class TaskCompletedAfterDwell(val title: String, val dwellMillis: Long) : MapMessage
     data object CompletionNotSaved : MapMessage

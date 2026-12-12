@@ -1,6 +1,7 @@
 package com.example.wellness_phone.nudge
 
 import com.example.wellness_phone.data.TaskEntity
+import com.example.wellness_phone.data.TaskSource
 import com.example.wellness_phone.data.TasksRepository
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -31,10 +32,15 @@ suspend fun activeTasksOrPlaceholders(
     return tasksToOffer(active, doneIds)
 }
 
-/** The active tasks not done yet today; the placeholders only when the user has no active tasks at all. */
+/**
+ * The user's own active tasks not done yet today; suggested ones (demo data included) only when none of their own
+ * is open, and the placeholders only when there are no active tasks at all.
+ */
 fun tasksToOffer(active: List<TaskEntity>, doneIds: Set<Long>): List<NudgeTask> {
     if (active.isEmpty()) return PLACEHOLDER_TASKS
-    return active.filter { it.id !in doneIds }.map { NudgeTask(it.title, it.durationMinutes, it.id) }
+    val open = active.filter { it.id !in doneIds }
+    val ownOpen = open.filter { it.source == TaskSource.OWN }
+    return ownOpen.ifEmpty { open }.map { NudgeTask(it.title, it.durationMinutes, it.id) }
 }
 
 fun placeVisits(placeNames: List<String>): List<NudgeTask> =

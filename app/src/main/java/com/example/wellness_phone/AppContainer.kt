@@ -13,6 +13,7 @@ import com.example.wellness_phone.data.NudgeRepository
 import com.example.wellness_phone.data.SettingsRepository
 import com.example.wellness_phone.data.StreakRepository
 import com.example.wellness_phone.data.TasksRepository
+import com.example.wellness_phone.data.UsageHistoryChanges
 import com.example.wellness_phone.data.UsageRepository
 import com.example.wellness_phone.data.location.LocationProvider
 import com.example.wellness_phone.data.location.PlatformLocationProvider
@@ -59,6 +60,7 @@ class AppContainer(private val context: Context) {
     val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
     val streakTracker: StreakTracker by lazy { StreakTracker(tasksRepository, settingsRepository, clock) }
     val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
+    val usageHistoryChanges = UsageHistoryChanges()
     val learnedRiskyWindows: LearnedRiskyWindows by lazy { LearnedRiskyWindows(usageRepository, settingsRepository, clock) }
 
     private val azureMapsSearchClient: AzureMapsSearchClient by lazy { AzureMapsSearchClient(BuildConfig.AZURE_MAPS_KEY) }
@@ -81,7 +83,7 @@ class AppContainer(private val context: Context) {
     // Badge state for the UI (isDemoDataLoaded) and the monitor's pause switch (isTimeTravelling).
     val demoMode: DemoMode by lazy {
         val prefs = context.getSharedPreferences("demo_mode", Context.MODE_PRIVATE)
-        DemoMode(prefs, usageRepository, settingsRepository, learnedRiskyWindows, movableClock, DemoTaskSeeder(database, prefs, clock))
+        DemoMode(prefs, usageRepository, settingsRepository, learnedRiskyWindows, movableClock, DemoTaskSeeder(database, prefs, clock), usageHistoryChanges)
     }
 
     // For writes that must finish after the screen that started them closes.
@@ -101,7 +103,7 @@ class AppContainer(private val context: Context) {
     }
     val windDown: WindDownController by lazy { createWindDownController(context, this) }
     val nudgeDetector: NudgeDetector by lazy {
-        NudgeDetector(usageRepository, nudgeRepository, nudgeSettings, appOpens, clock.zone, context.resources) {
+        NudgeDetector(usageRepository, usageHistoryChanges, nudgeRepository, nudgeSettings, appOpens, clock.zone, context.resources) {
             appDisplayName(context, it)
         }
     }

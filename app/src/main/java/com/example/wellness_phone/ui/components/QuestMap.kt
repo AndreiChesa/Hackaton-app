@@ -1,7 +1,11 @@
 package com.example.wellness_phone.ui.components
 
+import android.content.Context
 import android.graphics.RectF
+import android.util.AttributeSet
 import android.view.Gravity
+import android.view.MotionEvent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
@@ -14,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -109,7 +114,7 @@ internal data class Padding(val left: Int, val top: Int, val right: Int, val bot
 @Composable
 fun rememberQuestMapState(): QuestMapState = remember { QuestMapState() }
 
-/** MapLibre map with dark tiles (Azure Maps, or OpenStreetMap without a key), place pins and the user's position. */
+/** MapLibre map in the app theme's look (Azure Maps, or OpenStreetMap without a key), place pins and the user's position. */
 @Composable
 fun QuestMap(
     quests: List<Quest>,
@@ -123,6 +128,8 @@ fun QuestMap(
     modifier: Modifier = Modifier,
 ) {
     val mapView = rememberMapViewWithLifecycle(subscriptionKey)
+    // Read once with the map: a theme change recreates the activity, and with it the map.
+    val recipe = MapLook.recipe(isSystemInDarkTheme())
     val density = LocalDensity.current
     val safeInsets = WindowInsets.safeDrawing
     val currentOnQuestClick by rememberUpdatedState(onQuestClick)
@@ -144,11 +151,12 @@ fun QuestMap(
                 isLogoEnabled = false
                 isTiltGesturesEnabled = false
                 attributionGravity = Gravity.TOP or Gravity.END
-                setAttributionTintColor(MapLook.attributionTint)
+                setAttributionTintColor(recipe.attributionTint.toArgb())
             }
-            map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(MapLook.canvasHex, AzureMapsConfig.tileSourceFor(subscriptionKey)))) { loaded ->
-                MapLook.applyBaseLook(loaded)
-                QuestMapLayers.install(loaded)
+            val source = AzureMapsConfig.tileSourceFor(subscriptionKey)
+            map.setStyle(Style.Builder().fromJson(AzureMapsConfig.darkStyleJson(recipe.canvasHex, source))) { loaded ->
+                MapLook.applyBaseLook(loaded, recipe, source)
+                QuestMapLayers.install(loaded, recipe, mapView.context)
                 style = loaded
             }
             map.addOnMapClickListener { latLng ->
@@ -209,6 +217,17 @@ private fun placeTopControls(settings: UiSettings, topInset: Int, density: Densi
     settings.setCompassMargins(0, attributionTop + margin * 3, margin, 0)
 }
 
+// The map sits in the swipeable tab pager: a drag that starts on the map pans the map, so the pager is asked to let go.
+private class PagerSafeMapView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : MapView(context, attrs) {
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) parent?.requestDisallowInterceptTouchEvent(true)
+        return super.dispatchTouchEvent(event)
+    }
+}
+
 /**
  * Creates the MapView and forwards lifecycle events to it (onCreate/onStart/onResume/onPause/
  * onStop/onDestroy). When it leaves the composition, the MapView is stopped and destroyed exactly once.
@@ -220,7 +239,7 @@ private fun rememberMapViewWithLifecycle(subscriptionKey: String): MapView {
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
         HttpRequestUtil.setOkHttpClient(AzureMapsConfig.createHttpClient(subscriptionKey))
-        MapView(context)
+        PagerSafeMapView(context)
     }
 
     DisposableEffect(mapView) {

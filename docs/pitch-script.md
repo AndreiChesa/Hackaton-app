@@ -1,0 +1,107 @@
+# Scenariul prezentării
+
+Pentru prezentator. Șapte minute: cam cinci pe slide-uri, două pe demo-ul live.
+Deck-ul urmează trainingul juriului: problemă, dovadă, pentru cine, soluție, cum funcționează, valoare, alternative, echipă, unde suntem, o propoziție de ținut minte, apoi demo-ul.
+Demo-ul pas cu pas, cu soluții de rezervă, este în [demo-script.md](demo-script.md). Fișierul acesta spune ce zici și cum folosești emulatorul în timp ce vorbești.
+Aplicația și slide-urile sunt în engleză, așa că numele butoanelor și textele de pe ecran rămân în engleză mai jos.
+
+Reguli pentru toată prezentarea:
+
+- Un singur mesaj pe slide. Spune-l, nu-l citi.
+- Problema înaintea tehnologiei. Fără „Android”, „AI” sau „backend” înainte de slide-ul 6.
+- Spune „studiile au măsurat” pentru cifrele publicate și „am testat” pentru ale noastre. Niciodată „credem că”.
+- Dacă nu știi un răspuns: „Nu știm încă. Am verifica așa: ...”.
+
+## Slide-urile
+
+| # | Slide | Timp | Ce spui |
+|---|---|---|---|
+| 1 | Foreground | 0:10 | „Suntem Foreground. Timpul tău, din nou în prim-plan.” |
+| 2 | The problem | 0:35 | „E nouă seara. Deschizi o aplicație ca să verifici un singur lucru. Ridici privirea și e zece și jumătate. Se întâmplă la aceleași ore, în aceleași câteva aplicații, și nu ai hotărât niciodată asta.” |
+| 3 | How we know | 0:30 | „Lucrul acesta e măsurat. În cel mai mare studiu, cam o treime din timpul petrecut pe rețelele sociale venea din lipsa de autocontrol: mai mult decât își doreau oamenii înșiși. Avertizările despre folosirea excesivă nu au schimbat nimic. Ce a funcționat a fost o pauză scurtă chiar în momentul în care se deschide aplicația: cu 57% mai puține deschideri.” |
+| 4 | Who it is for | 0:15 | „Este pentru oamenii care și-au pus deja o limită de timp și au apăsat pe «ignoră». Și-o instalează singuri. Fără cont.” |
+| 5 | The solution | 0:25 | „Foreground îi ajută pe cei care își pierd serile în câteva aplicații să-și ia timpul înapoi, printr-o pauză chiar când se deschide aplicația și prin propunerea uneia dintre propriile lor activități.” Arată pe captură: motivul, activitatea ta, „Close app” primul. |
+| 6 | How it works | 0:35 | „Trei pași, toți pe telefon. Numără minutele pe oră din aplicațiile alese de tine. Din patru săptămâni învață orele tale obișnuite. În acele ore primești pauza cu propria ta activitate, iar ecranul devine gri.” |
+| 7 | Why it matters | 0:30 | Alege două rânduri, nu patru. „Pauza îți dă o cale de ieșire: asta e partea despre care studiul a arătat că funcționează, iar la noi apare în una-două secunde. Ecranul gri atrage mai puțin: cam 38 de minute mai puțin pe zi într-un studiu, iar la noi devine gri în mai puțin de un minut.” |
+| 8 | What people do today | 0:35 | „Oamenii încearcă deja să rezolve asta. Notificările sunt date la o parte. Un cronometru zilnic e la fel toată ziua, apoi te blochează sau apeși pe «ignoră». Un blocker e totul sau nimic. Foreground îți știe orele, așteaptă câteva secunde și nu blochează niciodată.” |
+| 9 | The team | 0:40 | Fiecare, câte o propoziție: „Eu am construit ...”. |
+| 10 | Where we are | 0:25 | „Fluxul complet este construit și funcționează. Nu l-am testat încă pe utilizatori reali: acesta e nivelul următor. Cifrele pe care le-am arătat vin din studii publicate, nu din Foreground.” |
+| 11 | To remember | 0:10 | „Momentul potrivit, planul tău, alegerea ta. Haideți să vă arătăm.” |
+| 12 | Demo | 2:00 | Vezi mai jos. |
+
+Slide-urile 13-15 (studii, confidențialitate, limite) sunt doar pentru întrebări.
+
+## Demo-ul: ce spui
+
+Spune ce urmează să vadă, arată, spune ce s-a schimbat. O singură seară, nu un tur al aplicației.
+
+1. Înainte să atingi ceva: „Telefonul acesta are patru săptămâni de istoric inventat și îi pot muta ceasul. Tot restul rulează pe bune.”
+2. Tabul Profile, grila: „Din minutele pe oră, a învățat că serile din timpul săptămânii sunt momentul în care timpul meu se lungește.”
+3. A0 Spike, **Into the next usual hour**, apoi deschide YouTube: „E nouă seara. Deschid YouTube.” Așteaptă ecranul de pauză. „Îmi spune de ce a apărut și îmi propune propria mea activitate. Închid dintr-o singură atingere. Dacă vreau totuși să deschid, aștept cincisprezece secunde.”
+4. **Close app**, deschide YouTube din nou: „Și e din nou acolo. De fiecare dată.”
+5. **Close app**. Trage în jos notificările: „Ecranul este gri în ora aceasta. Notificările merg în continuare. Se oprește dintr-o singură atingere.”
+6. Doar dacă mai e timp: **+1 hour** de două ori: „Mai târziu începe liniștirea de seară: gri și liniște până la patru, apelurile sună în continuare.”
+7. „Acesta este Foreground. Momentul potrivit, planul tău, alegerea ta.”
+
+## Cum folosești emulatorul
+
+Emulatorul este un telefon într-o fereastră. Mouse-ul este degetul tău.
+
+| Vrei să | Faci așa |
+|---|---|
+| Atingi | Click |
+| Derulezi | Click și tragi în sus sau în jos, încet |
+| Mergi la Home | Tragi în sus de la bara subțire din partea de jos, sau butonul cerc din bara de lângă emulator |
+| Mergi înapoi | Butonul triunghi din bara de lângă emulator |
+| Deschizi toate aplicațiile (ca să găsești A0 Spike) | Pe ecranul principal, tragi în sus din mijlocul ecranului |
+| Deschizi notificările | Tragi în jos chiar de la marginea de sus. Tragi încă o dată în jos pe o notificare ca să-i vezi butonul |
+| Închizi notificările | Tragi în sus, sau Înapoi |
+| Scrii | Click pe câmp și folosești tastatura laptopului, încet |
+
+Înainte să urci pe scenă, pe emulator:
+
+1. Pornește emulatorul cu zece minute înainte și lasă-l. E lent în primul minut.
+2. Verifică dacă laptopul are internet: YouTube are nevoie de el. Foreground nu.
+3. Deschide YouTube o dată și închide-l, ca să treacă de ecranele de început.
+4. A0 Spike, cardul 6: **Back to real time**, **Clear demo data**, apoi **Load demo data (usage, tasks, streak)**.
+5. Deschide Foreground și verifică dacă tabul Tasks începe cu „Your phone time usually stretches around 21:00 on weekdays”.
+6. Pune **A0 Spike** și **YouTube** pe ecranul principal, lângă Foreground (trage-le din lista de aplicații), ca fiecare să fie la un click distanță.
+7. Fă o repetiție completă, apoi repetă pasul 4.
+8. Lasă Foreground deschis pe tabul Tasks. Fă fereastra emulatorului cât de înaltă permite ecranul.
+9. Verifică dacă fereastra emulatorului chiar arată gri într-o oră obișnuită. Dacă pe laptopul tău rămâne color, arată pasul cu gri pe telefonul real, sau arată notificarea „Gray screen for a little while” și spune ce face.
+
+În timpul prezentării:
+
+- Unul vorbește, altul dă click, dacă se poate. Dacă ești singur, oprește-te din vorbit cât dai click.
+- Dă un singur click și așteaptă. Ecranul de pauză apare în cel mult două secunde; al doilea click poate nimeri pe „Close app”.
+- După **Into the next usual hour**, ecranul gri poate dura până la un minut. Dacă îți trebuie pe loc: A0 Spike, cardul 7, **Check now (after time travel)**.
+- Ieși din ecranul de pauză cu butoanele lui. Nu folosi butonul Home al emulatorului pe el.
+- Dacă un click nu face nimic, fereastra a pierdut focusul: dă un click pe ecranul telefonului și încearcă din nou.
+- Dacă ceva pică de două ori, spune „vă arăt înregistrarea” și pornește varianta de rezervă.
+
+Dacă ceva nu merge:
+
+| Problemă | Rezolvare |
+|---|---|
+| Nu apare ecranul de pauză | A0 Spike, cardul 6: trebuie să scrie „Time travel: on”. Apasă din nou **Into the next usual hour**. Apoi **Pause screen in 10 s** și deschide YouTube. |
+| Nu e gri | Cardul 7, **Check now (after time travel)**. |
+| Nu apare grila în Profile | Cardul 6, **Load demo data (usage, tasks, streak)**. |
+| YouTube arată o eroare | Laptopul nu are internet. Ecranul de pauză apare oricum primul: arată-l și spune asta. |
+| Emulatorul a înghețat | Închide fereastra și pornește-l din nou; datele se păstrează. Între timp folosește înregistrarea de rezervă. |
+
+## Înregistrarea de rezervă
+
+Înregistrează demo-ul o dată, în seara asta, pe telefonul real, filmat cu un al doilea telefon, ca ecranul gri să se vadă (o înregistrare de ecran rămâne color). Fără voce: îl comentezi tu, live. Ține fișierul pe laptop, deschis și pus pe pauză înainte de prezentare.
+
+## Întrebări pe care juriul le va pune probabil
+
+| Întrebare | Răspuns |
+|---|---|
+| De ce această problemă? | Oamenii folosesc aceste aplicații mai mult decât își propun ei înșiși (Allcott, Gentzkow și Song 2022), iar soluția obișnuită, notificările, nu funcționează (Loid et al. 2020). |
+| De ce această abordare? | O pauză în momentul deschiderii este ideea cu cele mai bune dovezi pe care am găsit-o (Grüning et al. 2023). Am adăugat ce nu avea acel studiu: orele în care ai nevoie de ea și propria ta activitate. |
+| Cum ați testat? | Aproximativ 700 de teste automate și rulări cap-coadă ale fiecărei funcții pe emulatoare Android, inclusiv învățarea unei ore din folosire reală. Încă nu cu utilizatori reali. |
+| Ce nu funcționează încă? | Nu avem test cu utilizatori. Ecranul gri are nevoie, pe acest build, de o permisiune de dezvoltator acordată o singură dată. Nu observăm când timpul se mută într-o altă aplicație. |
+| Ce a făcut fiecare? | Slide-ul 9, câte o propoziție de persoană. |
+| Ce urmează? | Un test de două săptămâni cu utilizatori reali, în care măsurăm minutele din aplicațiile alese și cât de în control se simt oamenii. |
+| Dar confidențialitatea? | Datele de folosire și locația rămân pe telefon. Se trimit doar interesele, totalurile săptămânale pe oră, răspunsurile de la check-in, titlurile activităților și planul, iar pe server nu se păstrează nimic. Fără cont. |
+| Este un blocker? | Nu. Poți deschide oricând aplicația după câteva secunde. |

@@ -2,14 +2,13 @@ package com.example.wellness_phone.ui.streak
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -23,25 +22,31 @@ import com.example.wellness_phone.streak.StreakSummary
 import com.example.wellness_phone.streak.progressSoFar
 import com.example.wellness_phone.streak.repairNote
 import com.example.wellness_phone.streak.streakHeadline
+import com.example.wellness_phone.ui.components.ThinProgressBar
+import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.ui.theme.WellnessphoneTheme
 
+// No card: a line, a thin bar with the week's count beside it, and one quiet note.
 @Composable
 fun StreakCard(summary: StreakSummary, modifier: Modifier = Modifier) {
     val weekProgress = (summary.thisWeekActiveDays.toFloat() / summary.thisWeekTarget).coerceAtMost(1f)
-    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(headlineText(streakHeadline(summary)), style = MaterialTheme.typography.titleMedium)
-            Text(thisWeekText(summary), style = MaterialTheme.typography.bodyLarge)
-            // The default track is too close to the card colour in the light theme.
-            LinearProgressIndicator(
-                progress = { weekProgress },
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            repairNote(summary)?.let { Text(repairText(it), style = MaterialTheme.typography.bodyMedium) }
-            progressSoFar(summary)?.let { Text(progressText(it), style = MaterialTheme.typography.bodySmall) }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Text(headlineText(streakHeadline(summary)), style = MaterialTheme.typography.bodyLarge)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            ThinProgressBar(weekProgress, Modifier.weight(1f))
+            Text(thisWeekText(summary), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        noteText(summary)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+// The repair note matters more this week than the totals, so only one of them is shown.
+@Composable
+private fun noteText(summary: StreakSummary): String? {
+    repairNote(summary)?.let { return repairText(it) }
+    return progressSoFar(summary)?.let { progressText(it) }
 }
 
 @Composable
@@ -65,7 +70,7 @@ private fun repairText(note: RepairNote): String =
 
 @Composable
 private fun progressText(progress: ProgressSoFar): String {
-    val days = pluralStringResource(R.plurals.streak_active_days_so_far, progress.totalActiveDays, progress.totalActiveDays)
+    val days = pluralStringResource(R.plurals.streak_active_days_total, progress.totalActiveDays, progress.totalActiveDays)
     if (progress.bestWeeks == 0) return days
     return stringResource(R.string.streak_best_and_total, weeksText(progress.bestWeeks), days)
 }

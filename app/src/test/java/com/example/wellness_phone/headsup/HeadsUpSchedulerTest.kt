@@ -23,6 +23,7 @@ import com.example.wellness_phone.viewmodel.MainTab
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -180,5 +181,18 @@ class HeadsUpSchedulerTest {
         val opened = shadowOf(taskButton.actionIntent).savedIntent
         assertEquals(MainTab.TASKS, AppLaunch.tabFrom(opened))
         assertEquals(NotificationIds.HEADS_UP, AppLaunch.notificationToDismiss(opened))
+    }
+
+    // The scheduler's clock is fixed at another time, like a clock moved for a demo.
+    @Test
+    fun theNotificationTimeIsRealTimeNotTheMovedClock() = runBlocking {
+        turnOn()
+        val before = System.currentTimeMillis()
+
+        scheduler().checkNow()
+
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val shownAt = shadowOf(manager).allNotifications.single().`when`
+        assertTrue(shownAt in before..System.currentTimeMillis())
     }
 }

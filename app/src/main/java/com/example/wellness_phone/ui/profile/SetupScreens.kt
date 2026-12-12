@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.InstalledApp
@@ -38,12 +37,11 @@ import com.example.wellness_phone.detection.bedtimeChoices
 import com.example.wellness_phone.detection.windDownFor
 import com.example.wellness_phone.ui.onboarding.AppsStep
 import com.example.wellness_phone.ui.onboarding.OnboardingUiState
+import com.example.wellness_phone.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
-
-private val SUB_SCREEN_PADDING = 16.dp
 
 // The onboarding apps step, saved on every tap through the same call onboarding uses.
 @Composable
@@ -65,12 +63,14 @@ fun ChosenAppsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
     ProfileSubScreen(stringResource(R.string.profile_setup_apps), onBack, modifier) {
-        Column(Modifier.fillMaxSize().padding(SUB_SCREEN_PADDING), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = Spacing.screen), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             if (keepOneShown) KeepOneNote()
+            // The top bar already names the screen, so the onboarding title and text are left out.
             AppsStep(
                 state = state,
                 onLoad = { installed = withContext(Dispatchers.IO) { installedLauncherApps(context.applicationContext) } },
                 onToggle = onToggle,
+                showIntro = false,
             )
         }
     }
@@ -95,9 +95,10 @@ fun BedtimeScreen(windDown: LocalTime, onPick: (LocalTime) -> Unit, onBack: () -
         Column(Modifier.fillMaxSize()) {
             Text(
                 stringResource(R.string.onboarding_wind_down_line, windDown.format(CLOCK_TIME_FORMAT)),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(horizontal = SUB_SCREEN_PADDING, vertical = 8.dp)
+                    .padding(horizontal = Spacing.screen, vertical = Spacing.s)
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
             LazyColumn(Modifier.selectableGroup(), state = listState) {
@@ -117,6 +118,6 @@ private fun BedtimeRow(choice: LocalTime, selected: Boolean, onSelect: () -> Uni
         headlineContent = { Text(label) },
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         colors = profileRowColors(),
-        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
+        modifier = Modifier.padding(horizontal = ROW_OUTSET).selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
     )
 }

@@ -11,13 +11,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -39,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -56,7 +53,9 @@ import com.example.wellness_phone.ui.components.RecenterButton
 import com.example.wellness_phone.ui.components.RetryCard
 import com.example.wellness_phone.ui.components.TaskDialog
 import com.example.wellness_phone.ui.components.rememberQuestMapState
-import com.example.wellness_phone.ui.theme.MapCanvas
+import com.example.wellness_phone.ui.onboarding.appDetailsIntent
+import com.example.wellness_phone.ui.onboarding.openSettingsScreen
+import com.example.wellness_phone.ui.theme.Spacing
 import com.example.wellness_phone.viewmodel.MapViewModel
 
 private val LocationPermissions = arrayOf(
@@ -175,7 +174,7 @@ fun MapScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MapCanvas),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         QuestMap(
             quests = state.quests,
@@ -188,22 +187,23 @@ fun MapScreen(
             onCameraIdle = viewModel::onMapCenterChanged,
             modifier = Modifier.fillMaxSize(),
         )
-        // The tiles stay dark in both themes; a strip in the theme's surface keeps the status bar icons readable.
+        // A strip in the theme's surface keeps the status bar icons readable over the tiles. Padding, not a fixed
+        // height, so it stays empty when the demo badge above already took the status bar.
         Box(
             Modifier
                 .fillMaxWidth()
-                .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(MaterialTheme.colorScheme.surface),
+                .background(MaterialTheme.colorScheme.surface)
+                .statusBarsPadding(),
         )
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(16.dp),
+                .padding(Spacing.m),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth(),
@@ -268,12 +268,12 @@ fun MapScreen(
         QuestBottomSheet(
             quest = quest,
             isUserTask = state.isSelectedUserTask,
-            distanceMeters = state.distanceToSelectedMeters,
-            isUserAtQuest = state.isUserAtSelectedQuest,
+            checkStatus = state.sheetStatus,
             isCheckingLocation = state.isCheckingLocation,
             dwell = state.selectedDwell.takeIf { state.showDwellTools },
             onAddAsTask = { viewModel.addPinAsTask(quest.id) },
             onImHere = { requestWithPermission(PendingLocationAction.ImHere(quest.id)) },
+            onOpenSettings = { openSettingsScreen(context, appDetailsIntent(context)) },
             onDismiss = viewModel::onQuestDismissed,
         )
     }

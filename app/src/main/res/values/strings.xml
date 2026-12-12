@@ -5,7 +5,7 @@
     <string name="monitor_notification_text">Your usage data stays on your phone.</string>
     <string name="nudge_channel_name">Pause screen</string>
     <string name="nudge_title">A short pause?</string>
-    <string name="nudge_task">%1$s (%2$d min)</string>
+    <string name="nudge_task">Instead: %1$s, %2$d min</string>
     <string name="nudge_close_app">Close app</string>
     <string name="nudge_open_anyway">Open anyway</string>
     <string name="nudge_open_anyway_countdown">Open anyway (%1$d s)</string>
@@ -29,16 +29,15 @@
     <!-- Tasks screen -->
     <string name="tasks_title">Tasks</string>
     <string name="tasks_view_on_map">View on map</string>
-    <string name="tasks_status_completed">Completed</string>
+    <string name="tasks_status_completed">Done</string>
     <string name="tasks_empty_title">No tasks yet</string>
-    <string name="tasks_empty_body">Add something you enjoy, or tap a place on the Map tab (or long-press the map) to turn it into a task.</string>
+    <string name="tasks_empty_body">Add something you enjoy, or pick a place on the map.</string>
     <string name="tasks_add_button">Add task</string>
     <string name="tasks_add_dialog_title">New task</string>
     <string name="tasks_add_dialog_placeholder">e.g. 20-minute walk, Read 10 pages</string>
     <string name="tasks_add_dialog_duration">Duration (minutes)</string>
     <string name="tasks_edit">Edit</string>
-    <string name="tasks_suggestions_title">Suggested for you</string>
-    <string name="tasks_suggestion_details">%2$s (%1$d min)</string>
+    <string name="tasks_suggestions_title">Suggested</string>
     <string name="tasks_suggestion_add_cd">Add %1$s to your tasks</string>
     <string name="tasks_edit_dialog_title">Edit task</string>
     <string name="tasks_save">Save</string>
@@ -46,6 +45,7 @@
     <string name="tasks_more_cd">More for %1$s</string>
     <string name="tasks_delete">Delete</string>
     <string name="tasks_meta_place">%1$s at %2$s</string>
+    <string name="tasks_meta_pinned">%1$s, pinned on the map</string>
     <string name="tasks_duration_min">%1$d min</string>
 
     <!-- Map screen & bottom sheet -->
@@ -60,9 +60,6 @@
 
     <!-- Quest bottom sheet -->
     <string name="quest_badge_my_task">Your task</string>
-    <string name="quest_distance_unavailable">Tap \"I\'m here\" to check your distance</string>
-    <string name="quest_distance_in_range">You are within range (%1$s)</string>
-    <string name="quest_distance_away">%1$s away</string>
     <string name="quest_completed_label">Completed</string>
     <string name="quest_im_here_button">I\'m here</string>
     <string name="quest_add_as_task_button">Add as task</string>
@@ -72,9 +69,9 @@
     <string name="place_category_library">Library</string>
     <string name="place_category_museum">Museum</string>
     <string name="place_category_cinema">Cinema</string>
-    <string name="place_category_sport">Sport</string>
-    <string name="quest_checking_location">Checking location…</string>
-    <string name="quest_im_here_hint">Get within %1$d m and tap \"I\'m here\" to verify your visit.</string>
+    <string name="place_category_gym">Sport</string>
+    <string name="quest_checking_location">Checking where you are…</string>
+    <string name="quest_im_here_hint">Be within %1$d m, then tap \"I\'m here\"</string>
     <string name="dwell_banner_header">Stay here to finish</string>
     <string name="dwell_in_progress_sheet">In progress: stay here to finish</string>
     <string name="dwell_chip_cd_format">Debug timer: %1$s</string>
@@ -82,12 +79,10 @@
 
     <!-- Interests (Profile) -->
     <string name="prefs_profile_title">Your interests</string>
-    <string name="prefs_profile_subtitle">Tap to toggle, add new ones, or remove what you no longer need.</string>
+    <string name="prefs_profile_subtitle">Tap one to turn it on or off.</string>
     <string name="prefs_profile_primary">Save changes</string>
-    <string name="prefs_empty_list">No interests yet. Tap Add interest to create one.</string>
-    <string name="prefs_none_active">No active interests.</string>
-    <string name="prefs_one_active">1 active interest.</string>
-    <string name="prefs_many_active">%1$d active interests.</string>
+    <string name="prefs_empty_list">No interests yet.</string>
+    <string name="prefs_none_active">Choose at least one interest to save.</string>
     <string name="prefs_saved_confirmation">Interests saved</string>
     <string name="prefs_unsaved_changes">You have unsaved changes</string>
     <string name="prefs_add_chip">Add interest</string>
@@ -101,38 +96,36 @@
     <string name="add_pref_confirm">Add</string>
     <string name="add_pref_cancel">Cancel</string>
     <string name="profile_grid_title">Your usual hours</string>
-    <string name="profile_grid_why">Knowing your usual hours lets the app step in before them, not after.</string>
     <string name="profile_wind_down_title">Evening wind-down</string>
-    <string name="profile_wind_down_why">A gray screen is less pulling, which makes it easier to put the phone down.</string>
-    <string name="profile_wind_down_time">Starts at %1$s</string>
+    <string name="profile_wind_down_time">From %1$s through the night. Calls still come through.</string>
     <string name="profile_pause_title">Pause screen</string>
-    <string name="profile_pause_why">A short pause before opening gives you a moment to choose.</string>
+    <string name="profile_pause_why">A moment to choose before a chosen app opens.</string>
     <string name="profile_review_title">Weekly check-in</string>
-    <string name="profile_review_text">Five quick questions about your week, then your weekly review and one plan for next week.</string>
     <string name="profile_review_open">Start weekly check-in</string>
     <string name="profile_review_see">See your weekly review</string>
     <string name="profile_review_done">Done this week</string>
     <string name="profile_review_not_yet">Not done yet this week</string>
     <string name="profile_interests_title">Interests</string>
-    <string name="profile_interests_text">The things you enjoy doing. We use them to suggest places and ideas.</string>
-    <string name="profile_interests_open">Edit your interests</string>
+    <string name="profile_interests_text">Used to suggest places and ideas</string>
     <string name="profile_heads_up">Heads-up</string>
-    <string name="profile_heads_up_text">A notification shortly before an hour when time on your chosen apps usually stretches out. At most one a day.</string>
+    <string name="profile_heads_up_text">At most one a day, before your usual hours</string>
     <string name="profile_pause_screen">Pause when you open a chosen app</string>
-    <string name="profile_pause_screen_text">Offers one of your own tasks to do instead.</string>
+    <string name="profile_pause_screen_text">Offers one of your tasks instead</string>
     <string name="profile_wind_down">Gray, quiet evening</string>
-    <string name="profile_wind_down_text">From your wind-down time through the night, the screen is gray and notifications are quiet. Calls still come through.</string>
+    <string name="profile_wind_down_text">Gray screen and quiet notifications</string>
+    <string name="profile_wind_down_text_gray_only">Gray screen only: notifications stay on</string>
+    <string name="profile_wind_down_text_nothing">Needs Do Not Disturb access to work</string>
     <string name="profile_risky_grayscale">Gray screen in your usual hours</string>
-    <string name="profile_risky_grayscale_text">In the hours when phone time usually stretches out, the screen turns gray for a while. Notifications work as usual.</string>
+    <string name="profile_risky_grayscale_text">Notifications work as usual</string>
     <string name="profile_streak">Weekly streak</string>
-    <string name="profile_streak_text">Shows your weekly streak on the Tasks tab.</string>
+    <string name="profile_streak_text">Shown on the Tasks tab</string>
     <string name="profile_places">Places on the map</string>
-    <string name="profile_places_text">Shows cafés, parks and other places that match your interests. Only the map area, rounded to about 1 km, is sent to the map provider.</string>
+    <string name="profile_places_text">Cafés, parks and more for your interests. Only the rough map area is sent to the map provider</string>
     <plurals name="profile_grid_text">
-        <item quantity="one">Typical minutes per hour on your chosen apps over the last week. Outlined: the hours when time usually stretches out.</item>
-        <item quantity="other">Typical minutes per hour on your chosen apps over the last %1$d weeks. Outlined: the hours when time usually stretches out.</item>
+        <item quantity="one">Minutes per hour on your chosen apps over the last week. Your usual hours are outlined.</item>
+        <item quantity="other">Minutes per hour on your chosen apps over the last %1$d weeks. Your usual hours are outlined.</item>
     </plurals>
-    <string name="profile_grid_fewer">Fewer minutes</string>
+    <string name="profile_grid_fewer">Fewer</string>
     <string name="profile_grid_more">More</string>
     <string name="profile_grid_windows">Usually: %1$s</string>
     <string name="profile_grid_no_windows">Your usual hours show up here after a few days.</string>
@@ -144,19 +137,19 @@
     <string name="onboarding_add">Add</string>
 
     <string name="onboarding_welcome_title">Welcome</string>
-    <string name="onboarding_welcome_text">In a few minutes you pick the apps that take more of your time than you\'d like, what you enjoy doing, and when you want to slow down in the evening. You decide everything and can change it any time.</string>
+    <string name="onboarding_welcome_text">Pick the apps that take more of your time than you\'d like, what you enjoy doing, and when your evening should slow down. You can change everything later.</string>
     <string name="onboarding_welcome_privacy">Your data stays on your phone. No account needed.</string>
 
     <string name="onboarding_apps_title">Which apps take your time?</string>
-    <string name="onboarding_apps_text">Tick the apps that leave you more tired than you\'d like. Pick at least one.</string>
+    <string name="onboarding_apps_text">The ones that leave you more tired than you\'d like. Pick at least one.</string>
     <string name="onboarding_apps_loading">Loading your apps…</string>
 
     <string name="onboarding_interests_title">What do you enjoy doing?</string>
-    <string name="onboarding_interests_text">For example: sport, reading, music. We use them to suggest places and ideas.</string>
+    <string name="onboarding_interests_text">Sport, reading, music: they shape the ideas and places you see.</string>
     <string name="onboarding_interest_hint">An interest</string>
 
     <string name="onboarding_tasks_title">Your first activities</string>
-    <string name="onboarding_tasks_text">Write down a few things you\'d like to do instead of a long session on your phone.</string>
+    <string name="onboarding_tasks_text">A few things you\'d like to do instead of a long session on your phone.</string>
     <string name="onboarding_task_hint">For example: a short walk</string>
     <string name="onboarding_task_duration">%1$d min</string>
     <string name="onboarding_task_item">%1$s (%2$d min)</string>
@@ -165,32 +158,33 @@
     <string name="onboarding_bedtime_label">What time would you like to go to bed?</string>
     <string name="onboarding_bedtime_choose">Pick a time</string>
     <string name="onboarding_bedtime_suggested">%1$s (suggested)</string>
-    <string name="onboarding_wind_down_line">Your quiet evening starts at %1$s</string>
+    <string name="onboarding_wind_down_line">Wind-down starts at %1$s</string>
 
     <string name="onboarding_permissions_title">Permissions</string>
-    <string name="onboarding_permissions_text">Each one has a reason. You can allow them now or later.</string>
+    <string name="onboarding_permissions_text">Allow them now or later in Profile.</string>
+    <string name="onboarding_permissions_still_needed">Choose Allow or Not now for: %1$s</string>
     <string name="onboarding_permission_allow">Allow</string>
     <string name="onboarding_permission_granted">Allowed</string>
     <string name="onboarding_permission_not_granted">Not allowed yet</string>
     <string name="onboarding_permission_skipped">Later</string>
     <string name="onboarding_permission_cannot_enable">I can\'t turn it on</string>
     <string name="permission_usage_title">Usage access</string>
-    <string name="permission_usage_why">So we can see when you open the apps you picked. The data stays on your phone.</string>
+    <string name="permission_usage_why">To notice when you open a chosen app. The data stays on your phone.</string>
     <string name="permission_notifications_title">Notifications</string>
-    <string name="permission_notifications_why">So you can see the app is running and get a heads-up before the hours when phone time tends to stretch out.</string>
+    <string name="permission_notifications_why">For the heads-up and the note that the app is running.</string>
     <string name="permission_overlay_title">Display over other apps</string>
-    <string name="permission_overlay_why">So the break screen can appear when you open an app you picked.</string>
+    <string name="permission_overlay_why">So the pause screen can appear over a chosen app.</string>
     <string name="permission_dnd_title">Do Not Disturb access</string>
-    <string name="permission_dnd_why">So your quiet evening can turn the screen gray and quiet your notifications.</string>
+    <string name="permission_dnd_why">So wind-down can turn the screen gray and quiet.</string>
     <string name="permission_location_title">Location while using the app</string>
-    <string name="permission_location_why">Only so you can confirm “I\'m here” at an activity. It never leaves your phone.</string>
+    <string name="permission_location_why">Only for “I\'m here” on the map. It never leaves your phone.</string>
     <string name="permission_battery_title">No battery optimization</string>
-    <string name="permission_battery_why">So your phone doesn\'t stop the app in the background.</string>
+    <string name="permission_battery_why">So the phone doesn\'t stop the app in the background.</string>
     <string name="restricted_help_text">If the switch is grayed out: open App info, tap ⋮ (top right), choose “Allow restricted settings”, then try again.</string>
     <string name="restricted_help_button">Open App info</string>
 
     <string name="onboarding_finish_title">Ready to start</string>
-    <string name="onboarding_finish_text">We\'ll start monitoring. You\'ll see an ongoing notification while it runs.</string>
+    <string name="onboarding_finish_text">A small notification stays while the app is running.</string>
     <string name="onboarding_finish_no_usage">Usage access isn\'t allowed yet, so monitoring won\'t start now. You can allow it later.</string>
     <string name="onboarding_finish_button">Start</string>
     <string name="onboarding_try_again">Try again</string>
@@ -227,7 +221,7 @@
         <item quantity="other">%1$d minutes reclaimed</item>
     </plurals>
     <string name="review_section_next">One small step</string>
-    <string name="review_local_thanks">Thanks for checking in. Every answer helps you see your week more clearly.</string>
+    <string name="review_local_thanks">Thanks for checking in.</string>
     <plurals name="review_local_tasks_done">
         <item quantity="one">You completed %1$d task this week.</item>
         <item quantity="other">You completed %1$d tasks this week.</item>
@@ -251,5 +245,5 @@
     <!-- Demo mode (#20) -->
     <string name="demo_badge_data">Demo data</string>
     <string name="demo_badge_time_travel">Time travel</string>
-    <string name="demo_badge_data_and_time_travel">Demo data · time travel</string>
+    <string name="demo_badge_data_and_time_travel">Demo data and time travel</string>
 </resources>

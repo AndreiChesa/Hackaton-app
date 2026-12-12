@@ -1,6 +1,7 @@
 package com.example.wellness_phone.winddown
 
 import com.example.wellness_phone.detection.RiskyWindow
+import android.provider.Settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -62,5 +63,19 @@ class WindDownTextTest {
     @Test
     fun usualHoursWithoutGrayPostsNoNotice() {
         assertNull(text(Decision(DisplayState.RISKY_HOUR, window), AppliedEffects(gray = false, quiet = true)))
+    }
+
+    @Test
+    fun aRuleLeftOnSaysSoAndOffersDoNotDisturbAccess() {
+        val text = windDownNoticeText(res, StillOn.WIND_DOWN_RULE)!!
+        assertEquals("Wind-down is still on in the phone's settings: allow Do Not Disturb access to turn it off.", text.body)
+        assertEquals("Allow Do Not Disturb access", text.action)
+    }
+
+    @Test
+    fun grayLeftOnPointsToColorCorrection() {
+        val text = windDownNoticeText(res, StillOn.GRAYSCALE)!!
+        assertTrue(text.body.contains("Color correction"))
+        assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, stillOnFixIntent(StillOn.GRAYSCALE).action)
     }
 }

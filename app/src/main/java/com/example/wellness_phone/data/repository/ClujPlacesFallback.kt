@@ -135,7 +135,7 @@ object ClujPlacesFallback {
             address = "Strada Regele Ferdinand 22-26 22, Cluj-Napoca",
             latitude = 46.772964,
             longitude = 23.589911,
-            category = PlaceCategory.SPORT,
+            category = PlaceCategory.GYM,
         ),
         Quest(
             id = "yN-OlkF-ecl3KKCSK0RouQ",
@@ -143,7 +143,7 @@ object ClujPlacesFallback {
             address = "Strada Georges Clemenceau 6, Cluj-Napoca",
             latitude = 46.77097,
             longitude = 23.586325,
-            category = PlaceCategory.SPORT,
+            category = PlaceCategory.GYM,
         ),
         Quest(
             id = "XOIztlZXqWPjjpzh7tetwA",
@@ -151,7 +151,7 @@ object ClujPlacesFallback {
             address = "Strada Cotită 2, Cluj-Napoca",
             latitude = 46.771989,
             longitude = 23.591254,
-            category = PlaceCategory.SPORT,
+            category = PlaceCategory.GYM,
         ),
     )
 }

@@ -21,13 +21,15 @@ class LearnedRiskyWindows(
     suspend fun current(): List<RiskyWindow> = topRiskyWindows(grid())
 
     // Profile (#18) shows the grid itself as a heat grid.
-    suspend fun grid(): RiskGrid {
-        val today = LocalDate.now(clock)
-        val tagged = taggedPackagesOrDefaults(settings)
-        val buckets = usage.hourlyUsageBetween(today.minusDays(GRID_DAYS), today.minusDays(1))
-            .filter { it.packageName in tagged }
-            .map { HourBucket(LocalDate.parse(it.date), it.hour, it.minutes) }
-        val observedFrom = buckets.minOfOrNull { it.date } ?: today
-        return buildRiskGrid(buckets, observedFrom, today)
-    }
+    suspend fun grid(): RiskGrid = learnedRiskGrid(usage, taggedPackagesOrDefaults(settings), LocalDate.now(clock))
+}
+
+// The pause screen builds its windows here too, so it never disagrees with the grid the rest of the app shows.
+// Days count as observed from the first recorded hour of a chosen app.
+suspend fun learnedRiskGrid(usage: UsageRepository, tagged: Set<String>, today: LocalDate): RiskGrid {
+    val buckets = usage.hourlyUsageBetween(today.minusDays(GRID_DAYS), today.minusDays(1))
+        .filter { it.packageName in tagged }
+        .map { HourBucket(LocalDate.parse(it.date), it.hour, it.minutes) }
+    val observedFrom = buckets.minOfOrNull { it.date } ?: today
+    return buildRiskGrid(buckets, observedFrom, today)
 }
