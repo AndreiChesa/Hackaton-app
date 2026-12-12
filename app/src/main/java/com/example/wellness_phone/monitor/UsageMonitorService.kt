@@ -17,6 +17,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.wellness_phone.AppContainer
 import com.example.wellness_phone.MainActivity
+import com.example.wellness_phone.NotificationIds
 import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.nudge.NudgeLauncher
@@ -34,7 +35,6 @@ import java.time.Instant
 private const val POLL_INTERVAL_MS = 1_500L
 
 private const val CHANNEL_ID = "usage_monitor"
-private const val NOTIFICATION_ID = 10
 
 class UsageMonitorService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -132,9 +132,9 @@ class UsageMonitorService : Service() {
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(NotificationIds.MONITOR, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(NotificationIds.MONITOR, notification)
         }
     }
 

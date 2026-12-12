@@ -10,10 +10,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import com.example.wellness_phone.NotificationIds
 import com.example.wellness_phone.R
 
 private const val CHANNEL_ID = "nudges"
-const val NUDGE_NOTIFICATION_ID = 20
 
 object NudgeLauncher {
     // Same path as the A0 spike: with "draw over other apps" a service may start an activity from the background.
@@ -42,7 +42,7 @@ object NudgeLauncher {
             .setFullScreenIntent(pendingIntent, true)
             .setAutoCancel(true)
             .build()
-        notificationManager.notify(NUDGE_NOTIFICATION_ID, notification)
+        notificationManager.notify(NotificationIds.PAUSE_SCREEN_FALLBACK, notification)
     }
 
     private fun createChannel(context: Context, notificationManager: NotificationManager) {
