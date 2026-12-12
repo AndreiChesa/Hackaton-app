@@ -1,6 +1,7 @@
 package com.example.wellness_phone
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.example.wellness_phone.backend.BackendClient
 import com.example.wellness_phone.backend.BackendRequests
 import com.example.wellness_phone.data.ApiCacheRepository
@@ -50,6 +51,9 @@ class AppContainer(private val context: Context) {
     val streakRepository: StreakRepository by lazy { StreakRepository(database.streakDao(), clock) }
     val apiCacheRepository: ApiCacheRepository by lazy { ApiCacheRepository(database.apiCacheDao(), clock) }
     val learnedRiskyWindows: LearnedRiskyWindows by lazy { LearnedRiskyWindows(usageRepository, settingsRepository, clock) }
+
+    // All repository writes inside block commit together or not at all.
+    suspend fun <T> inTransaction(block: suspend () -> T): T = database.withTransaction(block)
 
     // Badge state for the UI (isDemoDataLoaded) and the monitor's pause switch (isTimeTravelling).
     val demoMode: DemoMode by lazy {

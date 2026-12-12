@@ -1,6 +1,7 @@
 package com.example.wellness_phone.detection
 
 import java.time.Duration
+import java.time.LocalTime
 
 object DetectionThresholds {
     val RISKY_SESSION_DURATION: Duration = Duration.ofMinutes(20)
@@ -13,6 +14,21 @@ object DetectionThresholds {
 
     // Wind-down is an evening setting; a time from 04:00 up to this hour would cover the whole day, so it is ignored.
     const val EARLIEST_WIND_DOWN_HOUR = 12
+
+    // Onboarding asks for a bedtime (20:00 to 03:59); wind-down starts this long before it.
+    const val EARLIEST_BEDTIME_HOUR = 20
+    val WIND_DOWN_LEAD: Duration = Duration.ofMinutes(60)
+    val BEDTIME_CHOICE_STEP: Duration = Duration.ofMinutes(15)
+    val DEFAULT_BEDTIME: LocalTime = LocalTime.of(23, 30)
+
+    // Starting daily budget for tagged apps, chosen by the user in onboarding (#5).
+    const val DEFAULT_DAILY_BUDGET_MINUTES = 120
+    const val MIN_DAILY_BUDGET_MINUTES = 30
+    const val MAX_DAILY_BUDGET_MINUTES = 240
+    const val DAILY_BUDGET_STEP_MINUTES = 15
+
+    // Durations offered for the user's own tasks in onboarding (#5).
+    val TASK_DURATION_CHOICES_MINUTES = listOf(10, 20, 30, 60)
 
     const val GRID_WEEKS = 4
     const val WEEKLY_DECAY = 0.5
