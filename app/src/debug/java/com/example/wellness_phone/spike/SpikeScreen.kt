@@ -243,7 +243,7 @@ private fun DemoCard(refreshCount: Int, onRefresh: () -> Unit) {
         }
     }
     SpikeCard("6. Demo mode (#20)", status) {
-        SpikeButton("Load 4 weeks of demo usage") { runAndRefresh { demo.loadDemoData(); "Demo data loaded" } }
+        SpikeButton("Load demo data (usage, tasks, streak)") { runAndRefresh { demo.loadDemoData(); "Demo data loaded" } }
         SpikeButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); "Demo data cleared" } }
         SpikeButton("+1 hour") { runAndRefresh { demo.moveClockBy(Duration.ofHours(1)); "Moved 1 hour" } }
         SpikeButton("+1 day") { runAndRefresh { demo.moveClockBy(Duration.ofDays(1)); "Moved 1 day" } }
