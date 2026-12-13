@@ -24,10 +24,13 @@ class TasksRepository(private val dao: TaskDao, private val clock: Clock) {
         ),
     )
 
+    /** The active task with this title (any case, outer spaces ignored), or null. */
+    suspend fun listedTaskId(title: String): Long? =
+        dao.observeActiveTasks().first().firstOrNull { it.title.trim().equals(title.trim(), ignoreCase = true) }?.id
+
     // A suggestion the user already has as a task (same title, any case) gives that task's id instead of a copy.
     suspend fun addUnlessListed(title: String, durationMinutes: Int, source: TaskSource): Long =
-        dao.observeActiveTasks().first().firstOrNull { it.title.trim().equals(title.trim(), ignoreCase = true) }?.id
-            ?: addTask(title, durationMinutes, source = source)
+        listedTaskId(title) ?: addTask(title, durationMinutes, source = source)
 
     suspend fun archiveTask(taskId: Long) = dao.archiveTask(taskId)
 

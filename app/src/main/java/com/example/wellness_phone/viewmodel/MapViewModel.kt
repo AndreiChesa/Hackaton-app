@@ -177,11 +177,18 @@ class MapViewModel(
         }
     }
 
-    fun addUserTask(title: String, durationMinutes: Int) {
+    // A title already in the list (same rule as suggestions) adds no second row: the list shows the one there.
+    fun addUserTask(title: String, durationMinutes: Int, onAlreadyListed: (taskId: Long) -> Unit = {}) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
         val clampedDuration = durationMinutes.coerceIn(1, MAX_TASK_DURATION_MINUTES)
         viewModelScope.launch {
+            val listedId = tasksRepository.listedTaskId(cleanTitle)
+            if (listedId != null) {
+                onAlreadyListed(listedId)
+                _uiState.update { it.copy(message = MapMessage.TaskAlreadyListed) }
+                return@launch
+            }
             tasksRepository.addTask(title = cleanTitle, durationMinutes = clampedDuration)
             _uiState.update { it.copy(message = MapMessage.TaskAdded(cleanTitle)) }
         }

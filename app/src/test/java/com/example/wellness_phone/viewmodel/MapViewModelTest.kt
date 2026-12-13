@@ -551,6 +551,21 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a title already listed in any case adds no second task and points to the one there`() = runTest {
+        val vm = createViewModel()
+        vm.addUserTask("Read 10 pages", 15)
+        runCurrent()
+        var shown: Long? = null
+
+        vm.addUserTask("  read 10 PAGES ", 20) { shown = it }
+        runCurrent()
+
+        val task = vm.uiState.value.userTasks.single()
+        assertEquals(task.id, shown)
+        assertEquals(MapMessage.TaskAlreadyListed, vm.uiState.value.message)
+    }
+
+    @Test
     fun `focusOnTask selects place task pin and sets cameraFocus`() = runTest {
         val vm = createViewModel()
         vm.addPinAsTask(gheorgheni.id)

@@ -1,6 +1,7 @@
 <resources>
     <!-- Map messages (MapMessage) -->
     <string name="map_msg_task_added">Added \"%1$s\" to your tasks</string>
+    <string name="map_msg_task_already_listed">You already have this task</string>
     <string name="map_msg_task_saved">Saved \"%1$s\"</string>
     <string name="map_msg_task_deleted">Deleted \"%1$s\"</string>
     <string name="map_msg_undo">Undo</string>
