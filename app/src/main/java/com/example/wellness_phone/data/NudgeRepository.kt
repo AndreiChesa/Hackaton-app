@@ -17,6 +17,12 @@ class NudgeRepository(private val dao: NudgeDao) {
         dao.nudgesSince(from.toEpochMilli()).map { it.toRiskFlag() }
 
     suspend fun setChoice(id: Long, choice: NudgeChoice) = dao.setChoice(id, choice.name)
+
+    /** When the last pause since [from] that the user answered with "Open anyway" appeared, or null. */
+    suspend fun lastOpenedAnywaySince(from: Instant): Instant? =
+        dao.nudgesSince(from.toEpochMilli())
+            .lastOrNull { it.choice == NudgeChoice.OPEN_ANYWAY.name }
+            ?.let { Instant.ofEpochMilli(it.atMillis) }
 }
 
 private fun NudgeLogEntity.toRiskFlag() =

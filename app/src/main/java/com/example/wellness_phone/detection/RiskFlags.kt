@@ -17,6 +17,8 @@ data class DetectionInput(
     val windDown: LocalTime?,
     val riskyWindows: List<RiskyWindow> = emptyList(),
     val existingFlags: List<RiskFlag>,
+    // When the pause last answered with "Open anyway" appeared; the user is not in the app while it is up.
+    val openedAnywayAt: Instant? = null,
 )
 
 /** The highest-priority risk reason active now for the tagged app in the foreground, or null when none holds. */
@@ -27,7 +29,10 @@ fun evaluateRisk(input: DetectionInput, now: Instant, zone: ZoneId): RiskFlag? {
     return RiskFlag(current, now, reason)
 }
 
-/** Issue #9: inside a session the pause shows once when it passes 20 minutes, so a logged long-session flag gives null. */
+/**
+ * Issue #1: the pause shows once the user has spent 15 minutes in the session since the last "Open anyway",
+ * so it comes back 15 minutes after each "Open anyway". A long-session flag logged since then gives null.
+ */
 fun longSessionFlag(input: DetectionInput, now: Instant): RiskFlag? {
     val current = currentTaggedApp(input, now) ?: return null
     val sessionRiskyAt = longSessionSince(input, now) ?: return null
@@ -56,5 +61,6 @@ private fun riskyHourSince(windows: List<RiskyWindow>, now: Instant, zone: ZoneI
 private fun longSessionSince(input: DetectionInput, now: Instant): Instant? {
     val liveSession = buildTaggedSessions(input.intervals, input.tagged)
         .lastOrNull { it.start <= now && now <= it.end } ?: return null
-    return liveSession.riskyAt(input.intervals)?.takeIf { it <= now }
+    val countFrom = input.openedAnywayAt?.takeIf { it in liveSession.start..now } ?: liveSession.start
+    return liveSession.riskyAt(input.intervals, countFrom)?.takeIf { it <= now }
 }

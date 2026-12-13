@@ -93,8 +93,8 @@ Each step: what to tap, what the audience sees, one sentence to say.
   - "Around 21:00, time on your chosen apps usually stretches out.";
   - "Your plan: If it's Thursday at 21:00, then I read 10 pages." (from the demo check-in);
   - one of your own tasks, for example "Instead: Water the plants, 10 min" (which one comes first can vary);
-  - **Close app**, and below it "Open anyway (15 s)", counting down.
-- Say: "Before the app opens, I get a pause with one of my own tasks; closing is one tap, and opening anyway only waits 15 seconds in a usual hour, 5 at other times."
+  - **Close app**, and below it "Open anyway (5 s)", counting down.
+- Say: "Before the app opens, I get a pause with one of my own tasks; closing is one tap, and opening anyway only waits 5 seconds."
 - Tap: **Close app**. They see the home screen. Open YouTube again: a new pause screen, with a full countdown.
 - Tap: **Close app**.
 
@@ -130,7 +130,7 @@ No time travel and no demo data needed: the bedtime can be any time of day, and 
    "Wind-down has started" says "Your wind-down started at 11:00: the screen is gray and notifications are quiet
    until 04:00. Calls still come through."
 3. Open YouTube: the pause screen says "Wind-down" and "It's past 11:00, the time you planned to start slowing down.",
-   with "Open anyway (15 s)".
+   with "Open anyway (5 s)".
 4. **Turn off for tonight** in the notification brings colour and sound back until 04:00.
 5. Afterwards set **Bedtime** back to 23:30 (suggested). If the wind-down was still on, colour and sound come back at once.
 

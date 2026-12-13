@@ -36,7 +36,7 @@ Spune ce urmează să vadă, arată, spune ce s-a schimbat. O singură seară, n
 
 1. Înainte să atingi ceva: „Telefonul acesta are patru săptămâni de istoric inventat și îi pot muta ceasul. Tot restul rulează pe bune.”
 2. Tabul Profile, grila: „Din minutele pe oră, a învățat că serile din timpul săptămânii sunt momentul în care timpul meu se lungește.”
-3. Profile, About and privacy, ține apăsat pe rândul **Version**, apoi pe „Demo controls” **Into the next usual hour**; deschide YouTube: „E nouă seara. Deschid YouTube.” Așteaptă ecranul de pauză (care dintre activitățile tale apare prima poate varia). „Îmi spune de ce a apărut și îmi propune propria mea activitate. Închid dintr-o singură atingere. Dacă vreau totuși să deschid, aștept cincisprezece secunde.”
+3. Profile, About and privacy, ține apăsat pe rândul **Version**, apoi pe „Demo controls” **Into the next usual hour**; deschide YouTube: „E nouă seara. Deschid YouTube.” Așteaptă ecranul de pauză (care dintre activitățile tale apare prima poate varia). „Îmi spune de ce a apărut și îmi propune propria mea activitate. Închid dintr-o singură atingere. Dacă vreau totuși să deschid, aștept cinci secunde.”
 4. **Close app**, deschide YouTube din nou: „Și e din nou acolo. De fiecare dată.”
 5. **Close app**. Trage în jos notificările: „Ecranul este gri în ora aceasta. Notificările merg în continuare. Se oprește dintr-o singură atingere.”
 6. Doar dacă mai e timp: **+1 hour** de două ori (ceasul arată cam 23:01): „Mai târziu începe liniștirea de seară: gri și liniște până la patru, apelurile sună în continuare.”
@@ -48,7 +48,7 @@ Fără călătorie în timp și fără date demo: ora de culcare poate fi oricar
 
 1. Foreground, **Profile**, „Your setup”, **Bedtime**. Lista se deschide la ora aleasă acum; alegi o oră cam peste o oră (de exemplu 12:00 la 11:05). Sus scrie „Wind-down starts at 11:00”.
 2. În câteva secunde ecranul devine gri, apare iconița Do Not Disturb și notificarea „Wind-down has started”: „Your wind-down started at 11:00: the screen is gray and notifications are quiet until 04:00. Calls still come through.”
-3. Deschide YouTube: ecranul de pauză scrie „Wind-down” și „It's past 11:00, the time you planned to start slowing down.”, cu „Open anyway (15 s)”.
+3. Deschide YouTube: ecranul de pauză scrie „Wind-down” și „It's past 11:00, the time you planned to start slowing down.”, cu „Open anyway (5 s)”.
 4. **Turn off for tonight** din notificare aduce înapoi culorile și sunetul până la 04:00.
 5. La final pune **Bedtime** înapoi la 23:30 (suggested). Dacă wind-down era încă pornit, culorile și sunetul revin imediat.
 

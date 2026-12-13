@@ -58,6 +58,7 @@ import com.example.wellness_phone.R
 import com.example.wellness_phone.appContainer
 import com.example.wellness_phone.data.NudgeChoice
 import com.example.wellness_phone.data.TaskSource
+import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.FlagReason
 import com.example.wellness_phone.detection.usageDayStart
 import com.example.wellness_phone.ui.theme.DuskHeader
@@ -143,7 +144,7 @@ class NudgeActivity : ComponentActivity() {
             reasonText = nudge.reasonText,
             plan = loaded.plan,
             task = loaded.task,
-            countdown = openAnywayCountdown(nudge.reason),
+            countdown = DetectionThresholds.OPEN_ANYWAY_COUNTDOWN,
             actions = PauseActions(
                 onClose = { closeApp(nudge) },
                 onTask = { doTask(nudge, it) },
