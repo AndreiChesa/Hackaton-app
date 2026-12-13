@@ -1,11 +1,14 @@
 package com.example.wellness_phone.ui.demo
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,14 +32,18 @@ fun demoBadgeText(demoDataLoaded: Boolean, timeTravelling: Boolean): Int? = when
 @Composable
 fun DemoDataBadge(@StringRes textRes: Int, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
-    Box(modifier.fillMaxWidth().padding(top = Spacing.xs), contentAlignment = Alignment.Center) {
-        Text(
-            text = stringResource(textRes),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-                .padding(horizontal = Spacing.m, vertical = Spacing.xs),
-        )
+    // An opaque strip with a line under it, so the tab content scrolling below never seems to slide under the tag.
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxWidth().padding(vertical = Spacing.xs), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(textRes),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                    .padding(horizontal = Spacing.m, vertical = Spacing.xs),
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
