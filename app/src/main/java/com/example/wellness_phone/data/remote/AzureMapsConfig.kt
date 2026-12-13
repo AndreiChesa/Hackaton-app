@@ -29,6 +29,9 @@ object AzureMapsConfig {
     fun tileSourceFor(subscriptionKey: String): TileSource =
         if (subscriptionKey.isBlank()) TileSource.OSM else TileSource.AZURE
 
+    /** The credit the tiles' licence asks for; also shown as text on the map, as MapLibre's (i) lists only linked ones. */
+    fun attributionFor(source: TileSource): String = if (source == TileSource.AZURE) ATTRIBUTION else OSM_ATTRIBUTION
+
     fun osmTileUrls(): List<String> = listOf("https://$OSM_HOST/{z}/{x}/{y}.png")
 
     private const val API_VERSION = "2024-04-01"
@@ -46,7 +49,7 @@ object AzureMapsConfig {
             TileSource.OSM -> osmTileUrls()
         }
         val maxZoom = if (source == TileSource.AZURE) AZURE_MAX_ZOOM else OSM_MAX_ZOOM
-        val attribution = if (source == TileSource.AZURE) ATTRIBUTION else OSM_ATTRIBUTION
+        val attribution = attributionFor(source)
         return """
             {
               "version": 8,

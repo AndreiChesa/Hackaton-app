@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.wellness_phone.BuildConfig
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.model.GeoPoint
+import com.example.wellness_phone.data.remote.AzureMapsConfig
 import com.example.wellness_phone.ui.components.DwellBanner
 import com.example.wellness_phone.ui.components.QuestBottomSheet
 import com.example.wellness_phone.ui.components.QuestMap
@@ -70,6 +72,8 @@ private sealed interface PendingLocationAction {
 
 // Kept as text, so a rotation while the location dialog is open still knows what to do after Allow.
 private const val RECENTER_KEY = "recenter"
+// Keeps the map credit readable over light and dark tiles.
+private const val CREDIT_BACKGROUND_ALPHA = 0.7f
 
 private fun PendingLocationAction.toKey(): String = when (this) {
     PendingLocationAction.Recenter -> RECENTER_KEY
@@ -221,6 +225,7 @@ fun MapScreen(
                 onClick = { requestWithPermission(PendingLocationAction.Recenter) },
                 modifier = Modifier.align(Alignment.BottomEnd),
             )
+            MapCredit(mapsKey, Modifier.align(Alignment.BottomStart))
         }
     }
 
@@ -307,3 +312,17 @@ private fun hasLocationPermission(context: Context): Boolean =
     LocationPermissions.any {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
+
+// Always on screen: the tiles' licence asks for the credit to be visible, not only behind the map's (i).
+@Composable
+private fun MapCredit(mapsKey: String, modifier: Modifier = Modifier) {
+    val source = AzureMapsConfig.tileSourceFor(mapsKey)
+    Text(
+        AzureMapsConfig.attributionFor(source),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = CREDIT_BACKGROUND_ALPHA), RoundedCornerShape(Spacing.xs))
+            .padding(horizontal = Spacing.xs),
+    )
+}
