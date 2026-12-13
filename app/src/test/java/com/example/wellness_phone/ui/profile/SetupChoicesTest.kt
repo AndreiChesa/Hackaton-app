@@ -3,6 +3,7 @@ package com.example.wellness_phone.ui.profile
 import com.example.wellness_phone.R
 import com.example.wellness_phone.data.InstalledApp
 import com.example.wellness_phone.data.TaggedAppEntity
+import com.example.wellness_phone.winddown.StillOn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -47,6 +48,14 @@ class SetupChoicesTest {
         assertEquals(WindDownReach.GRAY_AND_QUIET, windDownReach(hasDndAccess = true, canWriteSecureSettings = true))
         assertEquals(WindDownReach.GRAY_ONLY, windDownReach(hasDndAccess = false, canWriteSecureSettings = true))
         assertEquals(WindDownReach.NOTHING, windDownReach(hasDndAccess = false, canWriteSecureSettings = false))
+    }
+
+    @Test
+    fun windDownRuleLeftOnWithoutAccessIsToldAsQuietNow() {
+        val reach = windDownReach(hasDndAccess = false, canWriteSecureSettings = true, stillOn = StillOn.WIND_DOWN_RULE)
+
+        assertEquals(WindDownReach.ON_UNTIL_ACCESS, reach)
+        assertNull(missingAccessNotice(reach, windDownOn = true, usualHoursGrayOn = true))
     }
 
     @Test

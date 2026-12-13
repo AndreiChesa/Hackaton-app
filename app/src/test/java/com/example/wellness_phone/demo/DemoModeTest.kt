@@ -242,6 +242,18 @@ class DemoModeTest {
     }
 
     @Test
+    fun afterAllDataIsDeletedTheClockIsRealAndNoDemoStateIsLeft() = runBlocking {
+        demo.loadDemoData()
+        demo.jumpIntoNextRiskyWindow()
+
+        demo.forgetAfterDataDeleted()
+
+        assertEquals(realNow, clock.instant())
+        assertFalse(demo.isTimeTravelling.value)
+        assertFalse(demo.isDemoDataLoaded.value)
+    }
+
+    @Test
     fun loadingAndClearingTellTheRiskGridCachesToRebuild() = runBlocking {
         demo.loadDemoData()
         assertEquals(1, historyChanges.versions.value)

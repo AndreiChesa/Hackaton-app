@@ -144,7 +144,7 @@ class WindDownController(
             rulesState = dnd.activate(decision.state)
             lastRulesInput = input
         }
-        val stillOn = stillOnAfter(decision, gray)
+        val stillOn = stillOnAfter(decision, gray, input.dndAccess)
         val applied = ruleEffects(rulesState).let { it.copy(gray = it.gray || gray == ScreenGray.ON) }
         tell(stillOn ?: windDown?.let { noticeFacts(decision, it, applied) }, always = switchRules)
         leftOn.value = stillOn
@@ -153,8 +153,12 @@ class WindDownController(
 
     private fun rulesLeftOn(decision: Decision) = rulesState != DisplayState.NONE && rulesState != decision.state
 
-    private fun stillOnAfter(decision: Decision, gray: ScreenGray): StillOn? = when {
-        rulesLeftOn(decision) -> stillOnFor(rulesState)
+    // A rule that is on while access is gone is told even when it should be on: the app could not turn it off.
+    private fun rulesOutOfReach(decision: Decision, dndAccess: Boolean) =
+        rulesLeftOn(decision) || (rulesState != DisplayState.NONE && !dndAccess)
+
+    private fun stillOnAfter(decision: Decision, gray: ScreenGray, dndAccess: Boolean): StillOn? = when {
+        rulesOutOfReach(decision, dndAccess) -> stillOnFor(rulesState)
         gray == ScreenGray.LEFT_ON -> StillOn.GRAYSCALE
         else -> null
     }

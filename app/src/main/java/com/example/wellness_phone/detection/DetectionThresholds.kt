@@ -13,11 +13,7 @@ object DetectionThresholds {
     // The budget and the wind-down window reset at 04:00, not midnight, so late-night use stays one window.
     const val USAGE_DAY_START_HOUR = 4
 
-    // Wind-down is an evening setting; a time from 04:00 up to this hour would cover the whole day, so it is ignored.
-    const val EARLIEST_WIND_DOWN_HOUR = 12
-
-    // Onboarding asks for a bedtime (20:00 to 03:59); wind-down starts this long before it.
-    const val EARLIEST_BEDTIME_HOUR = 20
+    // Any bedtime can be picked; wind-down starts this long before it and lasts until the usage day ends.
     val WIND_DOWN_LEAD: Duration = Duration.ofMinutes(60)
     // The home screen shows the dusk header in this stretch before wind-down starts.
     val DUSK_HOUR_LEAD: Duration = Duration.ofMinutes(60)

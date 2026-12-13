@@ -321,12 +321,16 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun bedtimeOutsideTheEveningIsIgnored() {
-        viewModel.setBedtime(LocalTime.of(19, 45))
+    fun bedtimeOffTheListIsIgnored() {
+        viewModel.setBedtime(LocalTime.of(19, 50))
         assertNull(viewModel.state.value.bedtime)
+    }
 
-        viewModel.setBedtime(LocalTime.of(4, 0))
-        assertNull(viewModel.state.value.bedtime)
+    @Test
+    fun middayBedtimeCanBePicked() {
+        viewModel.setBedtime(LocalTime.of(12, 0))
+
+        assertEquals(LocalTime.of(12, 0), viewModel.state.value.bedtime)
     }
 
     @Test

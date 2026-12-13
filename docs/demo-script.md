@@ -35,7 +35,7 @@ the Foreground icon opens it again instead of the app. Profile then is still on 
    - "Which apps take your time?": tick **YouTube** (or the app you will open). Keep at least one ticked. **Continue**.
    - "What do you enjoy doing?": type one interest, for example "Reading", and tap **Add** (at least one is needed). **Continue**.
    - "Your first activities": type a task, tap a duration, tap **Add**. Add two, for example
-     "Water the plants" with **10 min** and "Practice guitar" with **20 min**. The pause screen offers these first. **Continue**.
+     "Water the plants" with **10 min** and "Practice guitar" with **20 min**. The pause screen offers your own tasks before the demo ones. **Continue**.
    - "Your evening": tap **Pick a time**, then "23:30 (suggested)". The line under it says "Wind-down starts at 22:30". **Continue**.
    - "Permissions": go down the cards in order. Each one asks once, here; the app never asks again by itself later.
      After each, you are back on this step and the card says "Allowed".
@@ -72,6 +72,8 @@ Each step: what to tap, what the audience sees, one sentence to say.
 
 - Tap: nothing yet. Foreground is on the Tasks tab.
 - They see: "Your phone time usually stretches around 21:00 on weekdays", and the "Demo data" badge at the top.
+  In the hour before the wind-down (21:30 to 22:30 with bedtime 23:30) the Tasks tab starts with
+  "Your wind-down starts at 22:30" above that line.
 - Say: "The history on this phone is four weeks of made-up evenings; everything you see next runs on the phone for real."
 - Tap: the **Profile** tab.
 - They see: "Your usual hours", "Minutes per hour on your chosen apps over the last 4 weeks. Your usual hours are outlined.",
@@ -90,7 +92,7 @@ Each step: what to tap, what the audience sees, one sentence to say.
   - a headline: "A short pause?", "A moment for you" or "What would you like to do now?";
   - "Around 21:00, time on your chosen apps usually stretches out.";
   - "Your plan: If it's Thursday at 21:00, then I read 10 pages." (from the demo check-in);
-  - one of your own tasks, for example "Instead: Water the plants, 10 min" (the next pause offers the other one);
+  - one of your own tasks, for example "Instead: Water the plants, 10 min" (which one comes first can vary);
   - **Close app**, and below it "Open anyway (10 s)", counting down.
 - Say: "Before the app opens, I get a pause with one of my own tasks; closing is one tap, and opening anyway only waits 10 seconds."
 - Tap: **Close app**. They see the home screen. Open YouTube again: a new pause screen, with a full countdown.
@@ -105,11 +107,11 @@ Each step: what to tap, what the audience sees, one sentence to say.
   "This is one of your usual hours, so the screen is gray until 23:00. Notifications work as usual."
 - Say: "In my usual hours the screen turns gray, so the colourful feed looks plain; notifications still come through."
 - Tap: **Turn off now** in the notification. Colour comes back.
-- Tap: "Demo controls", **+1 hour** twice. The clock reads 23:01. Wait up to a minute
-  (or **Check now (after time travel)**). Pull down the notification shade.
+- Tap: "Demo controls", **+1 hour** twice. The clock reads about 23:01. Gray and Do Not Disturb follow
+  within a few seconds (if not, **Check now (after time travel)**). Pull down the notification shade.
 - They see: gray again, the Do Not Disturb icon in the status bar, and the notification "Wind-down has started":
-  "You chose 22:30 to start winding down: the screen is gray and notifications are quiet until 04:00. Calls still come through."
-- Say: "From the evening time I chose, the screen is gray and the phone is quiet until 04:00, and calls still ring."
+  "Your wind-down started at 22:30: the screen is gray and notifications are quiet until 04:00. Calls still come through."
+- Say: "An hour before the bedtime I chose, the screen is gray and the phone is quiet until 04:00, and calls still ring."
 - Tap: **Turn off for tonight**. Colour and sound come back.
 - Say: "One tap, and the phone is as it was."
 
@@ -117,6 +119,20 @@ Each step: what to tap, what the audience sees, one sentence to say.
 
 - Tap: "Demo controls", **Back to real time**. The page says "Time travel: off (recording usage)".
 - Say: "Detection runs on the phone. Raw usage and location never leave it, and every feature has a switch in Profile."
+
+## Showing the wind-down on the real clock
+
+No time travel and no demo data needed: the bedtime can be any time of day, and wind-down starts one hour before it.
+
+1. Foreground, **Profile**, "Your setup", **Bedtime**. The list opens at the current bedtime; scroll to a time about
+   one hour from now (for example 12:00 at 11:05) and tap it. The line at the top says "Wind-down starts at 11:00".
+2. Within a few seconds the screen turns gray, the Do Not Disturb icon appears, and the notification
+   "Wind-down has started" says "Your wind-down started at 11:00: the screen is gray and notifications are quiet
+   until 04:00. Calls still come through."
+3. Open YouTube: the pause screen says "Wind-down" and "It's past 11:00, the time you planned to start slowing down.",
+   with "Open anyway (10 s)".
+4. **Turn off for tonight** in the notification brings colour and sound back until 04:00.
+5. Afterwards set **Bedtime** back to 23:30 (suggested). If the wind-down was still on, colour and sound come back at once.
 
 ## How it detects your usual hours
 
@@ -138,7 +154,7 @@ If someone asks, these are the facts:
 2. If the screen is still gray or Do Not Disturb is on: `scripts/demo-setup.sh -r`.
 3. "Demo controls": **Load demo data (usage, tasks, streak)** again.
    Loading and clearing demo data never change your own chosen apps, interests, bedtime or tasks.
-4. Press Home and leave YouTube closed.
+4. Press Home, leave YouTube closed, and open Foreground on the Tasks tab.
 
 For a completely fresh run, `scripts/demo-setup.sh -f` and the setup in "Before you go on stage" again, permissions
 included (or `-f -g` to skip them on a rehearsal).
@@ -156,7 +172,7 @@ Keep talking. Switch to the backup recording if two fixes in a row fail.
 | "No usual hour yet" after the jump | Same: load the demo data. |
 | The backend is slow or offline | The run above needs no network. The weekly review then says "Your detailed review will appear here when your phone is online." |
 | The clock is stuck in a moved state | "Demo controls", **Back to real time**. |
-| The app crashed | Open Foreground again. Demo data stays. Check that "Foreground is running" is back. |
+| The app crashed | Open Foreground again. Demo data stays, but the app clock is back on real time. Check that "Foreground is running" is back. Open "Demo controls", tap **Back to real time**, then jump again (for example **Into the next usual hour**). |
 
 ## Known limits, to say honestly if asked
 

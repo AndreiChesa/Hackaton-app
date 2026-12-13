@@ -8,5 +8,6 @@ class WellnessApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container.purgeOldDataInBackground()
+        container.forgetWindDownEndsAheadInBackground()
     }
 }

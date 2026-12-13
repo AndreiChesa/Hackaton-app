@@ -38,9 +38,9 @@
     <string name="wind_down_rule_name">Wind-down</string>
     <string name="usual_hours_rule_name">Gray screen in your usual hours</string>
     <string name="wind_down_notice_title">Wind-down has started</string>
-    <string name="wind_down_notice_gray_and_quiet">You chose %1$s to start winding down: the screen is gray and notifications are quiet until %2$s. Calls still come through.</string>
-    <string name="wind_down_notice_gray">You chose %1$s to start winding down: the screen is gray until %2$s.</string>
-    <string name="wind_down_notice_quiet">You chose %1$s to start winding down: notifications are quiet until %2$s. Calls still come through.</string>
+    <string name="wind_down_notice_gray_and_quiet">Your wind-down started at %1$s: the screen is gray and notifications are quiet until %2$s. Calls still come through.</string>
+    <string name="wind_down_notice_gray">Your wind-down started at %1$s: the screen is gray until %2$s.</string>
+    <string name="wind_down_notice_quiet">Your wind-down started at %1$s: notifications are quiet until %2$s. Calls still come through.</string>
     <string name="wind_down_turn_off_tonight">Turn off for tonight</string>
     <string name="usual_hours_gray_title">Gray screen for a little while</string>
     <string name="usual_hours_gray_until">This is one of your usual hours, so the screen is gray until %1$s. Notifications work as usual.</string>
@@ -48,7 +48,7 @@
     <string name="usual_hours_turn_off_now">Turn off now</string>
     <string name="still_on_wind_down_title">Wind-down is still on</string>
     <string name="still_on_gray_title">The screen is still gray</string>
-    <string name="still_on_wind_down">Wind-down is still on in the phone\'s settings: allow Do Not Disturb access to turn it off.</string>
+    <string name="still_on_wind_down">Wind-down is on in the phone\'s settings, so notifications are quiet now. Allow Do Not Disturb access so the app can turn it off.</string>
     <string name="still_on_usual_hours">The gray screen for your usual hours is still on in the phone\'s settings: allow Do Not Disturb access to turn it off.</string>
     <string name="still_on_grayscale">The screen is still gray because the app can no longer change it. Turn off Color correction in Accessibility settings.</string>
     <string name="still_on_allow_dnd">Allow Do Not Disturb access</string>

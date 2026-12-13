@@ -53,7 +53,7 @@ class MapViewModelTest {
         questRepo: FakeQuestRepository = FakeQuestRepository(),
         location: FakeLocationProvider = FakeLocationProvider(),
         clock: Clock = SchedulerClock(testScheduler),
-        demoActive: Boolean = false,
+        quickDwellOn: Boolean = false,
     ): MapViewModel {
         taskDao = FakeTaskDao()
         locationProvider = location
@@ -64,7 +64,7 @@ class MapViewModelTest {
             questRepo,
             location,
             clock,
-            demoActive = flowOf(demoActive),
+            quickDwellOn = flowOf(quickDwellOn),
             usageDayTicks = usageDay,
         )
         runCurrent()
@@ -505,10 +505,9 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `dwell tools stay hidden and the toggle is ignored outside demo mode`() = runTest {
-        val vm = createViewModel(demoActive = false)
-
-        vm.onDwellModeToggled()
+    fun `dwell tools stay hidden unless the demo controls switch them on`() = runTest {
+        val vm = createViewModel(quickDwellOn = false)
+        runCurrent()
 
         assertFalse(vm.uiState.value.showDwellTools)
         assertEquals(DwellMode.REAL, vm.uiState.value.dwellMode)
@@ -516,10 +515,9 @@ class MapViewModelTest {
 
     @Test
     fun `debug dwell stops and clears immediately when map is hidden`() = runTest {
-        val vm = createViewModel(demoActive = true)
+        val vm = createViewModel(quickDwellOn = true)
         vm.onLocationPermissionResult(true)
         vm.onMapVisibilityChanged(true)
-        vm.onDwellModeToggled() // DEMO (10s)
         locationProvider.setFix(point = atGheorgheni, accuracyMeters = 10f, ageMillis = 1_000L)
 
         vm.onRecenterClicked()
@@ -538,10 +536,9 @@ class MapViewModelTest {
 
     @Test
     fun `debug dwell completes after 10s when map stays visible`() = runTest {
-        val vm = createViewModel(demoActive = true)
+        val vm = createViewModel(quickDwellOn = true)
         vm.onLocationPermissionResult(true)
         vm.onMapVisibilityChanged(true)
-        vm.onDwellModeToggled() // DEMO (10s)
         locationProvider.setFix(point = atGheorgheni, accuracyMeters = 10f, ageMillis = 1_000L)
 
         vm.onRecenterClicked()
@@ -551,6 +548,21 @@ class MapViewModelTest {
 
         assertEquals(1, taskDao.completions.value.size)
         assertTrue(vm.uiState.value.userTasks.first().isCompleted)
+    }
+
+    @Test
+    fun `a title already listed in any case adds no second task and points to the one there`() = runTest {
+        val vm = createViewModel()
+        vm.addUserTask("Read 10 pages", 15)
+        runCurrent()
+        var shown: Long? = null
+
+        vm.addUserTask("  read 10 PAGES ", 20) { shown = it }
+        runCurrent()
+
+        val task = vm.uiState.value.userTasks.single()
+        assertEquals(task.id, shown)
+        assertEquals(MapMessage.TaskAlreadyListed, vm.uiState.value.message)
     }
 
     @Test

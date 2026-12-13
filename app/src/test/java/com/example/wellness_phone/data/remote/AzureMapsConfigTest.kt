@@ -112,4 +112,10 @@ class AzureMapsConfigTest {
         override fun withWriteTimeout(timeout: Int, unit: TimeUnit): Interceptor.Chain = this
         override fun writeTimeoutMillis(): Int = 0
     }
+
+    @Test
+    fun creditMatchesTheTileSource() {
+        assertEquals("© OpenStreetMap contributors", AzureMapsConfig.attributionFor(AzureMapsConfig.tileSourceFor("")))
+        assertEquals(AzureMapsConfig.ATTRIBUTION, AzureMapsConfig.attributionFor(AzureMapsConfig.tileSourceFor("key")))
+    }
 }

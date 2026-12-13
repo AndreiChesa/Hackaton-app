@@ -132,10 +132,4 @@ class DwellTimerTest {
         assertEquals("1 minute", formatDurationWords(60_000))
         assertEquals("1 second", formatDurationWords(1_000))
     }
-
-    @Test
-    fun `chip labels are derived from DwellMode`() {
-        assertEquals("Debug: off", DwellMode.REAL.chipLabel)
-        assertEquals("Demo: 10s", DwellMode.DEMO.chipLabel)
-    }
 }

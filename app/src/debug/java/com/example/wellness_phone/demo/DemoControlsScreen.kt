@@ -41,12 +41,17 @@ fun DemoControlsScreen(refreshCount: Int, onRefresh: () -> Unit) {
     var lastResult by remember { mutableStateOf("") }
     val dataLoaded by demo.isDemoDataLoaded.collectAsState()
     val travelling by demo.isTimeTravelling.collectAsState()
+    val quickDwell by demo.isQuickMapDwellOn.collectAsState()
     val now = remember(refreshCount, travelling) { LocalDateTime.now(container.clock).truncatedTo(ChronoUnit.MINUTES) }
     fun runAndRefresh(action: suspend () -> String) {
         scope.launch {
             lastResult = action()
             onRefresh()
         }
+    }
+    // The screen and Do Not Disturb follow the new time at once, as "Check now" does, not at the next pass.
+    fun runAndRefreshAfterClockMove(action: suspend () -> String) = runAndRefresh {
+        action().also { container.windDown.checkNow() }
     }
     // Both also drop what was written at a moved-ahead clock, so the phone is as it was before demo mode.
     val forgetFutureState: suspend () -> Unit = {
@@ -69,17 +74,17 @@ fun DemoControlsScreen(refreshCount: Int, onRefresh: () -> Unit) {
         DemoButton("Load demo data (usage, tasks, streak)") { runAndRefresh { demo.loadDemoData(); "Demo data loaded" } }
         DemoButton("Clear demo data") { runAndRefresh { demo.clearDemoData(); forgetFutureState(); "Demo data cleared" } }
         DemoButton("Into the next usual hour") {
-            runAndRefresh { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No usual hour yet" }
+            runAndRefreshAfterClockMove { if (demo.jumpIntoNextRiskyWindow()) "Jumped" else "No usual hour yet" }
         }
         DemoButton("10 min before the next usual hour") {
-            runAndRefresh { if (demo.jumpBeforeNextRiskyWindow()) "Jumped" else "No usual hour yet" }
+            runAndRefreshAfterClockMove { if (demo.jumpBeforeNextRiskyWindow()) "Jumped" else "No usual hour yet" }
         }
-        DemoButton("+1 hour") { runAndRefresh { demo.moveClockBy(Duration.ofHours(1)); "Moved 1 hour" } }
+        DemoButton("+1 hour") { runAndRefreshAfterClockMove { demo.moveClockBy(Duration.ofHours(1)); "Moved 1 hour" } }
         DemoButton("Set clock…") {
-            pickDateTime(context, start = now) { picked -> runAndRefresh { demo.setClockTo(picked); "Clock set to $picked" } }
+            pickDateTime(context, start = now) { picked -> runAndRefreshAfterClockMove { demo.setClockTo(picked); "Clock set to $picked" } }
         }
         DemoButton("Back to real time") {
-            runAndRefresh { demo.backToRealTime(); forgetFutureState(); "Real time, recording resumed" }
+            runAndRefreshAfterClockMove { demo.backToRealTime(); forgetFutureState(); "Real time, recording resumed" }
         }
         DemoButton("Check now (after time travel)") { runAndRefresh { container.windDown.checkNow(); "Checked" } }
         DemoButton("Pause screen in 10 s") {
@@ -87,6 +92,9 @@ fun DemoControlsScreen(refreshCount: Int, onRefresh: () -> Unit) {
             lastResult = "Pause screen in 10 s: open the app now"
         }
         PinHackathonButton(onResult = { lastResult = it })
+        DemoButton(if (quickDwell) "Map: 10 s visit timer is on (turn off)" else "Map: 10 s visit timer") {
+            demo.setQuickMapDwell(!quickDwell)
+        }
         DemoButton("Start monitor") {
             lastResult = if (MonitorStarter.startIfReady(context, onboardingDone = true)) "Monitor started" else "Usage access is off"
         }

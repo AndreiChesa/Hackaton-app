@@ -8,7 +8,12 @@ import com.example.wellness_phone.data.TaskEntity
 import com.example.wellness_phone.data.TasksRepository
 import com.example.wellness_phone.data.inMemoryDatabase
 import com.example.wellness_phone.detection.ZONE
+import com.example.wellness_phone.time.MovableClock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,6 +23,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
@@ -46,6 +53,25 @@ class StreakTrackerTest {
     @After
     fun tearDown() {
         database.close()
+    }
+
+    // Left open over the week's start: the new usage day alone moves "this week" on, with no new completion.
+    @Test
+    fun aNewWeekIsCountedWhenTheDayTicksOver() = runBlocking {
+        val movable = MovableClock(clock)
+        val dayStarts = MutableStateFlow(Instant.EPOCH)
+        val ticking = StreakTracker(TasksRepository(database.taskDao(), movable), settings, movable, dayStarts)
+        complete(thisMonday, hour = 10)
+        complete(thisMonday.plusDays(1), hour = 10)
+        val summaries = Channel<StreakSummary?>(Channel.UNLIMITED)
+        val job = launch(Dispatchers.Default) { ticking.observe().collect { summaries.send(it) } }
+        assertEquals(2, summaries.receive()?.thisWeekActiveDays)
+
+        movable.offset = Duration.ofDays(7)
+        dayStarts.value = Instant.ofEpochSecond(1)
+
+        assertEquals(0, summaries.receive()?.thisWeekActiveDays)
+        job.cancel()
     }
 
     @Test

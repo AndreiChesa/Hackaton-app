@@ -9,6 +9,7 @@ sealed interface MapMessage {
     val opensSettings: Boolean get() = false
 
     data class TaskAdded(val title: String) : MapMessage
+    data object TaskAlreadyListed : MapMessage
     data class TaskSaved(val title: String) : MapMessage
     data class TaskDeleted(val taskId: Long, val title: String) : MapMessage
     data class TaskCompleted(val title: String) : MapMessage

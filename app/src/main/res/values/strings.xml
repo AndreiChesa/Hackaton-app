@@ -13,7 +13,7 @@
     <string name="nudge_reason_risky_hour">One of your usual hours</string>
     <string name="nudge_reason_wind_down">Wind-down</string>
     <string name="nudge_reason_long_session">Long session</string>
-    <string name="usual_hours_none">Your usual hours show up here after a few days</string>
+    <string name="usual_hours_none">Your usual hours show up here after a few days.</string>
     <string name="usual_hours_weekdays">Your phone time usually stretches around %1$s on weekdays</string>
     <string name="usual_hours_weekends">Your phone time usually stretches around %1$s at the weekend</string>
     <string name="usual_hours_most_days">Your phone time usually stretches around %1$s most days</string>
@@ -67,8 +67,6 @@
     <string name="quest_im_here_hint">Be within %1$d m, then tap \"I\'m here\"</string>
     <string name="dwell_banner_header">Stay here to finish</string>
     <string name="dwell_in_progress_sheet">In progress: stay here to finish</string>
-    <string name="dwell_chip_cd_format">Debug timer: %1$s</string>
-    <string name="dwell_chip_action_label">Toggle debug mode</string>
 
     <!-- Interests (Profile) -->
     <string name="prefs_profile_title">Your interests</string>
@@ -106,6 +104,7 @@
     <string name="profile_pause_screen_text">Offers one of your tasks instead</string>
     <string name="profile_wind_down">Gray, quiet evening</string>
     <string name="profile_wind_down_text">Gray screen and quiet notifications</string>
+    <string name="profile_wind_down_text_on_until_access">Notifications are quiet now: turning it off needs Do Not Disturb access</string>
     <string name="profile_wind_down_text_gray_only">Gray screen only: notifications stay on</string>
     <string name="profile_wind_down_text_nothing">Needs Do Not Disturb access to work</string>
     <string name="profile_risky_grayscale">Gray screen in your usual hours</string>
@@ -129,7 +128,7 @@
 
     <string name="onboarding_welcome_title">Welcome</string>
     <string name="onboarding_welcome_text">Pick the apps that take more of your time than you\'d like, what you enjoy doing, and when your evening should slow down. You can change everything later.</string>
-    <string name="onboarding_welcome_privacy">Your data stays on your phone. No account needed.</string>
+    <string name="onboarding_welcome_privacy">Your usage and location stay on your phone. No account needed.</string>
 
     <string name="onboarding_apps_title">Which apps take your time?</string>
     <string name="onboarding_apps_text">The ones that leave you more tired than you\'d like. Pick at least one.</string>

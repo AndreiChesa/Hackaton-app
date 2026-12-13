@@ -145,7 +145,7 @@ private fun rememberProfileState(): ProfileState? {
         weeklyCheckInDone = checkInDone,
         chosenApps = apps?.map { it.label } ?: return null,
         grantedPermissions = granted,
-        windDownReach = windDownReach(PermissionKind.DO_NOT_DISTURB in granted, canWriteSecure),
+        windDownReach = windDownReach(PermissionKind.DO_NOT_DISTURB in granted, canWriteSecure, stillOn),
         stillOn = stillOn,
         versionName = BuildConfig.VERSION_NAME,
     )
@@ -223,6 +223,7 @@ private fun deleteEverythingAndRestart(context: Context) {
         MonitorStarter.stop(context)
         container.windDown.restore()
         deleteAllData(container.database, appPreferenceFiles(context), container.settingsRepository)
+        container.demoMode.forgetAfterDataDeleted()
         clearMapTileCache(context)
         withContext(Dispatchers.Main) { restartApp(context) }
     }

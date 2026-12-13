@@ -142,7 +142,7 @@ fun MainScreen(
                             onTaskFocused = mainViewModel::onTaskFocused,
                             suggestions = tasksState.suggestions,
                             onAddSuggestion = tasksViewModel::addSuggestion,
-                            onAddTask = mapViewModel::addUserTask,
+                            onAddTask = { title, minutes -> mapViewModel.addUserTask(title, minutes, mainViewModel::focusTask) },
                             onEditTask = mapViewModel::editUserTask,
                             onMarkDone = mapViewModel::completeUserTaskManually,
                             onArchiveTask = mapViewModel::archiveUserTask,

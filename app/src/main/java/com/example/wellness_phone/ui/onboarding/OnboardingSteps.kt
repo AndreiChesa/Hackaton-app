@@ -1,5 +1,8 @@
 package com.example.wellness_phone.ui.onboarding
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -45,12 +49,16 @@ import com.example.wellness_phone.detection.CLOCK_TIME_FORMAT
 import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.DetectionThresholds.TASK_DURATION_CHOICES_MINUTES
 import com.example.wellness_phone.detection.bedtimeChoices
+import com.example.wellness_phone.detection.bedtimeListStart
 import com.example.wellness_phone.detection.windDownFor
 import com.example.wellness_phone.ui.components.Hairline
 import com.example.wellness_phone.ui.theme.Spacing
 import java.time.LocalTime
 
 private val APP_ROW_HEIGHT = 56.dp
+
+// A menu item's minimum height in Material 3.
+private val MENU_ROW_HEIGHT = 48.dp
 
 @Composable
 fun StepColumn(title: String, text: String, content: @Composable () -> Unit) {
@@ -97,10 +105,12 @@ fun AppsStep(state: OnboardingUiState, onLoad: suspend () -> Unit, onToggle: (St
 @Composable
 private fun AppRow(app: InstalledApp, checked: Boolean, onToggle: (String) -> Unit) {
     // One toggleable row, so a screen reader reads the label and the tick together as one checkbox.
+    // The sideways drag is taken first, so a swipe across the row cancels the tap instead of ticking the app.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = APP_ROW_HEIGHT)
+            .draggable(rememberDraggableState {}, Orientation.Horizontal)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle(app.packageName) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -194,14 +204,20 @@ fun EveningStep(state: OnboardingUiState, onBedtime: (LocalTime) -> Unit) {
     }
 }
 
+// The menu holds the whole day, so it opens scrolled to the chosen or suggested bedtime.
 @Composable
 private fun BedtimePicker(bedtime: LocalTime?, onBedtime: (LocalTime) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    val menuScroll = rememberScrollState()
+    val rowHeightPx = with(LocalDensity.current) { MENU_ROW_HEIGHT.roundToPx() }
+    LaunchedEffect(expanded) {
+        if (expanded) menuScroll.scrollTo(bedtimeListStart(bedtime) * rowHeightPx)
+    }
     Box {
         OutlinedButton(onClick = { expanded = true }) {
             Text(bedtime?.format(CLOCK_TIME_FORMAT) ?: stringResource(R.string.onboarding_bedtime_choose))
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, scrollState = menuScroll) {
             bedtimeChoices().forEach { choice ->
                 DropdownMenuItem(
                     text = { Text(bedtimeLabel(choice)) },

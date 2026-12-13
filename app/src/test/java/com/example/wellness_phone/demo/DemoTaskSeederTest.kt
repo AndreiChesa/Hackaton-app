@@ -151,6 +151,22 @@ class DemoTaskSeederTest {
     }
 
     @Test
+    fun anInterestTheUserHasInAnyCaseIsNotSeededAgainNorCleared() = runBlocking {
+        database.settingsDao().insertInterest(InterestEntity(name = "Reading"))
+
+        demo.loadDemoData()
+        assertEquals(listOf("Reading", "guitar", "walking"), database.settingsDao().observeInterests().first().map { it.name })
+
+        demo.clearDemoData()
+        assertEquals(listOf("Reading"), database.settingsDao().observeInterests().first().map { it.name })
+    }
+
+    @Test
+    fun demoInterestsSkipThoseAlreadyThereWhateverTheCase() {
+        assertEquals(listOf("walking", "guitar"), demoInterestsToAdd(listOf(" READING ", "chess")))
+    }
+
+    @Test
     fun clearRemovesEverythingSeeded() = runBlocking {
         demo.loadDemoData()
 

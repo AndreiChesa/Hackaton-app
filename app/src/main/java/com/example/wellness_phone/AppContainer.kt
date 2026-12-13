@@ -43,12 +43,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.ZoneId
 
 private const val TAG = "AppContainer"
 
 class AppContainer(private val context: Context) {
-    // Demo mode sets movableClock.offset; everything else just reads clock. Days and hours follow the phone's zone.
-    val movableClock = MovableClock(Clock.systemDefaultZone())
+    // Demo mode sets movableClock.offset; everything else just reads clock. Days and hours follow the phone's zone,
+    // read again each time, so a zone change applies at once.
+    val movableClock = MovableClock(Clock.systemUTC(), ZoneId::systemDefault)
     val clock: Clock = movableClock
 
     val database: AppDatabase by lazy { AppDatabase.create(context) }
@@ -88,6 +90,12 @@ class AppContainer(private val context: Context) {
         appScope.launch { DataRetention(clock, database.nudgeDao(), database.usageDao()).purge() }
     }
 
+    // A restart drops time travel but keeps "Turn off" taps made on the moved clock; those dated ahead of real time
+    // would leave the next jump in colour, so they are forgotten when the process starts (on real time).
+    fun forgetWindDownEndsAheadInBackground() {
+        appScope.launch { windDown.forgetEndsAfter(movableClock.realInstant()) }
+    }
+
     val nudgeSettings: NudgeSettingsSource by lazy { StoredNudgeSettings(settingsRepository, streakRepository) }
     val appOpens = AppOpenTracker()
     val headsUp: HeadsUpScheduler by lazy {
@@ -95,7 +103,7 @@ class AppContainer(private val context: Context) {
     }
     val windDown: WindDownController by lazy { createWindDownController(context, this) }
     val nudgeDetector: NudgeDetector by lazy {
-        NudgeDetector(usageRepository, usageHistoryChanges, nudgeRepository, nudgeSettings, appOpens, clock.zone, context.resources) {
+        NudgeDetector(usageRepository, usageHistoryChanges, nudgeRepository, nudgeSettings, appOpens, { clock.zone }, context.resources) {
             appDisplayName(context, it)
         }
     }

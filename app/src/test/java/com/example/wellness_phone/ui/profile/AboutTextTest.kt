@@ -22,10 +22,9 @@ class AboutTextTest {
         "tasks_done" to "tasks done",
         "tagged_minutes_by_hour" to "weekly totals per hour",
         "baseline_minutes_per_day" to "usual daily minutes",
-        "days_counted" to "weekly totals",
-        // Sent but not used by the review; dropping it from the contract is a follow-up.
-        "budget_minutes" to null,
-        "last_plan" to "plan for the week",
+        "days_counted" to "the days they cover",
+        "budget_minutes" to "daily limit",
+        "last_plan" to "last week's plan",
         "task_titles" to "task titles",
     )
 
@@ -37,6 +36,6 @@ class AboutTextTest {
             .flatMap { JSONObject(it).keys().asSequence().toList() }
             .toSet()
         assertEquals(wordsForField.keys, sentFields)
-        wordsForField.values.filterNotNull().forEach { assertTrue(it, text.contains(it)) }
+        wordsForField.values.forEach { assertTrue(it, text.contains(it)) }
     }
 }

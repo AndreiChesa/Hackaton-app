@@ -6,7 +6,9 @@ import org.junit.Test
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 class MovableClockTest {
     private val start = Instant.parse("2026-01-01T10:00:00Z")
@@ -88,5 +90,17 @@ class MovableClockTest {
     @Test
     fun clocksWithSeparateStateAreNotEqual() {
         assertNotEquals(MovableClock(Clock.fixed(start, zone)), clock)
+    }
+
+    @Test
+    fun zoneIsReadAgainAtEachUseAndTheOffsetIsKept() {
+        var phoneZone = zone
+        val followingClock = MovableClock(Clock.fixed(start, ZoneOffset.UTC)) { phoneZone }
+        followingClock.offset = Duration.ofHours(1)
+
+        phoneZone = ZoneId.of("Asia/Tokyo")
+
+        assertEquals(ZoneId.of("Asia/Tokyo"), followingClock.zone)
+        assertEquals(LocalDateTime.of(2026, 1, 1, 20, 0), LocalDateTime.now(followingClock))
     }
 }

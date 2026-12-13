@@ -37,7 +37,9 @@ class DuskHourTest {
     }
 
     @Test
-    fun morningWindDownTimeNeverGivesADuskHour() {
-        assertFalse(isDuskHour(at("08:30"), LocalTime.of(9, 0), ZONE))
+    fun morningWindDownHasItsDuskHourJustBefore() {
+        assertFalse(isDuskHour(at("07:59"), LocalTime.of(9, 0), ZONE))
+        assertTrue(isDuskHour(at("08:30"), LocalTime.of(9, 0), ZONE))
+        assertFalse(isDuskHour(at("09:00"), LocalTime.of(9, 0), ZONE))
     }
 }

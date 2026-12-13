@@ -34,6 +34,7 @@ import com.example.wellness_phone.data.installedLauncherApps
 import com.example.wellness_phone.detection.CLOCK_TIME_FORMAT
 import com.example.wellness_phone.detection.DetectionThresholds
 import com.example.wellness_phone.detection.bedtimeChoices
+import com.example.wellness_phone.detection.bedtimeListStart
 import com.example.wellness_phone.detection.windDownFor
 import com.example.wellness_phone.ui.onboarding.AppsStep
 import com.example.wellness_phone.ui.onboarding.OnboardingUiState
@@ -90,7 +91,7 @@ private fun KeepOneNote() {
 fun BedtimeScreen(windDown: LocalTime, onPick: (LocalTime) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val bedtime = bedtimeFor(windDown)
     val choices = remember { bedtimeChoices() }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = choices.indexOf(bedtime).coerceAtLeast(0))
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = bedtimeListStart(bedtime))
     ProfileSubScreen(stringResource(R.string.profile_setup_bedtime), onBack, modifier) {
         Column(Modifier.fillMaxSize()) {
             Text(

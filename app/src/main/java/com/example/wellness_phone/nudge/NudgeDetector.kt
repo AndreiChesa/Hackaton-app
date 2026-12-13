@@ -35,10 +35,13 @@ class NudgeDetector(
     private val nudges: NudgeRepository,
     private val settingsSource: NudgeSettingsSource,
     private val opens: AppOpenTracker,
-    private val zone: ZoneId,
+    private val currentZone: () -> ZoneId,
     private val resources: Resources,
     private val appName: (packageName: String) -> String,
 ) {
+    // Asked for on every use, so a time-zone change on the phone applies at once.
+    private val zone: ZoneId get() = currentZone()
+
     private var cachedWindows: Pair<WindowsKey, List<RiskyWindow>>? = null
 
     suspend fun check(foregroundPackage: String?, now: Instant): Nudge? {

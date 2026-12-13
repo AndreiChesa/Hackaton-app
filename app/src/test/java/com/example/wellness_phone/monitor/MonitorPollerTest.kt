@@ -70,10 +70,10 @@ class MonitorPollerTest {
             UsageHistoryChanges(),
         )
         val detector = NudgeDetector(
-            usage, UsageHistoryChanges(), NudgeRepository(database.nudgeDao()), DefaultNudgeSettings, AppOpenTracker(), ZONE, app.resources,
+            usage, UsageHistoryChanges(), NudgeRepository(database.nudgeDao()), DefaultNudgeSettings, AppOpenTracker(), { ZONE }, app.resources,
         ) { "YouTube" }
         poller = MonitorPoller(
-            recorder = UsageRecorder(usage, ZONE, ::readSystemEvents),
+            recorder = UsageRecorder(usage, { ZONE }, ::readSystemEvents),
             timeTravelForeground = TimeTravelForeground(::readSystemEvents),
             nudgeDetector = detector,
             clock = clock,

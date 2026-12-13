@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,13 +24,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -83,7 +79,6 @@ private const val EXTRA_REASON_TEXT = "reason_text"
 private const val COUNTDOWN_TICK_MS = 200L
 // Keeps the buttons a comfortable width in landscape and on tablets.
 private val MAX_CONTENT_WIDTH = 560.dp
-private val TAG_ICON_SIZE = 18.dp
 
 private data class ReasonTagText(@param:StringRes val label: Int, @param:DrawableRes val icon: Int)
 
@@ -138,14 +133,17 @@ class NudgeActivity : ComponentActivity() {
         val container = appContainer
         // Back leaves the app like "Close app", so it is not a way around the countdown.
         BackHandler { closeApp(nudge) }
-        val task by produceState<NudgeTask?>(null) { value = pickTask(tasksNotDoneToday(container), nudge.id) }
-        val plan by produceState<String?>(null) { value = container.nudgeSettings.current().ifThenPlan }
+        // The task and plan are read before anything is drawn, so the screen appears whole instead of shifting.
+        val extras by produceState<PauseExtras?>(null) {
+            value = PauseExtras(pickTask(tasksNotDoneToday(container), nudge.id), container.nudgeSettings.current().ifThenPlan)
+        }
+        val loaded = extras ?: return
         NudgeScreen(
             headline = nudgeHeadline(resources, nudge.id),
             reason = nudge.reason,
             reasonText = nudge.reasonText,
-            plan = plan,
-            task = task,
+            plan = loaded.plan,
+            task = loaded.task,
             countdown = DetectionThresholds.OPEN_ANYWAY_COUNTDOWN,
             actions = PauseActions(
                 onClose = { closeApp(nudge) },
@@ -223,6 +221,8 @@ private suspend fun tasksNotDoneToday(container: AppContainer): List<NudgeTask> 
     return activeTasksOrPlaceholders(container.tasksRepository, usageDayStart(clock.instant(), clock.zone))
 }
 
+private data class PauseExtras(val task: NudgeTask?, val plan: String?)
+
 private class PauseActions(
     val onClose: () -> Unit,
     val onTask: (NudgeTask) -> Unit,
@@ -293,19 +293,11 @@ private fun CenteredScrollColumn(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-// Each reason has an icon and a label, so it still reads when wind-down turns the screen gray.
+// Every reason gets the same pill, with an icon and a label, so it still reads when wind-down turns the screen gray.
 @Composable
 private fun ReasonTag(reason: FlagReason) {
     val tag = REASON_TAGS[reason] ?: return
-    if (reason == FlagReason.RISKY_HOUR) {
-        DuskHeader(stringResource(tag.label), icon = tag.icon)
-        return
-    }
-    val tone = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(tag.icon), contentDescription = null, tint = tone, modifier = Modifier.size(TAG_ICON_SIZE))
-        Text(stringResource(tag.label), style = MaterialTheme.typography.bodyMedium, color = tone)
-    }
+    DuskHeader(stringResource(tag.label), icon = tag.icon)
 }
 
 @Composable

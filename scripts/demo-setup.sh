@@ -168,7 +168,7 @@ Do by hand on the phone (adb cannot do these):
   1. Install the app you will open on stage (YouTube or Chrome) and open it once, so it is past its first-run screens.
   2. Foreground is open. After a fresh install it starts with the setup: tick that app under
      "Which apps take your time?", add one or two tasks of your own under "Your first activities",
-     and pick the bedtime.
+     and pick a time for the bedtime.
   3. On "Permissions", top to bottom, tap "Allow" and come back to the app each time: usage access,
      notifications, display over other apps, Do Not Disturb access; for "Location while using the app"
      tap "Not now"; then battery. Each card then says "Allowed". "Continue", then "Start".

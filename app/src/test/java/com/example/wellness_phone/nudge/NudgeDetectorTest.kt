@@ -69,7 +69,7 @@ class NudgeDetectorTest {
         val settingsSource = object : NudgeSettingsSource {
             override suspend fun current() = settings
         }
-        return NudgeDetector(usage, historyChanges, nudges, settingsSource, opens, ZONE, RuntimeEnvironment.getApplication().resources) { "TikTok" }
+        return NudgeDetector(usage, historyChanges, nudges, settingsSource, opens, { ZONE }, RuntimeEnvironment.getApplication().resources) { "TikTok" }
     }
 
     // The monitor polls every few seconds; a check every 30 s keeps the app seen, so staying in it is not a new open.
