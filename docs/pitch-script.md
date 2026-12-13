@@ -36,7 +36,7 @@ Spune ce urmează să vadă, arată, spune ce s-a schimbat. O singură seară, n
 
 1. Înainte să atingi ceva: „Telefonul acesta are patru săptămâni de istoric inventat și îi pot muta ceasul. Tot restul rulează pe bune.”
 2. Tabul Profile, grila: „Din minutele pe oră, a învățat că serile din timpul săptămânii sunt momentul în care timpul meu se lungește.”
-3. Profile, About and privacy, ține apăsat pe rândul **Version**, apoi pe „Demo controls” **Into the next usual hour**; deschide YouTube: „E nouă seara. Deschid YouTube.” Așteaptă ecranul de pauză. „Îmi spune de ce a apărut și îmi propune propria mea activitate. Închid dintr-o singură atingere. Dacă vreau totuși să deschid, aștept cinci secunde.”
+3. Profile, About and privacy, ține apăsat pe rândul **Version**, apoi pe „Demo controls” **Into the next usual hour**; deschide YouTube: „E nouă seara. Deschid YouTube.” Așteaptă ecranul de pauză. „Îmi spune de ce a apărut și îmi propune propria mea activitate. Închid dintr-o singură atingere. Dacă vreau totuși să deschid, aștept zece secunde.”
 4. **Close app**, deschide YouTube din nou: „Și e din nou acolo. De fiecare dată.”
 5. **Close app**. Trage în jos notificările: „Ecranul este gri în ora aceasta. Notificările merg în continuare. Se oprește dintr-o singură atingere.”
 6. Doar dacă mai e timp: **+1 hour** de două ori: „Mai târziu începe liniștirea de seară: gri și liniște până la patru, apelurile sună în continuare.”

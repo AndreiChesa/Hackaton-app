@@ -91,8 +91,8 @@ Each step: what to tap, what the audience sees, one sentence to say.
   - "Around 21:00, time on your chosen apps usually stretches out.";
   - "Your plan: If it's Thursday at 21:00, then I read 10 pages." (from the demo check-in);
   - one of your own tasks, for example "Instead: Water the plants, 10 min" (the next pause offers the other one);
-  - **Close app**, and below it "Open anyway (5 s)", counting down.
-- Say: "Before the app opens, I get a pause with one of my own tasks; closing is one tap, and opening anyway only waits 5 seconds."
+  - **Close app**, and below it "Open anyway (10 s)", counting down.
+- Say: "Before the app opens, I get a pause with one of my own tasks; closing is one tap, and opening anyway only waits 10 seconds."
 - Tap: **Close app**. They see the home screen. Open YouTube again: a new pause screen, with a full countdown.
 - Tap: **Close app**.
 

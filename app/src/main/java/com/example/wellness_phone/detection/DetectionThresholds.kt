@@ -45,5 +45,6 @@ object DetectionThresholds {
     val CLOSING_GRACE: Duration = Duration.ofSeconds(2)
 
     // Issue #1: "Open anyway" becomes active after this countdown, the same whatever the reason for the pause.
-    val OPEN_ANYWAY_COUNTDOWN: Duration = Duration.ofSeconds(5)
+    // Matches the 10-second friction delay validated in Grüning et al. (PNAS 2023).
+    val OPEN_ANYWAY_COUNTDOWN: Duration = Duration.ofSeconds(10)
 }
